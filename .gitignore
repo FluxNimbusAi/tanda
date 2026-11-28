@@ -17,3 +17,10 @@ lcov.info
 scratch/
 solc-*.exe
 tanda_solc_json_input.json
+
+# ENGINE-79 2026-11-28: secret-shaped variants that escaped exact-.env rule
+.env*
+*.pem
+*.key
+secrets/
+*.env
