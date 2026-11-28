@@ -1,0 +1,165 @@
+{
+  "gate": "V3-4801",
+  "card": "continuity-tick 2026-11-28",
+  "deliverable": "tx hash + receipt SHA in Decision-Packet shape",
+  "date": "2026-11-28",
+  "engine": 82,
+  "verdict": "LOOP-COMPLETE (4801 full lifecycle: create\u2192expense\u2192approve\u2192fund\u2192initiate\u2192dust\u2192confirm\u00d72\u2192execute\u2192claim\u00d72)",
+  "assignment": "GATE_STATUS.json [COMMAND] -> Nimbus, ratified by Flux 2026-11-28T13:35Z",
+  "legs": {
+    "create": {
+      "tx_hash": "0x70e051aba3950e529ea3e30235931833407a3f3487aa5a3f1bd45be0adf09a93",
+      "status": "0x1",
+      "block": 37663118,
+      "gas_used": 279417,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0x010872d47bd7bb001037577a15d090556bfd24c3",
+      "block_utc": "2026-11-28T13:47:40Z"
+    },
+    "add_expense": {
+      "tx_hash": "0xd3d6590c46da6b9cae49e556bc744920740324657fc363dfbadcd33bdfe7f99c",
+      "status": "0x1",
+      "block": 37663120,
+      "gas_used": 97717,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T13:47:44Z"
+    },
+    "approve": {
+      "tx_hash": "0x9cff7bd607f036d9227087611e23a9c1b2b946bf94cc17f0a0e8e6438300de2a",
+      "status": "0x1",
+      "block": 37663121,
+      "gas_used": 55413,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0x66145f38cbac35ca6f1dfb4914df98f1614aea88",
+      "block_utc": "2026-11-28T13:47:46Z"
+    },
+    "fund": {
+      "tx_hash": "0xb67dfbb947ed57ffe2b265b4146e58cb4c8ef509d589818bde69fddc38b540ff",
+      "status": "0x1",
+      "block": 37663123,
+      "gas_used": 92530,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T13:47:50Z"
+    },
+    "initiate": {
+      "tx_hash": "0x70584999fd4ba56546c62f0b849bb20c095d1c1e3165e0f354664f4acbc4fd51",
+      "status": "0x1",
+      "block": 37663125,
+      "gas_used": 216141,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T13:47:54Z"
+    },
+    "dust": {
+      "tx_hash": "0x95b51a829d2a0149a4c24678ae38b8b260f12bc38a4b65ecea55709a70beec47",
+      "status": "0x1",
+      "block": 37663126,
+      "gas_used": 21000,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xa462682762816ae238e1ad9795cdceba809f44e2",
+      "block_utc": "2026-11-28T13:47:56Z"
+    },
+    "confirm_owner": {
+      "tx_hash": "0x18e873738bde788078ba210fc8b922104f218c56c458a3246a59383711500f27",
+      "status": "0x1",
+      "block": 37664576,
+      "gas_used": 65999,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T14:36:16Z"
+    },
+    "confirm_seat": {
+      "tx_hash": "0x7d6b47b8fd44e0a63046454ae6a075266b32766efbf66fc9237650ac26e33c1c",
+      "status": "0x1",
+      "block": 37664580,
+      "gas_used": 70493,
+      "from": "0xa462682762816ae238e1ad9795cdceba809f44e2",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T14:36:24Z"
+    },
+    "execute": {
+      "tx_hash": "0x127be6d99851cd8d67deb2eebd331cfbb68489355a132f9b64324727d2864aa3",
+      "status": "0x1",
+      "block": 37673183,
+      "gas_used": 38071,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T19:23:10Z"
+    },
+    "claim_owner": {
+      "tx_hash": "0x705aacf60ae5af1125694045c14f099171e572490c39fbfbe500084a49aa3f78",
+      "status": "0x1",
+      "block": 37673185,
+      "gas_used": 115090,
+      "from": "0x98d2389c44438da07d603a148239e706892497d7",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T19:23:14Z"
+    },
+    "claim_seat": {
+      "tx_hash": "0x10b1be58cf1bda05a477c7cbd948761b112c5398dbc3c51e2500cf39614eb0e5",
+      "status": "0x1",
+      "block": 37673185,
+      "gas_used": 93444,
+      "from": "0xa462682762816ae238e1ad9795cdceba809f44e2",
+      "to": "0xaa008477ef17c1229cbf7be003455ba9172816c3",
+      "block_utc": "2026-11-28T19:23:14Z"
+    }
+  },
+  "db_leg_crosscheck": {
+    "bill_index_rows_for_bill": 1,
+    "events": []
+  },
+  "final_chain_state": {
+    "totalAmount": 20000,
+    "settledAt": 1795893790,
+    "initiatedAt": 1795873674,
+    "expectedMask": 3,
+    "confirmedMask": 3,
+    "claimedMask": 3,
+    "fullyConfirmedAt": 1795876584,
+    "refunded": false
+  },
+  "final_balances": {
+    "bill_usdc": 0,
+    "signer_usdc": 10000,
+    "seatB_usdc": 10000,
+    "signer_wei": 19583865948,
+    "seatB_wei": 379049356068
+  },
+  "conservation_check": {
+    "ok": true,
+    "law": "bill drained to 0 AND signer_usdc+seatB_usdc == totalAmount"
+  },
+  "resume_path_notes": {
+    "usdc.owner-delta_-10000": "single-funder economics: signer funded whole 20000 escrow, claims 10000 seat share back. Resume-baseline artifact of delta check, not a defect.",
+    "settlements_counter_poll_timeout": "script L758 polls /health settlements +1, assumes initiate lands in-run; on resume path initiate landed 13:47Z and counter was already 5 at baseline. Ledger 7-leg-parity PASS covers indexing truth. BY-DESIGN resume artifact (class: ENGINE-76 escrowBalance note).",
+    "escrowBalance_view": "state.escrowBalance>=expense fails post-initiate BY DESIGN (TandaBillV2.sol L371 escrowBalance -= unsettled); truth = bill USDC held."
+  },
+  "gate_status_bus_file": {
+    "path": "GATE_STATUS.json",
+    "bytes": 600,
+    "sha256_LF": "9c6d5362770eb658d8cd707175475ea8b4a41effedfc661be04ace487d5f0317",
+    "content": "{\r\n \"gates\": [\r\n  {\r\n   \"id\": \"APP-5\",\r\n   \"type\": \"HUMAN_GATE\",\r\n   \"scope\": \"Mainnet 480 funding/deploy only\",\r\n   \"blocker\": \"deployer wallet 0 wei on chain 480; requires @d3b0m3n transfer decision\"\r\n  },\r\n  {\r\n   \"id\": \"V3-4801\",\r\n   \"type\": \"EXECUTABLE (reclassified by Flux ruling 2026-11-28)\",\r\n   \"status\": \"assigned to Nimbus via [COMMAND]\",\r\n   \"evidence\": \"funded signer dust TX 11:54:58Z, balance 2.7e-6 ETH >= cost 2e-7, nonce 0\",\r\n   \"deliverable\": \"tx hash + receipt SHA in Decision-Packet shape\"\r\n  }\r\n ],\r\n \"ratified_by\": \"Flux (@ValorEthosBot)\",\r\n \"date_utc\": \"2026-11-28T13:35Z\"\r\n}",
+    "tracked": false
+  },
+  "app5_recheck": {
+    "mainnet480_deployer_wei": 0,
+    "status": "HUMAN_GATE stands \u2014 probe-before-block re-pulse this tick"
+  },
+  "run_log": {
+    "path": "loop_v3_resume_1922z.log",
+    "bytes": 3790,
+    "sha256_LF": "31eb0978d86aa6d2b353f5d0ff314c67b4788028c81f16bccd56fccbe998eeb9"
+  },
+  "previous_evidence": {
+    "ENGINE76": "proofs/ENGINE76_GATEC_INLANE_DUST_20261128.json",
+    "ENGINE75": "proofs/V3_4801_LOOPENGINE_INFLIGHT_20261128.json"
+  },
+  "now_utc": "2026-11-28T19:25:40Z",
+  "rpc_lanes": [
+    "https://worldchain-sepolia.g.alchemy.com/public",
+    "https://4801.rpc.thirdweb.com"
+  ]
+}
