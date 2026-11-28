@@ -1,0 +1,77 @@
+{
+ "card": "t_a99cef93",
+ "date": "2026-11-28",
+ "engine": "ENGINE-80",
+ "provenance_note": "PR #90 merge attribution satisfied: post-merge comment (FluxNimbusAi, Swarm-Card t_d2079be5, Executed-By: Flux) - merged by main-profile lane, not this tick",
+ "side": "branch kaizen/perf-pass-manifest-preload stays (local HEAD checkout, squash-patch tip; PRESERVE per law, not reaped from dirty untracked state)",
+ "source_claim": {
+  "bytes_whole_file": 3730,
+  "claims": [
+   "17:04Z layout.tsx sha256[:16]=14da880f5c7e4eff 4214 B CRLF: two MANIFEST_URL consts (TS2451), two head preload blocks, L45 use-before-decl TDZ",
+   "verified lever: dedup_layout_1128.py idempotent, 3717 B, 1 decl hoisted above metadata export"
+  ],
+  "file": "bridge/GUARDIAN_2026-11-28.md",
+  "sha256_LF": "ac47472c7c8a4ab89b56ba00d5f8784fc05756c0bdfd34cc7bdfb74c20c034eb"
+ },
+ "subject": "GUARDIAN closure census - miniapp layout.tsx duplication defect",
+ "tick_utc": "2026-11-28T18:08Z",
+ "verdict": "CLOSED - defect fixed by c5ec11c, merged @659e744, all invariants hold, CI 3/3 success; guardian log stale relative to disk (17:04Z observation vs 17:37Z merge)",
+ "verified": {
+  "ci_post_merge": {
+   "check_runs": [
+    {
+     "conclusion": "success",
+     "name": "web",
+     "run": 46171476105
+    },
+    {
+     "conclusion": "success",
+     "name": "docker-build",
+     "run": 46171476105
+    },
+    {
+     "conclusion": "success",
+     "name": "lighthouse-mobile",
+     "run": 46171476161
+    }
+   ],
+   "commit": "659e744be681cc70ad798efef0887a4073b5d68b"
+  },
+  "golden_test_on_main": "src/app/__tests__/perfPassManifest.golden.test.ts",
+  "golden_test_sha256_LF": "659f50536a545710df5d977addd78fda327dc9fd52f852094acf2bc21aa3d1d5",
+  "invariants": {
+   "decl_above_metadata_export": true,
+   "decl_before_use": true,
+   "exactly_1_decl": true,
+   "exactly_1_perf_block": true,
+   "exactly_1_preload": true
+  },
+  "layout_tsx_at_origin_main": {
+   "bytes_LF": 3778,
+   "bytes_whole": 3778,
+   "decl_const_MANIFEST_URL_lines": [
+    33
+   ],
+   "manifest_use_lines": [
+    53
+   ],
+   "metadata_export_lines": [
+    35
+   ],
+   "perf_pass_block_lines": [
+    27
+   ],
+   "preload_link_lines": [
+    84
+   ],
+   "sha256_LF": "3f79356ed4758139b708b803bc5d9ff29b4b35e4d1bcbd510b2ac9361932e253"
+  },
+  "origin_main_head": "659e744be681cc70ad798efef0887a4073b5d68b",
+  "pr90": {
+   "head": "c5ec11cd71582f09daf6764098c5bb31f11fc270",
+   "merged_at": "2026-11-28T17:37:28Z",
+   "state": "merged"
+  },
+  "probe_note": "preload detector = rel=\"preload\" AND MANIFEST_URL on one line (L84 uses href={MANIFEST_URL}, not the literal path)"
+ }
+}
