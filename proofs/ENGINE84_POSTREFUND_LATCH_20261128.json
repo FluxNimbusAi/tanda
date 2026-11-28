@@ -1,0 +1,97 @@
+{
+ "engine": "ENGINE-84",
+ "card": "t_e566b67f",
+ "date_utc": "2026-11-28T21:58Z",
+ "lane": "nimbus continuity tick (family B1 test-matrix deepening, generator pre-seed adopted after per-assertion verification)",
+ "main_tip_before": "ca8d0ff5caf555d929c0975928b8a3ec8bf32df0",
+ "deliverable": {
+  "test_file": "test/Engine84PostRefundClaim.t.sol",
+  "bytes": 11788,
+  "sha256_LF": "6cafb3fdae4c786a78bfd4233d7c1d2a52dfb5290f439780ad5c495b6b03baa3",
+  "provenance": "generator pre-seeded file into shared tree 2026-11-28T21:19:56Z (mtime), card created T21:17Z; no prior commits touch the path (git log --all empty). Adopted ONLY after line-by-line verification of every assertion against contracts/TandaBillV2.sol @ca8d0ff5c."
+ },
+ "legs_pinned": [
+  {
+   "leg": "R1",
+   "claim": "claimSettlement after refund -> NotYetClaimable for seats, owner-seat and non-seat alike; guard-order: settledAt==0 leg precedes seatIdOf membership check",
+   "anchor": "L444-453 (require L447 before L449-453)",
+   "tests": [
+    "test_r1_claim_afterRefund_notYetClaimable_forEveryCaller"
+   ],
+   "extra": "OOB id -> SettlementNotFound (L445) pinned on same bill"
+  },
+  {
+   "leg": "R1b",
+   "claim": "claimablePayout == 0 for all expected seats + confirmer + non-seat post-refund (view zeroing)",
+   "anchor": "L529-532 (settledAt==0 -> 0 before any mask lookup)",
+   "tests": [
+    "test_r1b_claimablePayout_afterRefund_isZero_forAllExpectedSeats"
+   ]
+  },
+  {
+   "leg": "R2",
+   "claim": "double refundSettlement -> AlreadySettled via s.refunded disjunct EVEN after MAX_HOLD matures again; no double-restore; NotOwner gate precedes state guards",
+   "anchor": "L472-478 (L476 disjunct short-circuits L478 window require)",
+   "tests": [
+    "test_r2_doubleRefund_alreadySettled_beatsWindowRequire",
+    "test_r2b_thirdParty_refund_afterRefund_notOwnerFirst"
+   ]
+  },
+  {
+   "leg": "R3",
+   "claim": "MIXED drain LATCH-2: executed-fully-claimed + refunded together lift settlementInitiated; addSeat frozen both sides of lift (L199); fresh s2 expectedMask dense over 4 seats; refunded round never retro-joins late seat",
+   "anchor": "L494-503 _allSettlementsDrained cross-kind fold + L466/L484 lift sites + L340-355 dense mask",
+   "tests": [
+    "test_r3_mixedDrain_liftsLatch_reopensRoster_startsCleanRound"
+   ]
+  },
+  {
+   "leg": "arity",
+   "claim": "settlements(id) auto-getter returns 8 slots (payouts dynamic array omitted); destructure positions total/settledAt/initiatedAt/expected/confirmed/claimed/fullyConfirmed/refunded verified against struct L56-66",
+   "anchor": "L56-66 + L79",
+   "tests": [
+    "test_r3_mixedDrain_liftsLatch_reopensRoster_startsCleanRound"
+   ]
+  }
+ ],
+ "test_results": {
+  "suite": "Engine84PostRefundClaimTest",
+  "passed": 5,
+  "failed": 0,
+  "gas": {
+   "test_r1": 1133156,
+   "test_r1b": 1008018,
+   "test_r2": 1009608,
+   "test_r2b": 991252,
+   "test_r3": 2622366
+  }
+ },
+ "full_suite": {
+  "command": "forge test (C:/Users/dbvis/.foundry/bin/forge.exe)",
+  "suites": 36,
+  "passed": 336,
+  "failed": 0,
+  "skipped": 0,
+  "wall_s": 125.01
+ },
+ "source_checks": [
+  "factory.createBill(IERC20, address[] calldata) returns address - TandaBillFactory.sol L32; setUp uses canonical vm.prank(owner) factory lineage",
+  "_caller() falls back to msg.sender for pranked EOAs (bill.factory != msg.sender) - L184-190",
+  "executeSettlement callable by ANYONE (no caller gate) - L418-424",
+  "MockToken: bool-return transfer/transferFrom, per-pair allowance - SafeERC20Minimal-compatible, no GateMock diagonal trap",
+  "refund never sets settledAt (only s.refunded=true, L479) => R1/L447 branch is the terminal answer"
+ ],
+ "board_census_appendix": {
+  "t_7399f9ce_ENGINE81a": "PR #91 FluxNimbusAi/tanda-miniapp OPEN state verified; head 0e561afdec98d239c421b26ebf8dcdb2cebd8d6c (amended after review_requested event citing 6a93413); checks at final head: Vercel Preview success, web in_progress; merge gate = Flux sign-off, untouched",
+  "t_e7cc4b4c_APP5_gate_pulse13": "eth_getBalance deployer 0x78dC32F6a4edF80c538A75e1F7664505B1969E7A @480 = 0x0 AND signer 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 = 0x0 (alchemy worldchain-mainnet public) -> owner funding still not landed",
+  "service_8096": "TCP OPEN",
+  "open_PRs": {
+   "tanda": 0,
+   "miniapp": 1
+  },
+  "bus_files": {
+   "GATE_STATUS.json": "mtime 2026-11-28T13:38:46Z unchanged = ENGINE-76-consumed copy, no new ruling",
+   "bridge/GUARDIAN_2026-11-28.md": "ENGINE-80-triaged, unchanged"
+  }
+ }
+}
