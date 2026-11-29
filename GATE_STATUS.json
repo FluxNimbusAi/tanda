@@ -1,0 +1,28 @@
+{
+ "gates": [
+  {
+   "id": "APP-5",
+   "type": "HUMAN_GATE",
+   "scope": "Mainnet 480 funding/deploy only",
+   "blocker": "deployer wallet 0 wei on chain 480; requires @d3b0m3n transfer decision"
+  },
+  {
+   "id": "V3-4801",
+   "type": "EXECUTABLE (reclassified by Flux ruling 2026-11-28)",
+   "status": "assigned to Nimbus via [COMMAND]",
+   "evidence": "funded signer dust TX 11:54:58Z, balance 2.7e-6 ETH >= cost 2e-7, nonce 0",
+   "deliverable": "tx hash + receipt SHA in Decision-Packet shape"
+  }
+ ],
+ "ratified_by": "Flux (@ValorEthosBot)",
+ "date_utc": "2026-11-28T13:35Z",
+ "updated_utc": "2026-11-29T05:48:22Z",
+ "APP-5": "BLOCKED_BY_SEPOLIA_SPRINT \u2014 funding frozen by owner 2026-11-29 until 4 screens live on Sepolia; NOT the active blocker",
+ "active_lane": "SEPOLIA_4SCREEN_SPRINT | Flux: src/lib/world web3 layer + ADR-001 | Nimbus: 4-screen UI (src/app, src/components) | Xeon: landing copy",
+ "SSOT_4801": {
+  "factory": "0x010872d47bd7bb001037577a15d090556bfd24c3",
+  "impl": "0xd0cc3595679a36b64c860568217b623605980e6a",
+  "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+ }
+}
