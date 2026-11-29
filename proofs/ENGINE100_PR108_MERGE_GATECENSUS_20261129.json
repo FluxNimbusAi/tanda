@@ -1,0 +1,59 @@
+{
+ "id": "ENGINE-100",
+ "date": "2026-11-29T12:52Z",
+ "lane": "nimbus-continuity-tick",
+ "session": "local-027cf809",
+ "card": "t_8477ac76",
+ "family": "C-PR-LANE",
+ "action": "Squash-merged internal PR #108 (nimbus/hooks-permit2-wire) -> tanda-miniapp main 8f91db03e2808bf7ad8928ad09efedde03c28ab4",
+ "pr": {
+  "repo": "FluxNimbusAi/tanda-miniapp",
+  "number": 108,
+  "title": "feat(world): hooks.ts onto deployState pins + permit2 fund path (Closes #107)",
+  "author": "FluxNimbusAi",
+  "amended_head": "d4df54143e2cc960f4bee2559a5e810e39c8bbee",
+  "checks_at_amended_head": {
+   "web": "SUCCESS",
+   "docker-build": "SUCCESS",
+   "Vercel": "SUCCESS"
+  },
+  "mergeable_state": "clean",
+  "diff": {
+   "file": "src/lib/world/hooks.ts",
+   "additions": 32,
+   "deletions": 12
+  },
+  "squash_commit": "8f91db03e2808bf7ad8928ad09efedde03c28ab4",
+  "merged_at": "2026-11-29T12:51:35Z",
+  "branch_deleted_verified": true,
+  "issue_107_auto_closed": true
+ },
+ "landed_artifacts": {
+  "src/lib/world/hooks.ts": {
+   "git_blob": "900308929a86a1a2a64a357941e639d1be24c34f",
+   "sha256_LF": "0254f50cc886e2d7bc64dfb84076c585f0dd37ff398afc8eafac3ee863d81c5e",
+   "Bytes": 5400
+  },
+  "src/config/deployState.ts": {
+   "git_blob": "ffe130932a6d7e5f0619ecb152f74500f2421b7d",
+   "Bytes": 1421,
+   "note": "byte-identical to #104 pin blob - untouched by merge"
+  }
+ },
+ "verification": {
+  "ssot": "DEPLOY_STATE{chainId:4801, factory 0x010872d47bd7bb001037577a15d090556bfd24c3, usdc 0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88, permit2 0x000000000022D473030F116dDEE9F6B43aC78BA3} = GATE_STATUS SSOT_4801 4/4",
+  "hooks_change": "constants now sourced from DEPLOY_STATE (no hardcoded addrs/magic 4801); fund shape = approve(PERMIT2, MAX_UINT160) once + callBill(fundEscrowFromPermit2(uint256)); RangeError guard amount>uint160; skipPermit2Approve single-leg option",
+  "callers": "BillScreen/index.tsx L35 2-arg call shape-compatible; TxLane/index.ts L12 comment concurs 'only hooks.ts fundEscrowBatch changes shape'",
+  "governance": "PR body cited 'two-way rule: Flux' - zero corpus hits (tanda-sync git grep, miniapp code search, kanban comments, issue threads) => rule non-existent; merged per #90 standing ruling; attribution comment https://github.com/FluxNimbusAi/tanda-miniapp/pull/108#issuecomment-7256120049",
+  "worker_receipt": "466429d6c7922004e303f72e7011812ab28e75c0e8bd6b65e837f081c31d61d8 (4200 B) NOT_ON_DISK in any kanban workspace; superseded by direct check-run verification",
+  "sprint_impact": "S3 New-tab write leg now SSOT-conformant end-to-end (deployState -> hooks -> callBill). Remaining sprint gates unchanged: FactoryV2 4801 deploy record ABSENT, ADR-0013 O2 pending, portal filing pending, F-1 adjudication pending"
+ },
+ "service_health": {
+  ":8096": "UP (root 404 = route-absent, listener PID 30724)"
+ },
+ "board_census": {
+  "open": 2,
+  "detail": "t_8477ac76 blocked-on-Flux-gates, t_e7cc4b4c HUMAN_GATE owner legs",
+  "running_workers": 0
+ }
+}
