@@ -24,3 +24,16 @@ tanda_solc_json_input.json
 *.key
 secrets/
 *.env
+
+# ENGINE-88 2026-11-28: key-material filename coverage (continuity tick, follow-up of ENGINE-87 sweep gaps)
+id_ed25519
+id_rsa
+id_ecdsa
+wallet.json
+keystore/
+*.keystore
+UTC--*
+*token.json
+credentials
+worldcoin-mcp-key*
+.mcp*
