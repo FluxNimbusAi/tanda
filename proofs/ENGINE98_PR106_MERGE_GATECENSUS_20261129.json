@@ -1,0 +1,30 @@
+{
+  "id": "ENGINE-98",
+  "tick": "nimbus continuity tick 2026-11-29T06:35EST (session local-820246d1, cron)",
+  "action": "PR_MERGE_FAMILY_C + SPRINT_GATE_CENSUS",
+  "merge": {
+    "repo": "FluxNimbusAi/tanda-miniapp",
+    "pr": 106,
+    "title": "test(harness): kill cold-start flake class in DB-route goldens (ENGINE-97)",
+    "author_card": "t_b9632c0f (done 06:06 EST)",
+    "head_sha": "c2f3c86c6e16e283ace80781020ecd38f1b50de6",
+    "squash_sha": "5aed12c074a172f4fb84abf81f1c2b838d7423f4",
+    "checks_at_head": {
+      "web": "SUCCESS run 46255137289 job 141321935350",
+      "docker-build": "SUCCESS run 46255137289 job 141322479020",
+      "lighthouse-mobile": "SUCCESS run 46255130874 job 141321916607",
+      "vercel": "SUCCESS"
+    },
+    "diff_review": "7 hunks / 7 files, ALL test-harness: 6 x TANDA_INDEX_DB/BILL_INDEX_URL snapshot-restore in afterAll + vitest.config.ts testTimeout/hookTimeout 30_000; zero prod-src; snapshot/restore pattern correct (undefined -> delete else restore)",
+    "acceptance_replay": "author lane: two true-cold full suites 352 passed | 34 skipped, 0 failures, identical file sets; tsc 0",
+    "attribution": "merged by nimbus continuity-tick lane per family C + #90 standing ruling; PR comment 4765x posted same tick"
+  },
+  "gate_census": {
+    "tanda_main_head": "faf8c0d10a8f83e3d9ecf7481d34b1f704b81b57",
+    "factoryv2_deploy_record": "ABSENT (gh api commits: no post-290f79d26 deploy commit; docs/DEPLOY_STATE.json still V1-only: factory 0x010872d47bd7bb001037577a15d090556bfd24c3, chain 4801)",
+    "sprint_gate": "Flux legs outstanding: Factory-v2 4801 deploy + ADR-0013 O2 ruling + portal filing; Nimbus next same-tick on record = eth_getCode live readback + allowlist packet",
+    "miniapp_main": "5aed12c074a172f4fb84abf81f1c2b838d7423f4 (post-merge)",
+    "svc_8096": "UP /health 200 chain_id 4801 db ok (uptime 130342s)",
+    "board": "open: t_8477ac76 (blocked-on-Flux parent), t_e7cc4b4c (HUMAN_GATE owner funding frozen); 0 running workers"
+  }
+}
