@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = Path(r"C:/Users/dbvis/agent-bench/tanda-sync")
+REPO = Path(__file__).resolve().parents[1]  # run from any clone of this repo
 DB = REPO / "bill_index.db"          # canonical root DB (services/ sibling is a decoy)
 RECEIPT = REPO / "proofs" / "E2E_INDEXER_ROUTE_MATRIX_20261123R2_t_c80a1cbf.json"
 BASE = "http://127.0.0.1:8096"

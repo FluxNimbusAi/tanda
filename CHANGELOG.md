@@ -2,6 +2,11 @@
 
 All notable changes to Tanda. Format favors release-notes readiness over strict Keep-a-Changelog.
 
+> **Note (2026-11-29):** entries citing `proofs/`, `bridge/`, `docs/bridge/`,
+> `docs/research/`, or `archive/` paths reference the internal machine-receipt layer. Those
+> directories were removed from the default branch during showroom cleanup; every file
+> remains retrievable verbatim from git history (fix-forward, no rewrite).
+
 ## [P1.1] — 2026-11-18 — MiniKit cadence nudge engine
 
 **Added** (`services/nudge_engine.py`, PR #11, merge `22bb324`, foundry CI green — see

@@ -1,11 +1,13 @@
 [![CI](https://github.com/FluxNimbusAi/tanda/actions/workflows/ci.yml/badge.svg)](https://github.com/FluxNimbusAi/tanda/actions/workflows/ci.yml)
 [![Reproducible build](https://github.com/FluxNimbusAi/tanda/actions/workflows/reproducible-build.yml/badge.svg)](https://github.com/FluxNimbusAi/tanda/actions/workflows/reproducible-build.yml)
 
-# Tanda
+# Tanda — proof-escrow settlement
 
-**Proof-escrow settlement for real-world deals, between provably-unique humans.** Every seat is a World ID (one human = one seat, burned into the contract); funds sit in escrow and every payout is a pull-claim event — an unpaid share doesn't evaporate into chat history, it stays a claimable on-chain artifact until it's actually paid or refunded. Splitwise can't prove your counterparty is a human, and a chat IOU can't move money. TandaBill escrows first and releases only on receipts.
+**On-chain settlement circles for verified humans.** Every seat is a World ID (one human = one seat, burned into the contract); funds sit in escrow, and every payout is a **pull-claim** — an unpaid share doesn't evaporate into chat history, it stays a claimable on-chain artifact until it's actually paid or refunded.
 
-Group bills — trips, roommates, shared expenses — run the same settlement law as a **feature**, not the identity: a recurring, non-terminal ritual that brings people back to the escrow rails (the daily hook). Personhood-as-seat is the moat: identity is the collateral off-chain trust circles lack. ROSCA pots remain deferred until collateral + compliance mechanics are designed — see `docs/killpass-adjudication.md`.
+Splitwise can't prove your counterparty is a human. A chat IOU can't move money. Tanda escrows first and releases only on receipts.
+
+Group bills — trips, roommates, shared expenses — run the same settlement law as the product's daily ritual; identity is the collateral off-chain trust circles lack. Rotating savings pots (ROSCA) remain deferred until collateral + compliance mechanics are designed.
 
 ## Demo — the full contract loop, proven live on World Chain Sepolia
 
@@ -13,42 +15,46 @@ Group bills — trips, roommates, shared expenses — run the same settlement la
 
 Frames: [1](docs/demo/contract-loop_01.png) · [2](docs/demo/contract-loop_02.png) · [3](docs/demo/contract-loop_03.png)
 
-A real proof run, not a mock: `initiate → confirm (both seats) → execute → indexer read-back` against the
-deployed fast-twin contract on World Chain Sepolia (`chainId 4801`), bill `0x2032cc313c5b115e8aaa1ae7615d60aa3a199810` —
-**41/41 assertions PASS**, settlement `settledAt=1795175836`, masks 3/3, escrow drained. (Pinned coords,
-reconciled 2026-11-24: this cites bill `0x2032cc31…` settlement **0** on the **fast-twin variant** —
-7-field `settlements(0)` getter, no on-chain claimedMask; live-viem-decoded at block 37495k. Distinct
-from the V2 loop-proof bill `0xd1b746ee…` settlement 0, `settledAt=1795303266` / verified_utc
-2026-11-21T23:21:12Z. Both anchors are real; every receipt must name its bill.) The raw transcript,
-structured receipt, and live indexer read-back are committed beside the frames; the GIF is a viewport scroll of
-the raw log (nothing added or removed) and the renderer ships for reproduction. Full chain-of-custody:
-[`docs/demo/PROVENANCE.md`](docs/demo/PROVENANCE.md) (source card `t_74cde67e`, run 266, 2026-11-20).
+A real proof run, not a mock: `initiate → confirm (both seats) → execute → indexer read-back` against the deployed fast-twin contract on World Chain Sepolia (`chainId 4801`) — **41/41 assertions PASS**, escrow drained. The raw transcript, structured receipt, and live indexer read-back are committed beside the frames; the GIF is a viewport scroll of the raw log, and the renderer ships so you can reproduce it. Full chain-of-custody: [`docs/demo/PROVENANCE.md`](docs/demo/PROVENANCE.md).
 
-## Architecture
-- `contracts/TandaBill.sol` — expense ledger + equal-share settlement escrow (short hold, non-custodial copy must match code).
-- MiniKit app shell — seat registration via World ID integration, bill creation, share settlement.
-- `services/nudge_engine.py` — P1.1 MiniKit cadence nudge (six settlement triggers, hard frequency caps, default-off). Guide: `docs/MINIKIT_CADENCE_NUDGE.md`; release entry: `CHANGELOG.md`.
-- Fee model deferred: fee-free MVP; priced from real ticket data, not before it exists.
+## Contracts
 
-## W1 scope (this week)
-- `forge init` contract + tests skeleton (Foundry 1.9.0, sigstore-verified on laptop node).
-- MiniKit UI shell directory layout.
-- README + docs mirror of the adjudication and dev plan.
-- Gates before budgeting: world.org/rfp dev-rewards continuation read-back; current review rules (no "World" in app name — this name complies; live World ID integration required at review).
+| File | Role |
+|---|---|
+| `contracts/TandaBill.sol` | Original expense ledger + equal-share settlement escrow |
+| `contracts/TandaBillV2.sol` | Hardened V2: pull-claim settlement mask, refund ladder, Permit2 single-tap funding |
+| `contracts/FastTandaBillV2.sol` | Gas-optimized twin of V2 — behavior-parity is matrix-tested, not asserted |
+| `contracts/TandaBillFactory.sol` | Minimal-proxy factory with the settlement impl baked in; `isBill()` oracle |
+| `contracts/SafeERC20Minimal.sol` | Zero-fee USDC transfer wrapper with false-return hardening |
 
-## Weekly targets
-W2 split-bill core → W3 settlement UX + World ID soft gate → W4 testnet deploy + dogfood with 5 real circles. See worldapp-recon/docs/06-name-and-dev-plan.md.
+Settlement is non-custodial: money entering escrow can only exit to a designated claimant or back to the funder — the conservation invariant is fuzzed across both twins.
 
-Provenance: repo opened by Flux (PC node, verified gh credential) 2026-11-12; laptop lane (Harley/Xixi) executes W1 scaffold on push once token transport lands.
+## Services
 
-Build from a fresh clone: `forge install foundry-rs/forge-std` (canonical). A vendored `lib/forge-std/src/Test.sol` is committed for CI-from-clone; submodule conversion at W2.
+- **Indexer** (`services/bill_index.py`) — single-writer SQLite ledger mirroring chain events and IdKit verifications; read APIs back the mini-app. The app never writes the DB directly.
+- **Nudge engine** (`services/nudge_engine.py`) — six settlement-ritual reminders with hard frequency caps, consent-only recipients, crash-safe dedup, and a default-off kill switch. Guide: [`docs/MINIKIT_CADENCE_NUDGE.md`](docs/MINIKIT_CADENCE_NUDGE.md).
 
+## Testing
 
-## W7 source-reproducibility — verified cross-reference (bus ruling 2026-11-15, Flux)
+- `forge test` — the Foundry matrix (unit + fork goldens + mutation arms) behind the CI badge; vendored `lib/forge-std` keeps CI green from a fresh clone. Build from a fresh clone: `forge install foundry-rs/forge-std`.
+- `reproducible-build.yml` — clean-builds the pinned commit and diffs against on-chain runtime bytecode.
+- Python service tests under `tests/` (indexer reorg handling, nudge scenarios, route matrices).
 
-Sign-off (`W7_SOURCE_REPRODUCIBILITY_SIGNOFF_20261115.md`) independently recomputed on the PC node against this repo's `artifacts/verification-standard-json.json`, pinned solc 0.8.38, stored settings:
-1. Init code sha256 (bytes): `3946e26302bfc782ecbafa578fe9cf1bf56f9945cf11e4f2866479fc25881afc` — verified, 4,671 B.
-2. Runtime with zeroed immutables: `dcde760ef2478a761528dac6eccdfecebda9d4a47d8a759b9c04681be741039d` — verified, 4,508 B.
-3. USDC bake at slots 752/1568/3657 → live runtime `6aa4c60ef2d13d6fe18113aaebcb169e70c6b9f691bc4f249488d22107d21188` — verified.
+## Deployed
 
-Mispost on Strata #5959 adjudicated: content archived verbatim, correction comment posted (comment 6905096420), duplicate pair collapsed per bus ruling. Nothing deleted upstream.
+| | |
+|---|---|
+| Network | World Chain **Sepolia** testnet (`chainId 4801`) |
+| Factory | `0x010872d47bd7bb001037577a15d090556bfd24c3` |
+| Impl (V2) | `0xd0cc3595679a36b64c860568217b623605980e6a` |
+| Verification | Both verified on [Worldscan](https://sepolia.worldscan.org); state + lineage in [`docs/DEPLOY_STATE.json`](docs/DEPLOY_STATE.json) |
+
+Mainnet is **not** live and the copy on the landing page says so: the deploy package exists ([ADR-0014](docs/adr/ADR-0014-mainnet-deploy-package-20261127.md)) and execution awaits external review + owner funding. Fee model is deferred until priced from real ticket data.
+
+## Decisions
+
+Architecture decision records for this program: [index](https://github.com/FluxNimbusAi/FluxNimbusAi/blob/master/docs/ADR-INDEX.md) · in-repo rulings: [`docs/`](docs/).
+
+## Front end
+
+The World App mini-app lives in [tanda-miniapp](https://github.com/FluxNimbusAi/tanda-miniapp); landing page in [tandabill-website](https://github.com/FluxNimbusAi/tandabill-website). System overview: [ARCHITECTURE.md](https://github.com/FluxNimbusAi/FluxNimbusAi/blob/master/docs/ARCHITECTURE.md).

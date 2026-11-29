@@ -226,7 +226,7 @@ out = {
                   "fundEscrowFromPermit2": "0x1e0d5429", "permit2_approve": "0xec0c6c45"},
     "zero_secret_note": "key material via ~/.hermes-secrets loader only; values never printed",
 }
-os.chdir(r"C:\Users\dbvis\agent-bench\tanda-sync")
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root
 p = "proofs/SEPOLIA_E2E_LEG23_t_f0f1255e_20261129.json"
 open(p, "w", newline="\n").write(json.dumps(out, indent=2) + "\n")
 data = open(p, "rb").read().replace(b"\r\n", b"\n")

@@ -10,7 +10,7 @@ SIGNER_PATH = "m/44'/60'/0'/0/0"
 SIGNER_ADDR = "0x98D2389C44438DA07D603a148239E706892497D7"
 RPC = "https://worldchain-sepolia.g.alchemy.com/public"
 USDC = "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88"
-REPO = Path("C:/Users/dbvis/agent-bench/tanda-sync")
+REPO = Path(__file__).resolve().parents[1]  # run from any clone of this repo
 
 from eth_account import Account
 from eth_account.signers.local import LocalAccount
@@ -112,7 +112,7 @@ assert got.lower() == impl.lower(), f"lineage mismatch {got} != {impl}"
 receipt = {"deployed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "chain_id": 4801, "impl": impl, "factory": factory,
            "tx_impl": r1["transactionHash"], "tx_factory": r2["transactionHash"],
-           "source_main_sha": os.popen("git -C C:/Users/dbvis/agent-bench/tanda-sync rev-parse HEAD").read().strip(),
+           "source_main_sha": os.popen(f'git -C "{REPO}" rev-parse HEAD').read().strip(),
            "contract_blob": "SafeERC20Minimal-hardened (51de25aee + 0e3966dc9 era main)",
            "usdc": USDC, "signer_verified": SIGNER_ADDR}
 out = REPO / "proofs" / f"DEPLOY_RECEIPT_V3_HARDENED_{time.strftime('%Y%m%d')}.json"
