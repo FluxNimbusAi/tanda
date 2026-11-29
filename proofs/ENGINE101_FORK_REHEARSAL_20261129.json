@@ -1,0 +1,72 @@
+{
+  "card": "t_c489c580",
+  "engine": "ENGINE-101",
+  "title": "anvil fork rehearsal of SEPOLIA-E2E-WRITE legs (t_9ea0296a) -> root cause + paste-ready 4-leg recipe",
+  "date_utc": "2026-11-29T13:3xZ",
+  "fork": {
+    "rpc": "https://4801.rpc.thirdweb.com",
+    "pinned_block": 37705728,
+    "fork_ts": 1795959025
+  },
+  "live_probes_at_pin": {
+    "deployer": "0x78dC32F6a4edF80c538A75e1F7664505B1969E7A",
+    "deployer_wei": 197532849341648823,
+    "deployer_usdc": 24559991,
+    "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
+    "factory": "0x010872d47bd7bb001037577a15d090556bfd24c3",
+    "factory_implementation_call": "0xd0CC3595679A36b64c860568217b623605980e6a == pinned impl (live verified, not fork-only)",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "erc20_allowance_deployer_permit2_live": 0
+  },
+  "defect_repro": {
+    "sequence_tested": "erc20 approve(PERMIT2,MAX160) -> createBill -> callBill(fundEscrowFromPermit2(5000000)) with NO permit2.approve leg (exact hooks.ts #108 shape)",
+    "revert": "custom error 0xd81b2f2e AllowanceExpired(0) at permit2.transferFrom",
+    "failed_tx_estimate": "Failed to estimate gas: server returned an error response: error code 3: execution reverted: custom error 0xd81b2f2e: \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000, data: \"0",
+    "hooks_anchor": "tanda-miniapp origin/main src/lib/world/hooks.ts L83 (legs.push USDC.approve only) + L68-69 doc-comment asserting single standing approve suffices",
+    "verdict": "fundEscrowBatch 2-leg shape CANNOT fund: permit2.transferFrom consumes its OWN internal allowance [payer][token][spender=bill-clone], not the ERC-20 approve alone"
+  },
+  "fixed_sequence_fork_receipts": {
+    "leg1_usdc_approve_permit2": {
+      "tx": "0x0d3a8beda56d126d4eb233656d54dda8dee76b74f1e99624936d1e4e870104a5",
+      "status": "0x1"
+    },
+    "leg2_createBill": {
+      "tx": "0x37f394576004c483a92aba8f0c99a9dbbd47474604cecf36f81d8b63bc1f875a",
+      "bill": "0xc2a4e25dfe8c6443d71bdb7c3a1e59748c86fdf5",
+      "bill_created_topic0": "0xb6216d646e5d618b"
+    },
+    "leg3_permit2_approve": {
+      "tx": "0xbe35206eb4ce30a0e9f25d4eaee0ae8c64032eb5a86772b345f9d080305dd7c4",
+      "fn": "approve(address,address,uint160,uint48) = 0xec0c6c45",
+      "args": "USDC, bill, MAX160, exp=1798551025 (fork_ts+30d)"
+    },
+    "leg4_callBill_fund": {
+      "tx": "0x26ed4f62f4872f1ceeedbf248cadcd47d233f141335e78be832e3246513ae5d3",
+      "gas_used": 115861,
+      "status": "0x1"
+    }
+  },
+  "readbacks_after_fund": {
+    "escrowBalance": 5000000,
+    "usdc_at_bill": 5000000,
+    "usdc_at_deployer": 19559991,
+    "erc20_allowance_dep_permit2_after": 1461501637330902918203684832716283019655927542975,
+    "permit2_internal_after": {
+      "amount": 1461501637330902918203684832716283019655932542975,
+      "expiration": 1798551025,
+      "nonce": 0
+    },
+    "usdc_transfer_topic0": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "escrow_funded_topic0": "0x511c3b325f63024e6754176648b89f4bab878b1712366d9bf3729c501dcbad79"
+  },
+  "exact_callbill_calldata": "0x7396c6bd000000000000000000000000c2a4e25dfe8c6443d71bdb7c3a1e59748c86fdf5000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000241e0d542900000000000000000000000000000000000000000000000000000000004c4b4000000000000000000000000000000000000000000000000000000000",
+  "selectors": {
+    "approve_erc20": "0x095ea7b3",
+    "createBill": "0x11d2dc64",
+    "callBill": "0x7396c6bd",
+    "fundEscrowFromPermit2": "0x1e0d5429",
+    "permit2_approve": "0xec0c6c45"
+  },
+  "impact": "t_9ea0296a worker runs 654/655 failed on exactly this revert (2x); paste-ready recipe posted to card; hooks.ts needs 1-line leg insertion -> follow-up card filed",
+  "zero_secret_note": "No key material touched: rehearsal used anvil impersonation on a local fork; live sign lane unchanged"
+}
