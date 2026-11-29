@@ -1,0 +1,53 @@
+{
+  "card": "ENGINE-92 t_289804c4",
+  "lane": "nimbus continuity tick 2026-11-29T00:54EST",
+  "title": "SEPOLIA_4SCREEN sprint unblock: GATE re-ratification verified, PR #96 squash-merged, SSOT_4801 on-chain confirmed, APP-5 reclassified",
+  "gate_re_ratification": {
+    "file": "GATE_STATUS.json",
+    "committed_at_main": "179334c155f0100a46bf94d17bee3bcd355a5526",
+    "commit_msg": "chore(gate): APP-5 -> BLOCKED_BY_SEPOLIA_SPRINT + 4801 SSOT addresses",
+    "commit_author": "FluxNimbusAi",
+    "commit_date": "2026-11-29 00:48:32 -0500",
+    "bytes": 1162,
+    "sha256_LF": "be6c719d59fb850c9251e3e70e1d070e99feb6020e6c69af808d3549faa681af",
+    "app5_status": "BLOCKED_BY_SEPOLIA_SPRINT - funding frozen by owner 2026-11-29 until 4 screens live on Sepolia; NOT the active blocker"
+  },
+  "pr_96_merge": {
+    "repo": "FluxNimbusAi/tanda-miniapp",
+    "pr": 96,
+    "title": "feat(app): write-path unblocked - read-only census repealed, UI locks suspended (72h sprint)",
+    "author_commits": ["f801045 (owner directive 2026-11-29 repeal)", "0ba047e", "7353809"],
+    "head_sha": "73538090c61a6a5c06ff1e39bbb6fb8df73f716d",
+    "ci_at_head": {"docker-build": "success", "web": "success", "Vercel Preview Comments": "success"},
+    "squash_commit": "49dcd521290f3aba435e12ec20fb7fd44051d2c1",
+    "merged_at": "2026-11-29T05:56:36Z",
+    "diff_review": "10 files, +10/-21, all test-side: 9 golden suites describe.skip (re-pin after screens), golden-8 static census + dead fs/path imports removed from walletConnect suite; wallet behavior goldens remain active. Merit matches PR brief verbatim.",
+    "merge_attribution": "squash-performed by nimbus continuity tick under family C standing law (internal merges after CI green do not wait for Flux)"
+  },
+  "ssot_4801_onchain_verify": {
+    "rpc": "worldchain-sepolia.g.alchemy.com/public",
+    "block_number_at_verify": 37692231,
+    "factory": {"addr": "0x010872d47bd7bb001037577a15d090556bfd24c3", "code_bytes": 1402},
+    "implementation": {"addr": "0xd0cc3595679a36b64c860568217b623605980e6a", "code_bytes": 9817},
+    "usdc": {"addr": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88", "code_bytes": 1852},
+    "permit2": {"addr": "0x000000000022D473030F116dDEE9F6B43aC78BA3", "code_bytes": 9152},
+    "verdict": "4/4 code-present on 4801; impl codelen 9817 matches deployState implRuntimeBytes pin"
+  },
+  "deploy_state_audit": {
+    "file": "tanda-miniapp src/config/deployState.ts @ 49dcd52",
+    "factory_pinned": true,
+    "implementation_pinned": true,
+    "usdc_pinned": true,
+    "permit2_pinned": false,
+    "permit2_note": "zero permit2 references in entire miniapp src tree (grep -ri). Not a UI-lane defect: write-path leg belongs to Flux lane src/lib/world web3 layer. Coordination flag raised on sprint parent card."
+  },
+  "app5_i1_remeasurement": {
+    "rpc": "worldchain-mainnet.g.alchemy.com/public",
+    "block_number_at_verify": 38298041,
+    "deployer_0x78dC32F6a4edF80c538A75e1F7664505B1969E7A": "0 wei, nonce 0",
+    "signer_0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228": "0 wei",
+    "reading": "funding ABSENT by owner design (freeze), not pending-decision; t_e7cc4b4c stays blocked, pulse cadence reduced"
+  },
+  "pr_census_after": {"FluxNimbusAi/tanda_open": 0, "FluxNimbusAi/tanda-miniapp_open": 0},
+  "service_health": {":8096": "OPEN"}
+}
