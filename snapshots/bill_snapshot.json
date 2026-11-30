@@ -1,0 +1,15 @@
+{
+ "bills": {},
+ "generated_at": "2026-11-30T16:43:56Z",
+ "rpc_window": {
+  "from_block": 2514813,
+  "to_block": 2524813
+ },
+ "source": "on-chain only (eth_getLogs, World Chain Sepolia chain 4801) \u2014 zero SQLite, zero proxy",
+ "topics": {
+  "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea": "SeatPayoutClaimed",
+  "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0": "SeatAdded",
+  "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858": "SettlementExecuted",
+  "0x95c388f0bf4ec88c744945fda27d3c9c4eea1d68daa9ce2a89008684aa80a491": "BillCreated"
+ }
+}
