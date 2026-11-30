@@ -1,0 +1,48 @@
+{
+ "proof": "ENGINE115_TWINSCAN",
+ "date": "2026-11-30T18:05-05:00",
+ "repo_head": "88911beab1e527add2cdafa8f7cbce959af33e66",
+ "swarm_card": "t_0a662e8d",
+ "family": "B2 twin-contract scan",
+ "method": "git ls-files contracts/ + per-line regex census of .transfer(/.transferFrom(/.approve( with enclosing-function attribution; interface decls re-read from origin/main blobs",
+ "contracts_scanned": [
+  "contracts/FastTandaBillV2.sol",
+  "contracts/SafeERC20Minimal.sol",
+  "contracts/TandaBill.sol",
+  "contracts/TandaBillFactory.sol",
+  "contracts/TandaBillV2.sol"
+ ],
+ "findings": [
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 326,
+   "fn": "fundEscrowFromPermit2",
+   "class": "BARE-INTENTIONAL",
+   "note": "IPermit2Transfer(PERMIT2).transferFrom - interface re-verified void-return (`external;` no returns) at this head; revert-or-succeed, no return to ignore. Prior adjudication e743a64d stands."
+  },
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 282,
+   "fn": "fundEscrowFromPermit2",
+   "class": "BARE-INTENTIONAL",
+   "note": "same void-return Permit2 leg; adjudication stands."
+  },
+  {
+   "file": "contracts/SafeERC20Minimal.sol",
+   "line": 11,
+   "fn": "-",
+   "class": "NON-CALL-SITE",
+   "note": "/// @dev doc comment referencing historical bare require pattern."
+  },
+  {
+   "file": "contracts/TandaBill.sol",
+   "line": 217,
+   "fn": "executeSettlement",
+   "class": "NON-CALL-SITE",
+   "note": "comment line describing the removed bare require(token.transfer(...)) pattern."
+  }
+ ],
+ "approve_call_sites": 0,
+ "verdict": "CLEAN - 0 new defects vs prior census e743a64d; all production ERC20 legs via SafeERC20Minimal or void-return Permit2 interface",
+ "next": "no card minted from findings; Fast-twin CEI asymmetry A/B hold-vs-fix remains Flux-owned (ENGINE71_FASTTWIN_CEIX_20261128.json)"
+}
