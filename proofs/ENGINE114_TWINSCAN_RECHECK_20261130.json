@@ -1,0 +1,51 @@
+{
+  "card": "t_6a2a3b0a",
+  "verdict": "REAFFIRMED_CLEAN_BY_BYTE_IDENTITY",
+  "scanned_at": "2026-11-30T14:00 EST",
+  "repo_map_fix": "FluxNimbusAi/tanda had NO local clone; ALL agent-bench clones (tanda-sync, tanda-miniapp, tanda-a2, tm-*) resolve origin to tanda-miniapp.git. Canonical re-clone: C:/Users/dbvis/agent-bench/tanda-contracts @ b7a695c4.",
+  "flux_output_window_60m": {
+    "window": "2026-11-30 18:00-19:00 UTC",
+    "main_commits_both_repos": 0,
+    "counted_healthy": 0,
+    "inflight": [
+      "miniapp origin/kaizen/share-deeplink-params @3984a30b5 (13:46 EST, services/bill_index consolidation + kaizen6 test, NO PR open)",
+      "tanda flux/kaizen6-fsm-invariants-v2 @ebe0bb631, flux/kaizen6-v3/v4 @ba5e2a103 (dangling, no PR)"
+    ]
+  },
+  "contracts_delta_since_e107": "NONE",
+  "snapshots_hygiene": "snapshots/bill_snapshot.json ABSENT on main post-#247 revert (A in 0de1bca, D in 8f4a15b) \u2014 clean",
+  "twin_scan_status": "No contract file changed since ENGINE-107 scan anchor; scan verdict transfers by identity. BARE Permit2 transferFrom sites (V2 L326 / Fast L282) remain INTENTIONAL per golden.",
+  "census": {
+    "contracts/TandaBillV2.sol": {
+      "sha256_e107": "79d7b124fd6ccd3fac1b9274ca95b009c31f81666ed7958a1784e3bc24dfdda7",
+      "sha256_main": "79d7b124fd6ccd3fac1b9274ca95b009c31f81666ed7958a1784e3bc24dfdda7",
+      "identical": true,
+      "bytes": 32165
+    },
+    "contracts/FastTandaBillV2.sol": {
+      "sha256_e107": "2e3c87418c77da2205259c2fa43242ecdddc82a467c29b324258f3af36040ada",
+      "sha256_main": "2e3c87418c77da2205259c2fa43242ecdddc82a467c29b324258f3af36040ada",
+      "identical": true,
+      "bytes": 24584
+    },
+    "contracts/TandaBill.sol": {
+      "sha256_e107": "645c2fc34715a25704b1fa4ac9327752cda08aa95ad5f43b0d16cac2cfa5bfec",
+      "sha256_main": "645c2fc34715a25704b1fa4ac9327752cda08aa95ad5f43b0d16cac2cfa5bfec",
+      "identical": true,
+      "bytes": 13255
+    },
+    "contracts/TandaBillFactory.sol": {
+      "sha256_e107": "4121af0521ff554b64bf54c0ae87dc87bc751428e569e340c3af65cbcaa979ea",
+      "sha256_main": "4121af0521ff554b64bf54c0ae87dc87bc751428e569e340c3af65cbcaa979ea",
+      "identical": true,
+      "bytes": 3368
+    },
+    "contracts/SafeERC20Minimal.sol": {
+      "sha256_e107": "7e08fc51e49bef1173ac60b4d08a9c4f28b129427ed10c315a4b6c8ea8e8e1d8",
+      "sha256_main": "7e08fc51e49bef1173ac60b4d08a9c4f28b129427ed10c315a4b6c8ea8e8e1d8",
+      "identical": true,
+      "bytes": 2532
+    }
+  },
+  "convention": "sha256 of raw git blob bytes (git show <sha>:<path>), CRLF renormalized per #207 .gitattributes text=LF"
+}
