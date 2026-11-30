@@ -1,0 +1,52 @@
+{
+ "bare_unchecked_transfer_sites": 0,
+ "card": "t_e76747a0",
+ "contracts_scanned": 5,
+ "date": "2026-11-30T21:35Z",
+ "funding_probe_leg23": {
+  "https://4801.rpc.thirdweb.com": {
+   "block": 37763478,
+   "chainId": "0x12c1",
+   "eth": 2.92448187709e-07,
+   "usdc": 0.01
+  },
+  "https://worldchain-sepolia.g.alchemy.com/public": {
+   "block": 37763478,
+   "chainId": "0x12c1",
+   "eth": 2.92448187709e-07,
+   "usdc": 0.01
+  }
+ },
+ "hits": [
+  {
+   "class": "INTENTIONAL_VOID_RETURN_INTERFACE",
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 282,
+   "note": "IPermit2Transfer(PERMIT2).transferFrom \u2014 adjudated, never card"
+  },
+  {
+   "class": "INTENTIONAL_VOID_RETURN_INTERFACE",
+   "file": "contracts/TandaBillV2.sol",
+   "line": 326,
+   "note": "IPermit2Transfer(PERMIT2).transferFrom \u2014 adjudated, never card"
+  },
+  {
+   "class": "COMMENT",
+   "file": "contracts/SafeERC20Minimal.sol",
+   "line": 11,
+   "note": "/// @dev prose, not a call site"
+  },
+  {
+   "class": "COMMENT",
+   "file": "contracts/TandaBill.sol",
+   "line": 217,
+   "note": "// prose, not a call site"
+  }
+ ],
+ "main_sha": "d87aa3c731aed1815638374629e7b62a92e30594",
+ "method": "git ls-tree contracts/ + regex .transfer|.transferFrom|.approve outside interface decls, at origin/main blobs",
+ "pattern_hits": 4,
+ "repo": "FluxNimbusAi/tanda",
+ "schema": "twin-contract-scan/v1",
+ "verdict": "CLEAN \u2014 0 defect lines at d87aa3c73; confirms @e743a64d 2026-11-25 baseline; pre-GO hygiene pass"
+}
