@@ -133,5 +133,35 @@ class TestGraceFSM(unittest.TestCase):
         self.assertEqual(row["escalated"], 1)
 
 
+    def test_boundary_strict_less_than(self):
+        # Boundary pin for #229: now == max_hold_until does NOT escalate
+        # (strict < law in _timeout_sweep); crossing it escalates exactly once,
+        # and replay on a Suspended row stays silent (monotonic latch).
+        seed(self.db, B1, W1)
+        settle(self.db, B1, 1, "0x" + "bb" * 32, H80)
+        r = bi._timeout_sweep(self.db, now_ts=H80 + bi.MAX_HOLD_SECONDS)      # == boundary
+        self.assertEqual(r["escalated"], 0)
+        self.assertEqual(events_for(self.db, B1), 0)
+        r = bi._timeout_sweep(self.db, now_ts=H80 + bi.MAX_HOLD_SECONDS + 1)  # crossed
+        self.assertEqual(r["escalated"], 1)
+        self.assertEqual(events_for(self.db, B1), 1)
+        r = bi._timeout_sweep(self.db, now_ts=H80 + bi.MAX_HOLD_SECONDS + 2)  # replay
+        self.assertEqual(r["escalated"], 0)
+        self.assertEqual(events_for(self.db, B1), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+    def test_boundary_strict_less_than(self):
+        # now == max_hold_until must NOT escalate (strict < law in _timeout_sweep);
+        # one tick later it does. Pin the boundary explicitly for #229.
+        self._track_and_escalate(now=self.init_ts + MAX_HOLD_SECONDS)  # == boundary
+        d = self.db.execute("SELECT escalated FROM settlement_deadlines").fetchone()
+        self.assertEqual(d["escalated"], 0, "boundary must not escalate (strict <)")
+        ev = self.db.execute("SELECT count(*) c FROM app_events").fetchone()["c"]
+        self.assertEqual(ev, 0)
+        n = self._track_and_escalate(now=self.init_ts + MAX_HOLD_SECONDS + 1)
+        self.assertEqual(n["escalated"], 1)
+        d = self.db.execute("SELECT escalated FROM settlement_deadlines").fetchone()
+        self.assertEqual(d["escalated"], 1)
