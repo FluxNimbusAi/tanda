@@ -1,0 +1,104 @@
+{
+ "id": "S29B4_RANK15_INDEXER_ADDR_KEYED_20261129",
+ "date": "2026-11-29T15:52-05:00",
+ "lane": "nimbus continuity tick",
+ "card": "(assigned below)",
+ "source_defect": "t_64696f38 comment 767 audit leg 3 (rank 15): :8096 lacked address-keyed endpoints while miniapp #117 proxy-first expects them",
+ "change": "services/bill_index.py: +_qp/+_handle_bills_for/+_handle_claims_addr in do_GET; shapes mirror origin/main src/app/api/{bills-for,claims}/route.ts local lanes (columns seat_grants.bill_address, settlements.total_amount/claimed_amount; SR-RV-A1 read-only, empty-list degradation, no wallets/nullifiers beyond address itself)",
+ "pre_restart_live": {
+  "bills_for": [
+   404,
+   404
+  ],
+  "note": "both 404 before restart (confirmed gap this tick)"
+ },
+ "post_restart_live": {
+  "bills_for_w1": {
+   "http": 200,
+   "body": {
+    "address": "0x78dc32f6a4edf80c538a75e1f7664505b1969e7a",
+    "bills": [
+     {
+      "bill_id": "0xdb8e84c552954862bda7e0e8cc5571356b0eddc5",
+      "status": "created",
+      "amount_units": null,
+      "tx_hash": null
+     },
+     {
+      "bill_id": "0xbe4326dec14d41383dd195097b125905b209846c",
+      "status": "created",
+      "amount_units": null,
+      "tx_hash": null
+     },
+     {
+      "bill_id": "0x2032cc313c5b115e8aaa1ae7615d60aa3a199810",
+      "status": "created",
+      "amount_units": null,
+      "tx_hash": null
+     },
+     {
+      "bill_id": "0xa61a1c99201e6be5871c4d273757f2f3438cdefc",
+      "status": "created",
+      "amount_units": null,
+      "tx_hash": null
+     },
+     {
+      "bill_id": "0xd1b746eee830b7cd0b9117b33c9d1e20b9456358",
+      "status": "created",
+      "amount_units": null,
+      "tx_hash": null
+     },
+     {
+      "bill_id": "0x76f1939511b6f04a91d1b2be88e55842267843a3",
+      "status": "joined",
+      "amount_units": null,
+      "tx_hash": null
+     }
+    ],
+    "count": 6,
+    "via": "indexer"
+   }
+  },
+  "bills_for_w2": {
+   "http": 200,
+   "body": {
+    "address": "0x1111111111111111111111111111111111111111",
+    "bills": [
+     {
+      "bill_id": "0x76f1939511b6f04a91d1b2be88e55842267843a3",
+      "status": "joined",
+      "amount_units": null,
+      "tx_hash": null
+     }
+    ],
+    "count": 1,
+    "via": "indexer"
+   }
+  },
+  "claims_w1": {
+   "http": 200,
+   "body": {
+    "address": "0x78dc32f6a4edf80c538a75e1f7664505b1969e7a",
+    "claims": [],
+    "count": 0,
+    "bill_count": 0,
+    "total_unclaimed_units": 0,
+    "indexed": true
+   }
+  },
+  "bad_addr": {
+   "http": 400,
+   "body": {
+    "error": "address must be 0x + 40 hex"
+   }
+  }
+ },
+ "service": {
+  "old_pid": 30724,
+  "new_pid": 36600,
+  "endpoint": "http://127.0.0.1:8096",
+  "file": "services/bill_index.py (live cmdline-verified via Get-CimInstance)"
+ },
+ "py_compile": "rc=0",
+ "test_instance": "8097 probes green pre-restart"
+}

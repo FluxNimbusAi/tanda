@@ -1,0 +1,49 @@
+{
+  "card": "t_7dd3de6e",
+  "tick": "2026-11-30T04:00 EST",
+  "lane": "nimbus",
+  "scope": "twin-contract scan (family B2) re-census after 5 days of merges",
+  "repo": "FluxNimbusAi/tanda-sync",
+  "main_at_census": "a865f229818bd49cd42553acaefda0af838bc8fa",
+  "prev_census": "e743a64d (2026-11-25, verdict CLEAN)",
+  "contracts_commits_since_prev": 1,
+  "files_scanned": [
+    "contracts/FastTandaBillV2.sol",
+    "contracts/SafeERC20Minimal.sol",
+    "contracts/TandaBill.sol",
+    "contracts/TandaBillFactory.sol",
+    "contracts/TandaBillV2.sol"
+  ],
+  "hits": [
+    {
+      "file": "contracts/FastTandaBillV2.sol",
+      "line": 282,
+      "fn": "fundEscrowFromPermit2",
+      "class": "INTENTIONAL-PERMIT2-VOID",
+      "txt": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(this), uint160(amount), address(token));"
+    },
+    {
+      "file": "contracts/TandaBillV2.sol",
+      "line": 326,
+      "fn": "fundEscrowFromPermit2",
+      "class": "INTENTIONAL-PERMIT2-VOID",
+      "txt": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(this), uint160(amount), address(token));"
+    },
+    {
+      "file": "contracts/SafeERC20Minimal.sol",
+      "line": 11,
+      "class": "DOC-COMMENT",
+      "txt": "/// @dev why bare require(token.transfer(...), bool) is unsafe (HIGH-2, STRANDED)"
+    },
+    {
+      "file": "contracts/TandaBill.sol",
+      "line": 217,
+      "fn": "executeSettlement",
+      "class": "DOC-COMMENT",
+      "txt": "// The old bare require(token.transfer(...), TokenTransferFailed())"
+    }
+  ],
+  "defect_count": 0,
+  "verdict": "CLEAN",
+  "method": "git ls-tree -r origin/main contracts/*.sol; regex \\.transfer\\(|\\.transferFrom\\(|\\.approve\\( excluding interface declarations; classify SAFE-LIB/RETURN-CHECKED/BARE; permit2 void-return per recipe exclusion; enclosing fn = nearest upward function|modifier"
+}

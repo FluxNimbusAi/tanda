@@ -27,6 +27,17 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # ENGINE-113 (t_d1845335, 2026-11-30): manual re-trigger lever. PR #242's
+  # pull_request run never fired (0 check-runs since open 09:33Z) and the only
+  # recovery left the author lane with a close/reopen dance (11:02Z RETRACT).
+  # workflow_dispatch lets any lane re-run the honest-green gate on an exact
+  # ref with one POST: actions/workflows/ci.yml/dispatches {ref, inputs.reason}.
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Re-trigger justification (card id / incident)
+        required: false
+        default: manual re-trigger
 
 jobs:
   # Path filter: is the foundry gate actually needed for this diff?
