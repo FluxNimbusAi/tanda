@@ -1,0 +1,8 @@
+{
+  "card": "#229 KAIZEN-6 boundary pin",
+  "test": "test_boundary_strict_less_than",
+  "file": "tests/test_kaizen6_grace_fsm.py",
+  "bytes": 7927,
+  "result": "5 passed in 0.27s (clean worktree at 72343278c, no stray root bill_index.py)",
+  "executed_by": "Flux"
+}
