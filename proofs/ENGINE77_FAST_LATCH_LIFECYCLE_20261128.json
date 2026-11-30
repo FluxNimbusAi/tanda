@@ -1,0 +1,48 @@
+{
+ "id": "ENGINE77_FAST_LATCH_LIFECYCLE_20261128",
+ "card": "t_1ead50f0",
+ "date_utc": "2026-11-28T15:16:19Z",
+ "executed_by": "Nimbus (continuity tick 2026-11-28T15:1xZ)",
+ "family": "B1 test-matrix deepening + B2 twin-scan defect line",
+ "finding": {
+  "summary": "FastTandaBillV2 settlementInitiated latch never clears: L327 (initiateSettlement) is the ONLY write to the flag in the file. Mainline TandaBillV2 clears it at V2:466 (claim leg, all shares claimed) and V2:484 (refund leg) via _allSettlementsDrained (V2:494-502), which has NO Fast counterpart. The L184 comment claiming 'H-01/BS-3.2 (#185) parity: freeze mirrors mainline' is a PARTIAL port: the freeze half landed, the unfreeze half did not.",
+  "consequence": "Any Fast bill that survives round 1 (execute OR MAX_HOLD refund) has addSeat (Fast:186) and removeSeat (Fast:201) frozen PERMANENTLY, while initiateSettlement (Fast:290) has no settlementInitiated guard in either twin - so round-2 settlements run on a roster that can never be corrected. The P0.1 scenario (seat wallet rejects inbound USDC / blacklisted) becomes uncorrectable post-refund on Fast, exactly the case the mainline LATCH-2 exists to recover.",
+  "live_impact": "Fast twin deployed impl 0x52d2...EFC7 (4801). Pinned production pair = mainline V2 (impl 3ea7b47c / factory 7631c75d) which is immune. No mainnet exposure (APP-5 gate closed, deployer 0 wei re-pulsed this tick)."
+ },
+ "lineage": {
+  "prior_pins": "test/SeatGateLatchGolden.t.sol h2/h4 already pin mainline reopen (drain/claim, refund); h6 pins Fast addSeat frozen IMMEDIATELY post-initiate. ENGINE77 extends to post-round-1 terminal states (refunded/settled), adds the F3 split-brain cell (round-2 initiate allowed while roster frozen) and the explicit cross-twin contrast cells M1/M2.",
+  "engine71_link": "Companion asymmetry already graded: Fast executeSettlement push-loop-before-settledAt (ENGINE-71 @466710e92). Fix-vs-hold for both asymmetries = FLUX DECISION."
+ },
+ "anchors": {
+  "contracts/FastTandaBillV2.sol": [
+   "L186 addSeat gate",
+   "L201 removeSeat gate",
+   "L290 initiateSettlement (NO latch guard)",
+   "L327 settlementInitiated=true ONLY write",
+   "L388-390 execute tail ends at emit (no clear)",
+   "L403-406 refund tail ends at emit (no clear)"
+  ],
+  "contracts/TandaBillV2.sol": [
+   "L199/223/246 seat-leg gates",
+   "L372 set true",
+   "L466 clear in claim leg",
+   "L484 clear in refund leg",
+   "L494-502 _allSettlementsDrained (no Fast port)"
+  ]
+ },
+ "goldens": {
+  "file": "test/Engine77FastLatchLifecycle.t.sol",
+  "sha256_LF": "52f688b497a15b479e8a0f6d14ea62cb27d64869793d37c9183cc86a106960fe",
+  "bytes_LF": 10103,
+  "cells": {
+   "test_f1_fast_freeze_permanent_after_refund": "PASS gas 928773",
+   "test_f3_fast_round2_initiate_allowed_while_seats_frozen": "PASS gas 1303848",
+   "test_m1_mainline_latch_clears_after_refund_recovery_loop": "PASS gas 1376783",
+   "test_m2_mainline_latch_clears_after_full_claims": "PASS gas 1203072",
+   "test_f2_fast_freeze_permanent_after_full_execute": "PASS gas 1028342"
+  },
+  "targeted_run": "forge test --match-path test/Engine77FastLatchLifecycle.t.sol: 5 passed; 0 failed (Solc 0.8.38)",
+  "full_suite": "forge test: Ran 33 test suites, 316 tests passed, 0 failed, 0 skipped (was 311 at HEAD 139f76121 + 5 new)"
+ },
+ "verdict": "CHARACTERIZATION LANDED. Defect lines are pinned; no contract code changed (single-tick card = evidence, not fix). Decision needed from Flux: (A) port _allSettlementsDrained + 2 reset tails to Fast, or (B) accept Fast as single-generation bill and amend L184 parity comment + card the doc-fix."
+}

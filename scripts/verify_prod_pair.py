@@ -2,7 +2,7 @@
 # W10 explorer verification: build payloads from git-blob sources, prove init vs live CREATE, submit both.
 import json, subprocess, hashlib, sys, os
 
-SYNC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
+SYNC = r"C:\Users\dbvis\agent-bench\tanda-sync"
 KEYFILE = os.path.expanduser("~/.hermes-secrets/etherscan_v2_keys.txt")
 API = "https://api.etherscan.io/v2/api"
 def _vault_resolve(path):

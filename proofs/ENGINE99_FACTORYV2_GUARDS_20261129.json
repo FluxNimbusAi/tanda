@@ -1,0 +1,83 @@
+{
+ "card": "t_d3d32824",
+ "increment": "ENGINE-99",
+ "tick_utc": "2026-11-29T12:1xZ (07:1x EST)",
+ "axis": "B1 mutation-style hardening (GAP-EXHAUSTED per ENGINE-66; new guards never negative-probed)",
+ "subject": "test/FactoryV2PermitFunding.t.sol models (PR #236 @290f79d26) - fundBill/fundEscrowRecord guard surface",
+ "suite": {
+  "before_origin_main": "e20f06f7d46790ca4ff0bdf226b6642de167bd1d",
+  "before_summary": "Ran 39 test suites in 116.63s (245.85s CPU time): 352 tests passed, 0 failed, 0 skipped (352 total tests)",
+  "after_summary": "Ran 40 test suites in 114.74s (129.28s CPU time): 359 tests passed, 0 failed, 0 skipped (359 total tests)",
+  "delta": "+7 tests, 0 failures, 0 regressions",
+  "logs_scratch": [
+   "e99_suite_before.log",
+   "e99_suite_after.log"
+  ]
+ },
+ "matrix": [
+  {
+   "t": "test_G01_NotBill_RandomAddress_And_ForeignFactoryBill",
+   "gas": 957690,
+   "kills": "isBill registry removal mutant; proves per-factory scoping (foreign-factory bill rejected)"
+  },
+  {
+   "t": "test_G02_BadPermit_TokenMismatch",
+   "gas": 344337,
+   "kills": "operand A (p.permitted.token==token_) false leg + revert atomicity"
+  },
+  {
+   "t": "test_G03_BadPermit_AmountMismatch_BothDirections",
+   "gas": 366833,
+   "kills": "operand B (details.amount==amount) both directions - price-confusion mutant"
+  },
+  {
+   "t": "test_G04_FundEscrowRecord_FactoryOnly",
+   "gas": 335442,
+   "kills": "_caller()==factory gate via direct callBill tail (appends EOA) -> NotOwner"
+  },
+  {
+   "t": "test_G05_ShortPay_Underfunded_And_Atomicity",
+   "gas": 404682,
+   "kills": "balanceOf>=amount floor with adversary executor delivering amount/2; full-tx rollback proven (no stuck half-pull)"
+  },
+  {
+   "t": "test_G06_DoubleFund_OverDeliveryStranded_CHARAC",
+   "gas": 493466,
+   "note": "CHARACTERIZATION, not adjudicated - see finding F-1"
+  },
+  {
+   "t": "test_G07_ZeroAmount_NoOp",
+   "gas": 379596,
+   "kills": "zero-boundary false-record mutant"
+  }
+ ],
+ "finding_F1": {
+  "id": "F-1",
+  "status": "OPEN_CHARACTERIZATION_decision_pending_Flux",
+  "summary": "fundBill has no idempotency key: permit2 executor honoring the same allowance twice (real Permit2 tracks per-payload nonce; test mock ignores) re-pulls amt and fundEscrowRecord overwrites escrowBalance=amount idempotently, stranding over-delivery on the clone with no withdraw path in V2 (balance held outside escrow accounting).",
+  "caveat": "Canonical Permit2 nonce semantics (per-chain + per-signature-spender) may make the double-pull physically impossible for a fresh signed payload; #236 Data carries nonce field the mock ignores. Adjudication must read World Contract v2 permit replay rules before classifying as defect.",
+  "test_pin": "test_G06 asserts CURRENT model behavior exactly; if Flux classifies as defect, G06 flips to expectRevert in the fix pass."
+ },
+ "guards_file": {
+  "sha256_LF": "1acea6d25b2020bababe92d66b636cde789a8964311de165b58f1c2d6dca82eb",
+  "git_blob": "4497593b77a7b0e8d004308db9d9d03dd51b65f7",
+  "bytes": 11136
+ },
+ "chain_probe": {
+  "head_4801": "0x23f4f85",
+  "impl_codesize": 9817,
+  "factory_codesize": 1402,
+  "app5_deployer_bal_480": "0x0",
+  "app5_deployer_nonce_480": "0x0"
+ },
+ "app5_pulse": "21 - deployer 0x78dC32F6a4edF80c538A75e1F7664505B1969E7A @480 = 0 wei, nonce 0 -> owner freeze CONFIRMED unchanged; not the active lane",
+ "gate_status": "re-read: 1162 B, sha256_LF be6c719d59fb850c9251e3e70e1d070e99feb6020e6c69af808d3549faa681af, updated_utc 2026-11-29T05:48:22Z = copy already cited in t_8477ac76 body; no new ruling",
+ "pr_census": {
+  "tanda_open": 0,
+  "tanda_miniapp_open": 0
+ },
+ "service_health": {
+  "bill_index_8096": "UP"
+ },
+ "verdict": "PASS - guard matrix for the whole fundBill/record surface landed; sprint unblocked-to-Flux leg only (FactoryV2 4801 deploy record still absent)"
+}

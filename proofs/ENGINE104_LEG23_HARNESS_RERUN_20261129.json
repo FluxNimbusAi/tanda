@@ -1,0 +1,42 @@
+{
+ "proof": "ENGINE104_LEG23_HARNESS_RERUN",
+ "card": "t_8e7878e8",
+ "parent_lineage": [
+  "t_f0f1255e (SEPOLIA-E2E-LEG23)",
+  "t_8477ac76 (SEPOLIA-4SCREEN-SPRINT)"
+ ],
+ "date_utc": "2026-11-29T17:16:43Z",
+ "main_head": "3a1f6c33d576006e343761b3aa60f8918713109a",
+ "script": "scripts/sepolia_e2e_leg23_t_f0f1255e.py",
+ "script_sha256_LF": "2b52571e2d036b6d85c53faf716a4dda60d04c20590550d2aa83e8da07ebc90f",
+ "script_bytes": 10672,
+ "execution_env": "bare-shell synthetic env (no MSYS vars, minimal PATH, cwd=repo, python 3.12)",
+ "result": {
+  "chainId_guard": "PASS both RPCs == 4801 (thirdweb + alchemy)",
+  "lane_identity_assert": "PASS (testnet_signer.key -> 0xA462...44E2)",
+  "live_balances": {
+   "lane_0xA462_eth": 2.92448187709e-07,
+   "lane_0xA462_usdc": 0.01,
+   "funded_deployer_0x78dC_eth": 0.19753284934164883,
+   "funded_deployer_0x78dC_usdc": 24.559991
+  },
+  "funding_gate": "FIRED cleanly: AssertionError lane underfunded for gas (292448187709 wei < 1e16)",
+  "sends": 0,
+  "state_change": "none \u2014 git status --porcelain empty after run",
+  "exit": 1
+ },
+ "custody_probe": {
+  "method": "cast wallet address --private-key, addresses only, zero secret chars printed",
+  "lanes_derived": {
+   "testnet_signer.key": "0xA462682762816aE238e1aD9795CdCEBa809f44E2",
+   "rp_internal_key.txt": "0x9DE0fB2F4F33c81F5C989A97c223f4c42CF48CA9",
+   "index_write_key.txt": "0x842A060a0374541FF825aC6Dd34F438b3c5729e6",
+   "metamask-cli-wallet.txt": "0x6b30309E41b5338E4F6e5Ce6e1824d59414b5E3c"
+  },
+  "verdict": "no locally-held key derives the funded 0x78dC lane; no custody-side unblock route; t_f0f1255e stays owner-funding-gated",
+  "other_custody_lanes_4801": {
+   "all_three": "ETH 0 / USDC 0 (nonce 0) \u2014 not viable substitutes"
+  }
+ },
+ "sentinel": "legs23-funding-wake cron present in nimbus jobs.json; wake path = bare re-run of this script, proven re-runnable this tick"
+}

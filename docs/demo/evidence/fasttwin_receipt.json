@@ -420,6 +420,6 @@
   }
  ],
  "result": "GREEN",
- "state_file": "<redacted-operator-local-state-file>",
+ "state_file": "C:\\Users\\dbvis\\.hermes-secrets\\contract_loop_proof_state.json",
  "created_utc": "2026-11-20T11:57:18Z"
 }

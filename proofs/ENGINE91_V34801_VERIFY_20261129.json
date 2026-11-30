@@ -1,0 +1,151 @@
+{
+ "proof_id": "ENGINE91_V34801_VERIFY_20261129",
+ "card": "t_22b7b86f",
+ "executed_by": "nimbus continuity tick 2026-11-28T23:10 EST / 2026-11-29T04:10Z",
+ "verdict": "V3-4801 DECISION-PACKET GRADE A — 11/11 legs independently on-chain verified @4801; conservation PASS; bus-file pin exact; GATE_STATUS V3-4801 assignment is STALE (deliverable landed pre-command via loop lane c11f5ffba)",
+ "graded_artifact": {
+  "path": "proofs/V3_4801_DECISION_PACKET_20261128.json",
+  "author_commit": "c11f5ffbaba9eb262feffc3d41bcec47ccba62dc",
+  "blob_bytes": 7038,
+  "blob_sha256_LF": "a46b2685f1dbcd612ae348395b26ff8ac1952650980babf01cbfbaa20c4a1ed9",
+  "provenance": "sha256 of origin/main blob bytes LF-normalized, recomputed this tick"
+ },
+ "method": {
+  "legs": "per-tx eth_getTransactionReceipt @4801 (worldchain-sepolia.g.alchemy.com/public): status/blockNumber/from/to/gasUsed field-compare vs packet claim; 11/11 exact",
+  "chain_state": "eth_call balanceOf (0x70a08231) @USDC-4801 0x66145f38cbac35ca6f1dfb4914df98f1614aea88 for bill/signer/seatB; eth_getBalance signer",
+  "bus_file": "rehash of working-tree GATE_STATUS.json (600 B, CRLF raw) vs packet pin",
+  "app5": "independent re-pulse eth_getBalance deployer @480-mainnet"
+ },
+ "legs_verified": {
+  "create": {
+   "tx": "0x70e051aba3950e529ea3e30235931833407a3f3487aa5a3f1bd45be0adf09a93",
+   "chain_status": "0x1",
+   "chain_block": 37663118,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "add_expense": {
+   "tx": "0xd3d6590c46da6b9cae49e556bc744920740324657fc363dfbadcd33bdfe7f99c",
+   "chain_status": "0x1",
+   "chain_block": 37663120,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "approve": {
+   "tx": "0x9cff7bd607f036d9227087611e23a9c1b2b946bf94cc17f0a0e8e6438300de2a",
+   "chain_status": "0x1",
+   "chain_block": 37663121,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "fund": {
+   "tx": "0xb67dfbb947ed57ffe2b265b4146e58cb4c8ef509d589818bde69fddc38b540ff",
+   "chain_status": "0x1",
+   "chain_block": 37663123,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "initiate": {
+   "tx": "0x70584999fd4ba56546c62f0b849bb20c095d1c1e3165e0f354664f4acbc4fd51",
+   "chain_status": "0x1",
+   "chain_block": 37663125,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "dust": {
+   "tx": "0x95b51a829d2a0149a4c24678ae38b8b260f12bc38a4b65ecea55709a70beec47",
+   "chain_status": "0x1",
+   "chain_block": 37663126,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "confirm_owner": {
+   "tx": "0x18e873738bde788078ba210fc8b922104f218c56c458a3246a59383711500f27",
+   "chain_status": "0x1",
+   "chain_block": 37664576,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "confirm_seat": {
+   "tx": "0x7d6b47b8fd44e0a63046454ae6a075266b32766efbf66fc9237650ac26e33c1c",
+   "chain_status": "0x1",
+   "chain_block": 37664580,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "execute": {
+   "tx": "0x127be6d99851cd8d67deb2eebd331cfbb68489355a132f9b64324727d2864aa3",
+   "chain_status": "0x1",
+   "chain_block": 37673183,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "claim_owner": {
+   "tx": "0x705aacf60ae5af1125694045c14f099171e572490c39fbfbe500084a49aa3f78",
+   "chain_status": "0x1",
+   "chain_block": 37673185,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  },
+  "claim_seat": {
+   "tx": "0x10b1be58cf1bda05a477c7cbd948761b112c5398dbc3c51e2500cf39614eb0e5",
+   "chain_status": "0x1",
+   "chain_block": 37673185,
+   "gas_match": true,
+   "from_match": true,
+   "to_match": true,
+   "result": "PASS"
+  }
+ },
+ "conservation": {
+  "bill_usdc": 0,
+  "signer_usdc": 10000,
+  "seatB_usdc": 10000,
+  "matches_packet_final_balances": true,
+  "signer_wei_live": 19583865948,
+  "signer_wei_packet": 19583865948,
+  "wei_match": true
+ },
+ "gate_status_pin": {
+  "disk_sha256_LF": "9c6d5362770eb658d8cd707175475ea8b4a41effedfc661be04ace487d5f0317",
+  "packet_pin": "9c6d5362770eb658d8cd707175475ea8b4a41effedfc661be04ace487d5f0317",
+  "match": true,
+  "bytes": 600
+ },
+ "app5_repulse": {
+  "deployer": "0x78dC32F6a4edF80c538A75e1F7664505B1969E7A",
+  "chain": "worldchain-mainnet (480)",
+  "balance_wei": "0x0",
+  "head_block": "0x248552a",
+  "rpc": "worldchain-mainnet.g.alchemy.com/public",
+  "conclusion": "HUMAN_GATE stands; consistent with packet app5_recheck and 19 prior gate pulses"
+ },
+ "supplementary_facts": {
+  "twin_scan_carryover": "git diff 216e3195f..origin/main -- contracts/ empty -> ENGINE-86 CLEAN verdict (0 bare ERC20, 2 exempt Permit2 void-return) carries unchanged to f7f3639400dd9440aa1c441c59b4d4bdeb69f3b8",
+  "rpc_lanes_note": "packet cites alchemy+thirdweb lanes; verification used alchemy public lane only"
+ },
+ "board_implications": [
+  "GATE_STATUS.json V3-4801 row: DONE, file stale (untracked bus file, owner lane may retire)",
+  "t_e7cc4b4c remains blocked on i1 (owner 0.01 ETH funding), zero deltas this tick"
+ ]
+}

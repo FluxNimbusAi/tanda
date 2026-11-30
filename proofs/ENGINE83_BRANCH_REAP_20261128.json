@@ -1,0 +1,106 @@
+{
+  "bus_files_checked": {
+    "GATE_STATUS.json": {
+      "sha256_LF": "9c6d5362770eb658d8cd707175475ea8b4a41effedfc661be04ace487d5f0317",
+      "status": "unchanged ENGINE-76-consumed copy, no new ruling"
+    },
+    "bridge/GUARDIAN_2026-11-28.md": {
+      "sha256_LF": "26de3562142883f3fac7108c6721800e79901f8e4d4d2c1e0fcd1adc263246ee",
+      "status": "superseded - layout.tsx TDZ fixed @181d59a on miniapp main, single MANIFEST decl hoisted L33, CI docker-build+web both success"
+    }
+  },
+  "card": "t_861ea455",
+  "date_utc": "2026-11-28T20:30Z",
+  "engine": "ENGINE-83",
+  "gate_pulse_appendix": {
+    "card": "t_e7cc4b4c",
+    "deployer_0x78dC32F6a4edF80c538A75e1F7664505B1969E7A_balance_480": "0x0 (pulse 12, alchemy worldchain-mainnet public)",
+    "open_PRs": {
+      "miniapp": 0,
+      "tanda": 0
+    },
+    "service_8096": "TCP OPEN"
+  },
+  "lane": "nimbus continuity tick (family B3 showroom hygiene)",
+  "main_anchors": {
+    "miniapp_main_tip": "181d59a9c4ceae5383c9ccf325d9aca80c687bab",
+    "pr216_squash": "c37fc40cf74dc23cdcc888b335657eab5b051aff",
+    "pr217_squash": "987b49c78cd1b13488716c70e050fe73003a693a",
+    "pr231_squash": "46b3ae1138f40aa128d3baaaee69d33393e2921d",
+    "pr66_squash": "5194c12a3b8c0f2f09ddaa125034a695dd56a080",
+    "pr87_squash": "19092368d63f9578a1d23f1dbfcf0b048f934f7e",
+    "tanda_main_tip": "44ab65bbf5c7ebadedbcf6cd5d436295e5370ff1"
+  },
+  "method": "branch-reap verification law: live git ls-remote heads -> full fetch refspec -> verdict requires ancestor-of-main OR squash patch-equivalence (PR head==live tip + squash commit on main; git cherry plus-count / tree-diff vs squash recorded). TOCTOU guard: re-read live tip == census sha immediately before each push --delete.",
+  "post_reap_census": {
+    "FluxNimbusAi/tanda": [
+      "main"
+    ],
+    "FluxNimbusAi/tanda-miniapp": [
+      "main",
+      "feat/request-links",
+      "nimbus/bridge2-seat-burn",
+      "qt/https-proof-t_b3e207f9",
+      "w2-f1a/verify-client-join"
+    ]
+  },
+  "preserved": {
+    "miniapp/feat/request-links": {
+      "reason": "PR #64 CLOSED UNMERGED - owner disposition needed",
+      "tip": "a62bb42ce7082d583aefb141aa0f63882d15a6c7"
+    },
+    "miniapp/nimbus/bridge2-seat-burn": {
+      "reason": "post-merge fix commit 0d7a1a0 (burn rides factory.callBill + viem hex-bytes): unique comment tokens absent from main history (-S probe NO); likely superseded by a4b9efe #83 but not patch-verified - preserve pending Flux adjudication",
+      "tip": "0d7a1a09d34fc4faefe15a8241466ebe135851c2"
+    },
+    "miniapp/qt/https-proof-t_b3e207f9": {
+      "reason": "unique live-verified npm cloudflared lane notes in hosting/tunnels/cloudflared.md absent from main (36-line diff) - unlanded doc work",
+      "tip": "69ccc9d4ec8bee3abd53df000182f69b37929b20"
+    },
+    "miniapp/w2-f1a/verify-client-join": {
+      "reason": "FLUX-PROMOTE t_8ad3fbf8: final merge stays [HUMAN_GATE]; unique commit in Verify/index.tsx",
+      "tip": "301e7a83c523832e528649a55bb3b199685e3393"
+    }
+  },
+  "reaped": {
+    "FluxNimbusAi/tanda-miniapp/kaizen/dp1-timeline-bar": "DELETED",
+    "FluxNimbusAi/tanda-miniapp/kaizen/phase-honest-countdown": "DELETED",
+    "FluxNimbusAi/tanda/app5/mainnet-freeze": "DELETED",
+    "FluxNimbusAi/tanda/engine/username-templates": "DELETED",
+    "FluxNimbusAi/tanda/feat/analytics-funnel": "DELETED"
+  },
+  "reaped_evidence": {
+    "miniapp/kaizen/dp1-timeline-bar": {
+      "pr": "#87 MERGED",
+      "squash_on_main": "19092368d63f9578a1d23f1dbfcf0b048f934f7e",
+      "tip": "840656995de210fc2648fb4949bbb9bf4db7a596",
+      "tree_eq_squash": true
+    },
+    "miniapp/kaizen/phase-honest-countdown": {
+      "note": "both branch commit subjects present verbatim in squash commit message body (git log --grep proven)",
+      "pr": "#66 MERGED",
+      "squash_on_main": "5194c12a3b8c0f2f09ddaa125034a695dd56a080",
+      "tip": "b2f7a364dcb9aa4aa33695c358a80bff94cb6ed5"
+    },
+    "tanda/app5/mainnet-freeze": {
+      "cherry_plus": 2,
+      "note": "GitHub squash combined 2 commits; tree byte-identical to squash commit",
+      "pr": "#231 MERGED",
+      "squash_on_main": "46b3ae1138f40aa128d3baaaee69d33393e2921d",
+      "tip": "6a7463fee6b0524b09d92f2cabcf8c37ac8322ef",
+      "tree_eq_squash": true
+    },
+    "tanda/engine/username-templates": {
+      "cherry_plus": 0,
+      "pr": "#216 MERGED",
+      "squash_on_main": "c37fc40cf74dc23cdcc888b335657eab5b051aff",
+      "tip": "24d8c37f911a402d77e00bb72378059d6699f329"
+    },
+    "tanda/feat/analytics-funnel": {
+      "cherry_plus": 0,
+      "pr": "#217 MERGED",
+      "squash_on_main": "987b49c78cd1b13488716c70e050fe73003a693a",
+      "tip": "fd5b4a447ddae7a7234fbae29aa178d1f8986fc3"
+    }
+  }
+}
