@@ -152,16 +152,3 @@ class TestGraceFSM(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-
-    def test_boundary_strict_less_than(self):
-        # now == max_hold_until must NOT escalate (strict < law in _timeout_sweep);
-        # one tick later it does. Pin the boundary explicitly for #229.
-        self._track_and_escalate(now=self.init_ts + MAX_HOLD_SECONDS)  # == boundary
-        d = self.db.execute("SELECT escalated FROM settlement_deadlines").fetchone()
-        self.assertEqual(d["escalated"], 0, "boundary must not escalate (strict <)")
-        ev = self.db.execute("SELECT count(*) c FROM app_events").fetchone()["c"]
-        self.assertEqual(ev, 0)
-        n = self._track_and_escalate(now=self.init_ts + MAX_HOLD_SECONDS + 1)
-        self.assertEqual(n["escalated"], 1)
-        d = self.db.execute("SELECT escalated FROM settlement_deadlines").fetchone()
-        self.assertEqual(d["escalated"], 1)
