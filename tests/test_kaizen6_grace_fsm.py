@@ -26,9 +26,11 @@ from pathlib import Path
 
 _tmp = tempfile.mkdtemp(prefix="tanda-kaizen6-")
 os.environ["BILL_INDEX_DB"] = str(Path(_tmp) / "default.db")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services"))
 
 import bill_index as bi  # noqa: E402
+# House idiom (test_timeout_escalation.py): canonical indexer is
+# services/bill_index.py — the root copy is gitignored (stray pre-W10).
 # DB_PATH binds at import time (bill_index.py L26), so env set later cannot
 # redirect it. Isolation law (same class as #230/#239): rebind bi.DB_PATH to
 # a fresh temp file per test AND close the connection in tearDown — otherwise
