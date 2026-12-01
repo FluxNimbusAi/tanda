@@ -1,0 +1,18 @@
+{
+ "card": "t_45fb22ce",
+ "tick": "2026-12-01T09:3x ET",
+ "lane": "nimbus-cron",
+ "law": "owner design-tokens law: hex literals ONLY in globals.css token layer, no per-page pins",
+ "method": "git grep -nE '#hex3|hex6' at rev, pathspecs src/**/*.tsx src/**/*.ts (test files excluded), vs src/app/globals.css positive control",
+ "positive_control_globals_hex_lines": 51,
+ "main_tsx_ts_hits": 0,
+ "main_hits": [],
+ "baton6_tsx_ts_hits": 0,
+ "verdict": "TOKEN-LAW COMPLIANT on origin/main and origin/baton-6-mobile-shell (0 per-page hex pins; positive control confirms probe alive)",
+ "css_files_note": "src/**/*.css beyond globals.css included in sweep: 0 hits (see census)",
+ "observed_defect_pr192": "PR #192 head b1bd81b1522ebea897891d160896499614af1b9b CI job 'web' step 'Unit tests' FAILURE (run 46663822148, 2026-12-01T14:09Z). Baton-in-motion: observed only, not touched.",
+ "refs": {
+  "miniapp_main": "ef98081de59df2776f49a4102ab630b4f95032a7",
+  "miniapp_baton6": "b1bd81b1522ebea897891d160896499614af1b9b"
+ }
+}
