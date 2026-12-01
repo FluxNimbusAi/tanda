@@ -1,0 +1,29 @@
+{
+ "proof": "ENGINE-122 twin-contract rescan at current main",
+ "date": "2026-12-01",
+ "repo": "tanda-sync",
+ "main_sha": "6bdefe765f4ba51ed245a880c448c906d5254aec",
+ "contracts": [
+  "contracts/FastTandaBillV2.sol",
+  "contracts/SafeERC20Minimal.sol",
+  "contracts/TandaBill.sol",
+  "contracts/TandaBillFactory.sol",
+  "contracts/TandaBillV2.sol"
+ ],
+ "total_call_sites": 4,
+ "bare_sites": [
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 282,
+   "why": "void-return IPermit2Transfer interface = revert-or-succeed, intentional per skill recipe"
+  },
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 326,
+   "why": "void-return IPermit2Transfer interface = revert-or-succeed, intentional per skill recipe"
+  }
+ ],
+ "new_defects": [],
+ "verdict": "CLEAN",
+ "method": "git ls-files contracts/*.sol; regex .transfer(|.transferFrom(|.approve(; nearest-upward function/interface classification SAFE-LIB/BARE/RETURN-CHECKED"
+}
