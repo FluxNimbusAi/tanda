@@ -1,0 +1,80 @@
+{
+ "proof_id": "ENGINE121_BRANCH_REAP_CENSUS_20261201",
+ "tick": "2026-12-01T11:35 EST",
+ "lane": "nimbus (continuity cron)",
+ "swarm_card": "t_d3c7e9ca",
+ "method": "worktree-reap-law: ls-remote live census -> merge-base --is-ancestor OR git cherry squash patch-equivalence; open-PR heads excluded (gh pr list state=open); baton-6-mobile-shell PRESERVED per baton-in-motion law (PR #192 head cdf106827 web-red, run 46677693391, no merge/no ref-cut/no ref-delete).",
+ "census": {
+  "FluxNimbusAi/tanda": {
+   "main": "92a342f4d",
+   "open_prs": 0,
+   "reaped": {
+    "flux/kaizen6-rebase-base": "ancestor-of-main @sha-deleted"
+   },
+   "preserve": {
+    "flux/kaizen6-fsm-invariants-v2": "1 commit not in main",
+    "flux/kaizen6-v3": "1 commit not in main",
+    "flux/kaizen6-v4": "1 commit not in main"
+   }
+  },
+  "FluxNimbusAi/tanda-miniapp": {
+   "main": "ef98081de",
+   "open_prs": 1,
+   "reaped": {
+    "nimbus/pow-gate1": "squash-patch-equivalent (git cherry plus=0)"
+   },
+   "preserve": {
+    "baton-6-mobile-shell": "OPEN PR #192 baton-in-motion",
+    "baton3/shield-icons": "1 not in main",
+    "feat/request-links": "1 not in main",
+    "flux/fix3-colors": "1 not in main",
+    "flux/s29e-claims-empty": "1 not in main",
+    "flux/s29e-claims-honest-shape-rebase": "1 not in main",
+    "nimbus/auth-rank1": "1 not in main",
+    "nimbus/c10-pink-cta": "1 not in main",
+    "nimbus/ci-goldens-lane": "2 not in main",
+    "nimbus/engine-102-leg3": "1 not in main",
+    "nimbus/fix-ux-lint": "1 not in main",
+    "snapshots": "product snapshot root",
+    "viral-sprint-1": "1 not in main despite closed-PR map"
+   }
+  }
+ },
+ "defect_notes": [
+  "gh api --jq '[].head.ref' is invalid jq -> silent empty open-heads; corrected via gh pr list --state open census (#192 baton-6-mobile-shell only) before any deletion. Recorded so future census scripts use .[].head.ref.",
+  "flux/kaizen6-rebase-base SHA was contained in origin/main -> zero content loss; recoverable from main history."
+ ],
+ "reap_receipts": {
+  "reap_tanda": [
+   0,
+   "To https://github.com/FluxNimbusAi/tanda.git\n - [deleted]             flux/kaizen6-rebase-base"
+  ],
+  "reap_miniapp": [
+   0,
+   "To https://github.com/FluxNimbusAi/tanda-miniapp.git\n - [deleted]         nimbus/pow-gate1"
+  ],
+  "tanda_heads_post": [
+   "flux/kaizen6-fsm-invariants-v2",
+   "flux/kaizen6-v3",
+   "flux/kaizen6-v4",
+   "main"
+  ],
+  "miniapp_heads_post": [
+   "baton-6-mobile-shell",
+   "baton3/shield-icons",
+   "feat/request-links",
+   "flux/fix3-colors",
+   "flux/s29e-claims-empty",
+   "flux/s29e-claims-honest-shape-rebase",
+   "main",
+   "nimbus/auth-rank1",
+   "nimbus/c10-pink-cta",
+   "nimbus/ci-goldens-lane",
+   "nimbus/engine-102-leg3",
+   "nimbus/fix-ux-lint",
+   "snapshots",
+   "viral-sprint-1"
+  ]
+ },
+ "verdict": "2 refs reaped, 15 PRESERVE, 0 collisions with live lanes"
+}
