@@ -1,0 +1,43 @@
+{
+ "schema": "nimbus-proof/v1",
+ "card": "t_d3f75809",
+ "tick": "2026-12-01T10:0x ET",
+ "lane": "nimbus-continuity-cron",
+ "claim": "PR #192 (FluxNimbusAi/tanda-miniapp, head b1bd81b1522ebea897891d160896499614af1b9b) web 'Unit tests' FAILURE root cause = branch src/app/globals.css +16/-1 edit ONLY",
+ "ci_evidence": {
+  "run": 46663822148,
+  "failed_job": "web > Unit tests",
+  "completed": "2026-12-01T14:09:02Z",
+  "assertions": [
+   "src/components/Navigation/__tests__/navigation.golden.test.tsx:261 expected length 1 got 2",
+   "src/components/Navigation/__tests__/navigation.golden.test.tsx:280 expected length 1 got 2",
+   "src/app/__tests__/baton6Glass.golden.test.tsx:19 rule must sit outside @layer base: expected 10687 < 3653"
+  ]
+ },
+ "pr_state": {
+  "base": "ef98081de59df2776f49a4102ab630b4f95032a7",
+  "head": "b1bd81b15",
+  "behind_by": 0,
+  "ahead_by": 4,
+  "files_touched_by_pr": [
+   "profile/page.tsx",
+   "baton6Glass.golden.test.tsx(new)",
+   "globals.css +16/-1",
+   "BillsDashboard",
+   "CreateBillForm",
+   "Explorer",
+   "OpenInWorldApp",
+   "Transaction",
+   "config.golden.test.ts",
+   "config.ts"
+  ]
+ },
+ "repro": {
+  "method": "detached worktree at origin/main ef98081 + junction node_modules (vitest_junction_ok)",
+  "main_baseline": "navigation.golden.test.tsx 11/11 pass; baton6Glass.golden.test.tsx absent on main",
+  "isolation": "swapped ONLY PR-head globals.css (13348 B vs main 12794 B) into clean main tree",
+  "result": "exactly 2 failures reproduced: 'C-18: globals.css padding-kill keys on .bottom-nav-tabs, not a nav ancestor' and 'C-18: bare mount (root / ModeGate shape) - padding rule hits all 4 tab buttons'; restored main css after"
+ },
+ "verdict": "single_file_root_cause: src/app/globals.css \u2014 padding-kill re-keyed to nav ancestor -> duplicate selector match (the got-2 asserts); glass rule placed inside @layer base (offset 10687 > 3653 end-of-base) -> baton6Glass fails its own new golden. Component/config edits in PR are NOT implicated.",
+ "disposition": "sensor-only per BATON-IN-MOTION law: no merge, no branch cut, no ref delete; findings posted as PR comment for flux lane consumption"
+}
