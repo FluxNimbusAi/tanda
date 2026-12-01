@@ -160,7 +160,7 @@ print("bill", bill)
 
 # leg3a: permit2 internal approve (USDC, bill, MAX160, exp)
 exp = int(time.time()) + 30 * 86400
-d3 = "0xec0c6c45" + addrw(USDC) + addrw(bill) + padw(MAX160) + padw(exp)
+d3 = sel("approve(address,address,uint160,uint48)") + addrw(USDC) + addrw(bill) + padw(MAX160) + padw(exp)  # P2SEL-FIX: canonical 0x87517c45; stale 0xec0c6c45 reverted live 4801
 call(PERMIT2, d3, frm=LANE)  # preflight
 h3, _ = send(PERMIT2, d3, "leg3a_permit2_approve")
 
@@ -223,7 +223,7 @@ out = {
                   "permit2_internal": pm_ok, "EscrowFunded_topic0_in_leg3b": ef,
                   "usdc_at_lane_end": usdc_end, "eth_end_wei": eth_end},
     "selectors": {"createBill": oracle["input"][:10], "callBill": "0x7396c6bd",
-                  "fundEscrowFromPermit2": "0x1e0d5429", "permit2_approve": "0xec0c6c45"},
+                  "fundEscrowFromPermit2": "0x1e0d5429", "permit2_approve": sel("approve(address,address,uint160,uint48)")},
     "zero_secret_note": "key material via ~/.hermes-secrets loader only; values never printed",
 }
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root

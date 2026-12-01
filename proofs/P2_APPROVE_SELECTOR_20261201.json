@@ -1,0 +1,24 @@
+{
+ "schema": "tanda-sync/p2-selector-proof/v1",
+ "card": "t_8ffed353",
+ "root_cause": "scripts/sepolia_e2e_leg23.py L163 hardcoded permit2 approve selector 0xec0c6c45 (invalid); canonical approve(address,address,uint160,uint48)=0x87517c45",
+ "live_ab": {
+  "chain": "worldchain-sepolia-4801",
+  "rpc": "worldchain-sepolia.g.alchemy.com/public",
+  "block": 37784229,
+  "stale_0xec0c6c45": {
+   "code": 3,
+   "message": "execution reverted"
+  },
+  "canonical_0x87517c45": "0x (success)"
+ },
+ "addresses": {
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
+  "bill_clone": "0x516ad9403fc4819e7e8685896f6b16c9d833bd7e",
+  "lane": "0xA462682762816aE238e1aD9795CdCEBa809f44E2"
+ },
+ "create_tx": "0x7fb0b4193e50a29046104781a045bfd812a086d2e20c31e95d28e2f008a497e2",
+ "create_block": 37783371,
+ "verdict": "GATE-1 fund-leg preflight UNBLOCKED; script fixed to derive selector via sel()"
+}
