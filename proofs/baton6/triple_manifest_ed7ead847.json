@@ -1,0 +1,14 @@
+{
+ "manifest": "triple-proof @ ed7ead847 (tree-identical build, Chromium 390x844, DEV_WU=1 + AUTH_TRUST_HOST=1, server boot verified via /guide 200)",
+ "sha_main": "ed7ead847f63448b802b5b2caea7494321c91af2",
+ "tree_identity": "git diff origin/main..6d193ea45 = empty",
+ "surfaces": {
+  "/proofs": { "overlaps": 0, "band": "absent", "doubleUSDC": 0, "settled_line": "0.02 USDC settled" },
+  "/home": { "overlaps": 0, "navClash": 0, "emptyState": true, "cta_pair": "flex column", "guide_href": "/guide", "sample_href": "/bills/0xdc44845b8152ce1891c1a3265ad428382103185d", "sushi_fixture": "gone" },
+  "/bills/0xdc44845b...": { "overlaps": 0, "band": "absent", "doubleUSDC": 0 },
+  "/guide": { "overlaps": 0, "http": "200 on prod + local", "static_leg": "186 B First-Load in next build route table" }
+ },
+ "prod_check": "https://app.tandabill.world/proofs anonymous fetch: Open in World App absent, worldapp-cta absent",
+ "pitfall_recorded": "first re-render showed /home error-boundary snag -> root cause local env: AUTH_TRUST_HOST missing on restart (Auth.js UntrustedHost on 127.0.0.1), NOT #204 content; restart with env, full leg passes. Harness law: env parity before defect claims.",
+ "pr207": "cd918cff0 - web pass, lighthouse pass, Vercel pass, docker pending; signed_out classification leg of t_9c0a71ee under law t_e2e1d799"
+}
