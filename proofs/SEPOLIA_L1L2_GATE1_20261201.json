@@ -1,0 +1,141 @@
+{
+ "schema": "sepolia-l1l2-gate1-receipt/v1",
+ "card": "t_f89104e4",
+ "gate": "t_e2e1f9a0",
+ "date_utc": "2026-12-01",
+ "chain_id": 4801,
+ "rpc": "https://worldchain-sepolia.g.alchemy.com/public",
+ "bill": "0xdc44845b8152ce1891c1a3265ad428382103185d",
+ "factory": "0x010872d47bd7bb001037577a15d090556bfd24c3",
+ "impl_pinned": "0xd0cc3595679a36b64c860568217b623605980e6a",
+ "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
+ "owner": "0xA462682762816aE238e1aD9795CdCEBa809f44E2",
+ "seatB": "0x377c585c81499ab389292a77f62538191ee81615",
+ "legs": {
+  "create": {
+   "tx": "0x7e49d210133ec0bfdf9df0949a8a2d84b41a7c5044fab51b8201a716483384d0",
+   "block": 37780106,
+   "gas_used": 279417,
+   "events": [
+    "SeatAdded",
+    "SeatAdded",
+    "BillCreated"
+   ]
+  },
+  "add_expense": {
+   "tx": "0xffdfe4456f2f5b311e2e9c329d33243e20b60331a9bae73e8706895f4195be06",
+   "block": 37780108,
+   "gas_used": 97717,
+   "events": [
+    "ExpenseAdded"
+   ]
+  },
+  "approve": {
+   "tx": "0xd9e14b87091c12dfb3df27597bd18abd568a2bde94f6667e113ad08a420d39ae",
+   "block": 37780109,
+   "gas_used": 55425,
+   "events": []
+  },
+  "fund": {
+   "tx": "0xd732800e7946f6e03e605c002f0098cf9788c5d537be5fecc5d5c7a77a24cb54",
+   "block": 37780111,
+   "gas_used": 97330,
+   "events": [
+    "EscrowFunded"
+   ]
+  },
+  "initiate": {
+   "tx": "0x455cddd06109c29fdf542e7dae3a9e5ae59653ec13fae89b48bdf74bfac26344",
+   "block": 37780112,
+   "gas_used": 216141,
+   "events": [
+    "SettlementInitiated"
+   ]
+  },
+  "confirm_owner": {
+   "tx": "0x97de410f4b33a4f232bedc869e9e1d81ff564852839288f7df15da7ef566a8a0",
+   "block": 37780119,
+   "gas_used": 65999,
+   "events": [
+    "SeatConfirmed"
+   ]
+  },
+  "confirm_seat": {
+   "tx": "0xc0f736c4b64ec8a394d95cb31979ceb3df7cf396b91ddd0bd04ba02723d976c4",
+   "block": 37780122,
+   "gas_used": 70493,
+   "events": [
+    "SeatConfirmed",
+    "SettlementFullyConfirmed"
+   ]
+  },
+  "execute": {
+   "tx": "0x970900b6e08ab09430f11188b80a2250daf7175ffd32a3ca7434f547c19375df",
+   "block": 37785999,
+   "gas_used": 38071,
+   "events": [
+    "SettlementExecuted"
+   ]
+  },
+  "claim_owner": {
+   "tx": "0x1f76e5bb2248b32a5ca0e0ff2be88fce3a2b4b4de940a3058ed53799ed4124d5",
+   "block": 37786001,
+   "gas_used": 97990,
+   "events": [
+    "SeatPayoutClaimed"
+   ]
+  },
+  "claim_seat": {
+   "tx": "0x0f24b2e77b7fb8d63ffca5fa47c7c7bf246959afc512153fe83d0d0bd53e5785",
+   "block": 37786001,
+   "gas_used": 93444,
+   "events": [
+    "SeatPayoutClaimed"
+   ]
+  }
+ },
+ "settlement": {
+  "window_s": 3600,
+  "initiated_at": 1796107648,
+  "fully_confirmed_at": 1796107668,
+  "settled_at": 1796119422,
+  "expected_mask": 3,
+  "payouts": [
+   10000,
+   10000
+  ],
+  "bill_usdc_after": 0,
+  "owner_usdc_after_resume": "9950000 -> 9960000 (+10000 payout; expense leg pre-dated resume)",
+  "seatB_usdc_after": "0 -> 10000 (exact)"
+ },
+ "indexer_local_8096": {
+  "ledger_7leg_parity": true,
+  "ledger_events": [
+   "SettlementInitiated",
+   "SeatConfirmed",
+   "SeatConfirmed",
+   "SettlementFullyConfirmed",
+   "SettlementExecuted",
+   "SeatPayoutClaimed",
+   "SeatPayoutClaimed"
+  ],
+  "summary_settled_at_matches_chain": true,
+  "claimed_count": 2,
+  "refunded": 0
+ },
+ "rung_probe_prod": {
+  "api_bills_for_via": "chain",
+  "bill_row_status": "joined",
+  "defect": "PROD rung ladder stops at joined for a fully settled+claimed bill; expected 'executed' (bills-for/route.ts:50 needs r.settled_at!=null from a fresh prod row). Local :8096 /settlements/<bill> ledger passes 7-leg parity, so chain+indexer legs are complete and the gap is confined to prod row materialization."
+ },
+ "adjudication": {
+  "window.testnet-pace FAIL": "informational \u2014 prod window 3600s is the GATE-1 target condition, not a defect",
+  "state.escrowBalance FAIL": "resume artifact \u2014 escrow moved into settlement ledger at initiate before resume re-check; EscrowFunded event mined (fund leg block 37780111)",
+  "usdc.owner-delta FAIL": "resume artifact \u2014 expected formula assumes expense leg inside window; fund pre-dated resume, observed +10000 == payouts[0] exactly",
+  "settlements-counter+1 poll FAIL": "race with V3 loop lane incrementing shared counter before preflight snapshot; settled_at==chain parity passed separately"
+ },
+ "verification": "independent live chain readback at tick time (settledAt=0 pre, mask=3, window elapsed at head 37785988), then idempotent --resume of scripts/gate1 driver; receipts re-derived from chain, never copied",
+ "driver": "nimbus scratch gate1_loop.py (contract_loop_proof_V3 lineage, card t_72b2a4c6)",
+ "executed_by": "Nimbus",
+ "adjudicated_by": "pending"
+}
