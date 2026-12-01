@@ -1,0 +1,20 @@
+{
+ "proof": "ENGINE119_FORGE_REGRESSION",
+ "card": "t_9a165615",
+ "date": "2026-12-01",
+ "lane": "nimbus-cron-continuity-tick 10:30 ET",
+ "main_tip": "0368ac66b33fc00742b2ee7a044d4731f930aae1",
+ "forge_suite": {
+  "suites": 41,
+  "tests_passed": 366,
+  "failed": 0,
+  "skipped": 0,
+  "summary_line": "Ran 41 test suites in 262.60s (548.19s CPU time): 366 tests passed, 0 failed, 0 skipped (366 total tests)"
+ },
+ "coverage_gaps": {
+  "report_files_with_gaps": [],
+  "count": 0,
+  "verdict": "GAP-EXHAUSTED-HOLDS"
+ },
+ "axis": "regression tripwire re-capture per lineage law (no contract-touching merge since ENGINE-66 census)"
+}
