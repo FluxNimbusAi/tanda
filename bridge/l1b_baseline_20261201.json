@@ -1,0 +1,34 @@
+{
+ "law": "L1b single-selector | captured 2026-12-01 pre-L1b | target: local built main @390x844 DEV_WU authed",
+ "R1_sort": {
+  "bills_dom_order_hex": [
+   "0x2032cc",
+   "0x2e9f81",
+   "0x516ad9",
+   "0x721b3d",
+   "0x85f646"
+  ],
+  "verdict": "HEX-ASCENDING, not blockNumber-desc"
+ },
+ "R1_settlements_order": [
+  "0xae4a58",
+  "0x439031",
+  "0xe13700",
+  "0x647a3c",
+  "0x127be6"
+ ],
+ "R2_gate1_execute_visible": false,
+ "R3_counts": {
+  "stated_settlements": 8,
+  "dom_settlement_rows": 5,
+  "verdict": "CENSUS ARGUES WITH ROWS"
+ },
+ "R4_affordance": {
+  "worldscan_anchors": 5,
+  "underlined": 0,
+  "arrowed": 0,
+  "tap_height_px": 17,
+  "touch_floor_px": 44
+ },
+ "rig": "scripts/l1b_law_rig.py (HTML precheck, non-vacuous: exit 1 on current prod+local) + Chromium post-hydration probe (this JSON)"
+}
