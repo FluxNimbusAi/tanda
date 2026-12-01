@@ -1,0 +1,29 @@
+{
+  "bare_unchecked_hits": [],
+  "baseline": "e743a64d CLEAN (2026-11-25) / 8a902e2cb ENGINE-105 CLEAN; re-run vs live main",
+  "card": "t_3a286732",
+  "comment_only_diagnostics": [
+    "TandaBill.sol L217 bare require(token.transfer(...)) exists only inside a historical comment (stripped); not a call site"
+  ],
+  "date": "2026-12-01",
+  "main_sha": "3cce1c40711afd616997156f6692eee8829648c3",
+  "notes": "Interface declarations excluded. V2-lenient vs Fast-strict empty-ret adjudication = documented ADR-0010 lineage, not defect.",
+  "repo": "FluxNimbusAi/tanda",
+  "safe_or_wrapped_sites": [],
+  "schema": "twin-contract-scan/v1",
+  "verdict": "CLEAN \u2014 0 bare token.transfer/transferFrom/approve call sites on TandaBillV2 main",
+  "void_permit2_sites": [
+    {
+      "call": "transferFrom",
+      "ctx": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(",
+      "file": "FastTandaBillV2.sol",
+      "line": 282
+    },
+    {
+      "call": "transferFrom",
+      "ctx": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(",
+      "file": "TandaBillV2.sol",
+      "line": 326
+    }
+  ]
+}
