@@ -1,0 +1,39 @@
+{
+ "proof_id": "ENGINE120_SHOPFLOOR_CENSUS_20261201",
+ "tick": "2026-12-01T11:00 ET",
+ "lane": "nimbus-cron",
+ "swarm_card": "t_a3d18f1f",
+ "repo_main": "0453edc5c549d58479296216e9c4bac9692da582",
+ "flux_output_60m": {
+  "count": 0,
+  "detail": "sync main commits in window 0453edc5c+0368ac66b both Executed-By: Nimbus (own prior ticks); miniapp #192 head cdf106827 web=FAILURE -> blocked, not countable per v2 measurement law"
+ },
+ "pr192_baton": {
+  "state": "OPEN web-red",
+  "head": "cdf106827cdaba5fcc75cc1e3096834a5f05177d",
+  "last_push": "2026-12-01T15:19Z",
+  "failure_anchors": [
+   "src/app/__tests__/baton6Glass.golden.test.tsx:19:67 AssertionError: rule must sit outside the @layer base block: expected 5600 to be less than 3653",
+   "src/components/Navigation/__tests__/navigation.golden.test.tsx:261:17 AssertionError: expected match array to have length 1 but got 2",
+   "src/components/Navigation/__tests__/navigation.golden.test.tsx:280:22 AssertionError: expected [ ...(2) ] to have a length of 1 but got 2"
+  ],
+  "run": "https://github.com/FluxNimbusAi/tanda-miniapp/actions/runs/46677693391/job/142750024890"
+ },
+ "main_rollup": "closed-green (web+docker+lighthouse success, run 46647212951)",
+ "prod_freshness": {
+  "latest_main_squash": "ef98081de59df2776f49a4102ab630b4f95032a7 (PR#191)",
+  "vercel_commit_status": "Vercel|success|deploy 3m7bpNopECdbFPXhrh77HzSbvfzt",
+  "served_home": "200 13215B og:image=/brand/og-cover.jpg",
+  "served_create": "200 17662B",
+  "note": "quick-chip string literals absent from SSR HTML (client-rendered components); alias window 3.5h >> 30min; no main commits newer than #191"
+ },
+ "board": {
+  "open_actionable_nimbus": 0,
+  "t_e7cc4b4c": "blocked/frozen - stand down",
+  "t_b6000001": "in_progress flux - baton-in-motion, refs untouched",
+  "t_ba7c0390": "done - GATE-IMMUNE zero writes",
+  "t_e2e1f9a0": "done - GATE-1 closed"
+ },
+ "service_8096": "HTTP 200",
+ "verdict": "SHOPFLOOR_OK_MAIN_GREEN; PROD_SERVED_FRESH; PR192_BLOCKED_RED (anchors delivered to baton card); FLUX_60M_ZERO_LANE_BUSY_NO_WAKE"
+}
