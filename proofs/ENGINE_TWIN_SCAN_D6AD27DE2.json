@@ -1,0 +1,114 @@
+{
+ "card": "t_299dfa73",
+ "contracts": [
+  "FastTandaBillV2.sol",
+  "SafeERC20Minimal.sol",
+  "TandaBill.sol",
+  "TandaBillFactory.sol",
+  "TandaBillV2.sol"
+ ],
+ "engine": "ENGINE-rerun",
+ "hits": [
+  {
+   "file": "FastTandaBillV2.sol",
+   "fn": "safeTransfer",
+   "kind": "DECL-SKIP",
+   "line": 45,
+   "snippet": "function safeTransfer(IERC20 token, address to, uint256 value) internal {"
+  },
+  {
+   "file": "FastTandaBillV2.sol",
+   "fn": "fundEscrow",
+   "kind": "SAFE-LIB",
+   "line": 258,
+   "snippet": "SafeERC20Funding.safeTransferFrom(address(token), _caller(), address(this), amount);"
+  },
+  {
+   "file": "FastTandaBillV2.sol",
+   "fn": "fundEscrowFromPermit2",
+   "kind": "INTENTIONAL-VOID-IFACE",
+   "line": 282,
+   "snippet": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(this), uint160(amount), address(token));"
+  },
+  {
+   "file": "FastTandaBillV2.sol",
+   "fn": "executeSettlement",
+   "kind": "SAFE-LIB",
+   "line": 382,
+   "snippet": "SafeERC20Minimal.safeTransfer(token, seats[i].wallet, s.payouts[idx]);"
+  },
+  {
+   "file": "FastTandaBillV2.sol",
+   "fn": "refundSettlement",
+   "kind": "SAFE-LIB",
+   "line": 405,
+   "snippet": "SafeERC20Minimal.safeTransfer(token, owner, s.totalAmount);"
+  },
+  {
+   "file": "SafeERC20Minimal.sol",
+   "fn": "safeTransfer",
+   "kind": "DECL-SKIP",
+   "line": 27,
+   "snippet": "function safeTransfer(address token, address to, uint256 amount) internal {"
+  },
+  {
+   "file": "SafeERC20Minimal.sol",
+   "fn": "safeTransferFrom",
+   "kind": "DECL-SKIP",
+   "line": 36,
+   "snippet": "function safeTransferFrom(address token, address from, address to, uint256 amount) internal {"
+  },
+  {
+   "file": "TandaBill.sol",
+   "fn": "fundEscrow",
+   "kind": "SAFE-LIB",
+   "line": 145,
+   "snippet": "SafeERC20Minimal.safeTransferFrom(address(token), msg.sender, address(this), amount);"
+  },
+  {
+   "file": "TandaBill.sol",
+   "fn": "executeSettlement",
+   "kind": "SAFE-LIB",
+   "line": 227,
+   "snippet": "SafeERC20Minimal.safeTransfer(address(token), seats[i].wallet, s.payouts[idx]);"
+  },
+  {
+   "file": "TandaBillV2.sol",
+   "fn": "fundEscrow",
+   "kind": "SAFE-LIB",
+   "line": 302,
+   "snippet": "SafeERC20Minimal.safeTransferFrom(address(token), _caller(), address(this), amount);"
+  },
+  {
+   "file": "TandaBillV2.sol",
+   "fn": "fundEscrowFromPermit2",
+   "kind": "INTENTIONAL-VOID-IFACE",
+   "line": 326,
+   "snippet": "IPermit2Transfer(PERMIT2).transferFrom(payer, address(this), uint160(amount), address(token));"
+  },
+  {
+   "file": "TandaBillV2.sol",
+   "fn": "claimSettlement",
+   "kind": "SAFE-LIB",
+   "line": 459,
+   "snippet": "SafeERC20Minimal.safeTransfer(address(token), seats[seatId].wallet, amount);"
+  },
+  {
+   "file": "TandaBillV2.sol",
+   "fn": "refundSettlement",
+   "kind": "SAFE-LIB",
+   "line": 481,
+   "snippet": "SafeERC20Minimal.safeTransfer(address(token), owner, s.totalAmount);"
+  }
+ ],
+ "main_sha": "d6ad27de20f9d9c18c50c1c1ccc9262eccb3c6a8",
+ "method": "regex sweep of contracts/*.sol (comments stripped) for (safeTransfer|safeTransferFrom|safeApprove|.transfer|.transferFrom|.approve) call sites; classified SAFE-LIB / INTENTIONAL-VOID-IFACE / RETURN-CHECKED / BARE / DECL-SKIP",
+ "note": "BARE class reserved for real .transfer/.transferFrom/.approve call sites; the 2 INTENTIONAL-VOID-IFACE permit2 transferFrom hits are adjudicated intentional (skill twin-scan recipe). SafeERC20 asymmetry V2-lenient vs Fast-strict documented @ADR-0010/XIXI-CARD-4.",
+ "scan": "twin-contract-transfer-posture",
+ "summary": {
+  "DECL-SKIP": 3,
+  "INTENTIONAL-VOID-IFACE": 2,
+  "SAFE-LIB": 8
+ },
+ "verdict": "CLEAN"
+}
