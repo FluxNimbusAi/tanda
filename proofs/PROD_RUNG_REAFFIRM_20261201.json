@@ -1,0 +1,51 @@
+{
+ "schema": "prod-rung-reaffirm/v1",
+ "card": "t_0ffa38bc",
+ "tick": "ENGINE-125",
+ "date_utc": "2026-12-02T02:0xZ",
+ "repo_heads": {
+  "tanda": "8d82f04fba004476f67203b9c7af8154819fdf16",
+  "tanda-miniapp": "346643bfacaadbe272dc277c92637c1c995a672a"
+ },
+ "api_probe": {
+  "url": "/api/bills-for?address=0xA462682762816aE238e1aD9795CdCEBa809f44E2",
+  "http": 200,
+  "via": "chain",
+  "owner_count": 7,
+  "seatB_count": 3,
+  "canonical_bill": "0xdc44845b8152ce1891c1a3265ad428382103185d",
+  "canonical_status_both_seats": "executed"
+ },
+ "chain_recomputed": {
+  "rpc": "worldchain-sepolia.g.alchemy.com/public",
+  "chain_id": 4801,
+  "execute_tx": {
+   "h": "0x970900b6e08ab09430f11188b80a2250daf7175ffd32a3ca7434f547c19375df",
+   "status": "0x1",
+   "block": 37785999,
+   "logs": 1
+  },
+  "claim_seat_tx": {
+   "h": "0x0f24b2e77b7fb8d63ffca5fa47c7c7bf246959afc512153fe83d0d0bd53e5785",
+   "status": "0x1",
+   "block": 37786001
+  }
+ },
+ "rendered_probe": {
+  "route": "/bills/0xdc44845b8152ce1891c1a3265ad428382103185d",
+  "viewport": "390x844 dsf3 mobile",
+  "element_identity": "Lifecycle card (4/4 stepper) + status pill 'executed'",
+  "tokens": [
+   "executed",
+   "0.02 USDC settled — paid out in full",
+   "Lifecycle 4/4",
+   "Payouts claimed 2 of 2 claim(s)",
+   "Lifecycle complete - every payout claimed."
+  ],
+  "honest_affordance": "money buttons gated: 'Not available in this bill state' / 'Sign in to ...' + nothing-was-sent copy",
+  "screenshot_sha256": "fa3c5564cd0391c4b19768f324fec6922aef0b97900932bf8f7cab1ac4d7589d",
+  "screenshot_bytes": 192611
+ },
+ "probe_harness_note": "raw curl HTML lacks executed tokens pre-hydration (client-side fetch); browser DOM probe is the surface-anchored method for rendered verdicts",
+ "verdict": "RUNG_REAFFIRMED - sprint-claim live-rung evidence holds at current heads"
+}
