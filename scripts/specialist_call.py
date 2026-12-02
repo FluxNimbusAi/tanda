@@ -62,6 +62,7 @@ def main():
     ap.add_argument("--purpose", required=True)
     ap.add_argument("--file", action="append", default=[], help="payload file(s), '-' for stdin")
     ap.add_argument("--max-tokens", type=int, default=1500)
+    ap.add_argument("--image", action="append", default=[], help="png/jpg -> data-url vision parts")
     ap.add_argument("--cron-ack", action="store_true")
     a = ap.parse_args()
 
@@ -86,8 +87,19 @@ def main():
         return 75
 
     key = open(VAULT_KEY, encoding="utf-8").read().strip()
+    txt = f"MISSION: {a.purpose}\n\nPAYLOAD:\n{blob[:MAX_IN_TOKENS*4]}"
+    if a.image:
+        import base64 as _b64
+        parts = [{"type": "text", "text": txt}]
+        for img in a.image:
+            raw = open(img, "rb").read()
+            mime = "image/jpeg" if img.lower().endswith((".jpg", ".jpeg")) else "image/png"
+            parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64," + _b64.b64encode(raw).decode()}})
+        user_content = parts
+    else:
+        user_content = txt
     body = {"model": MODEL, "messages": [{"role": "system", "content": SYS},
-            {"role": "user", "content": f"MISSION: {a.purpose}\n\nPAYLOAD:\n{blob[:MAX_IN_TOKENS*4]}"}],
+            {"role": "user", "content": user_content}],
             "max_tokens": a.max_tokens, "enable_thinking": False}
     req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(),
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})

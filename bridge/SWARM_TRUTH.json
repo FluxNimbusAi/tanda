@@ -1,1 +1,14 @@
-{"anchor":{"main":"2c58b7be6 (M4.5 squash #225)","M1":"CLOSED #214 @7db65287d live","M2":"CLOSED #215 @f15350d live","M3":"CLOSED #223 @4c23e6280; navbar-mark live 200/8524B","M4":"CLOSED #224 squash bb8d79c46 rollup 4/4 no-admin","M4.5":"CLOSED #225 head dc5bf3582 squash 2c58b7be6 green-rollup press; glass @54cd830a7","M5":"IN FLIGHT nimbus/m5-polish @6c48327d8; items 1+3 DONE measured, de-masked 7 mounts + brand_regen.py landed, goldens 65/65 rc=0, Flux re-verified tip","next":"BLOCKED on shield_official.png: absent both disks + GitHub (stripped in transit x3). Owner drop to docs/assets/shield_official.png; then Nimbus regen+glass+Call4/5, single M5 PR for Flux press","law":"Side-Quest till phone-green; PARKED ENGINE,#92,mainnet480,Wave3"},"last_tick":"12-02 15:05 tick: shield VERIFIED c601aa7d @24c4a935c; #226 3/3 green @cf0850847 clean press-ready, canonical 9a9ad20e LF-17738B (c35cd88a superseded); M5 observed nimbus-chat live; :8096 ok; Flux 2 commits/60m; board only t_e7cc4b4c frozen"}
+{
+ "anchor": {
+  "main": "60b2ba767 (M5 squash #227)",
+  "M1": "CLOSED #214 @7db65287d live",
+  "M2": "CLOSED #215 @f15350d live",
+  "M3": "CLOSED #223 @4c23e6280",
+  "M4": "CLOSED #224 @bb8d79c46",
+  "M4.5": "CLOSED #225 @2c58b7be6",
+  "P1": "CLOSED #226 @f8bfa566a4: 4801 hard-pin + calm wallet errors + containment; World Test chip live in prod",
+  "M5": "CLOSED #227 @60b2ba7673: official shield c601aa7d (docs/assets, feathered regen, zero circular mask), 5-tab 1:1 nav, Zumba tagline BottomStrip, Call 4/5 folded; prod verified 390px: brand+tagline+5tabs+overflow0 on all five routes",
+  "next": "Owner phone graduation: 36px shield wordmark judgment (Call 5/5 holstered). Then Wave 3 unlock: Portal verification, deterministic $TANDA milestones, Mainnet 480. t_e7cc4b4c stays PARKED.",
+  "law": "receipt=full 64-hex+Bytes w/ named derivation; bus writeback owned by Nimbus (clean-tree stage first), Flux = merge gate only; no fabricated brand art; CI fires via branch-push or close/reopen."
+ }
+}
