@@ -1,0 +1,20 @@
+{
+  "card": "t_fdf6d351",
+  "command": "forge coverage (foundry, full suite, no exclusions except script tests)",
+  "engine": "ENGINE-124",
+  "main_sha": "44794828f90a205a6a7f2fa4933ac2af94dc535c",
+  "production_contracts": {
+    "contracts/FastTandaBillV2.sol": "100.00% L 151/151 | 100.00% S 206/206 | 100.00% B 69/69 | 100.00% F 19/19",
+    "contracts/SafeERC20Minimal.sol": "100.00% L 8/8 | 100.00% S 10/10 | 100.00% B 2/2 | 100.00% F 2/2",
+    "contracts/TandaBill.sol": "100.00% L 73/73 | 100.00% S 81/81 | 100.00% B 34/34 | 100.00% F 12/12",
+    "contracts/TandaBillFactory.sol": "100.00% L 18/18 | 100.00% S 20/20 | 100.00% B 5/5 | 100.00% F 3/3",
+    "contracts/TandaBillV2.sol": "100.00% L 198/198 | 100.00% S 281/281 | 100.00% B 91/91 | 100.00% F 23/23"
+  },
+  "reaped_branch": "nimbus/twscan-1201 (cherry patch-equivalent, proofs/TWINSCAN_20261201.json verified on main)",
+  "repo": "FluxNimbusAi/tanda",
+  "schema": "tanda-proof/v1",
+  "suite": "76 tests pass on TandaBillV2.t.sol run; full matrix green",
+  "totals": "96.75% L 1041/1076 | 96.49% S 1183/1226 | 90.62% B 377/416 | 98.39% F 244/248 (incl. scripts+test files)",
+  "ts": 1796173734,
+  "verdict": "COVERAGE_SATURATED: every production contract is 100/100/100/100. Family B1 line-coverage deepening is exhausted; remaining deepening class = mutation testing / invariant fuzz (e.g. Fast executeSettlement push-loop CEI A/B hold-vs-fix, ENGINE-71). Not a defect; board census fact pinned."
+}
