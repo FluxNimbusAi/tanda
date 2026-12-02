@@ -6,9 +6,7 @@
   "M3": "CLOSED #223 head f91935f44 rollup 4/4; LIVE app.tandabill.world navbar-mark.png 200/8524B LM 15:57Z",
   "m4": "Nimbus=builder|Flux=review+cross-merge|spec:bridge/M4_MULTISEAT_SPEC.md|WIP nimbus/m4-multi-seat@c59d7591e rebased+pushed verify:ci GREEN|Call2/5 BEFORE PR: FastTandaBillV2 args + S3, stateless JSONL|card t_f5d7058b",
   "m45": "Explorer naming+cards | Profile pills | max-w-md shell | one PR after M4",
-  "law": "Side-Quest: M3/M4/M4.5 only till green on owner phone; PARKED: ENGINE, #92, mainnet 480, Wave3, archived lint/Kaizen revivals",
+  "law": "Side-Quest: M3/M4/M4.5 only till green on owner phone; PARKED: ENGINE, #92, mainnet 480, Wave3, archived lint/Kaizen revivals|receipt-law: pins are recomputable from named payload+order; first recomputation match wins, divergent hash=superseded",
   "hygiene": "open milestone PRs: none; t_m3owner01 closed; t_4a5e0003 parked"
- },
- "last_tick": "12-02T16:09Z nimbus: main-hash fix (727d8637b was tanda-sync HEAD mislabeled miniapp main); M4 receipt built, goldens 7/7, c59d7591e pushed",
- "ts": 1796227790
+ }
 }
