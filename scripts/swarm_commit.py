@@ -85,11 +85,16 @@ def selftest():
         (sd / "hello.txt").write_text("hello\n", encoding="utf-8", newline="\n")
         git("add", "hello.txt")
 
-        # guard 1 — bad card: malformed hex id AND malformed identity grammar both blocked
+        # guard 1 — bad card: malformed hex id AND off-roster identity blocked.
+        # 2026-12-02 fixture correction: pre-validator drift made it demand
+        # 'Name (@handle)' — but schema.py Executed-By is roster-FIRST (^Flux\b.*)
+        # and Adjudicated-By accepts bare `pending`. Positive probes lock that in.
         r1 = attempt("t_deadbeefg", good[1], good[2], "feat: x")
-        r1b = attempt(good[0], "Flux no handle", good[2], "feat: x")
+        r1b = attempt(good[0], "worker-9", good[2], "feat: x")
+        r1c = attempt(good[0], "Flux", "pending", "feat: x")
         ok.append(("bad-card", r1.returncode != 0 and "card id" in r1.stdout
-                   and r1b.returncode != 0 and "Executed-By" in r1b.stdout))
+                   and r1b.returncode != 0 and "Executed-By" in r1b.stdout
+                   and r1c.returncode == 0))
 
         # guard 2 — stray files: every blocked pollution class named in one verdict
         litter = ("debug.log", "next-env.d.ts", ".next/BUILD_ID", ".probe_addrs.txt",
@@ -158,9 +163,28 @@ def main():
 
     if not CARD_RE.match(a.card):
         fail(f"card id '{a.card}' != t_[0-9a-f]{{8}} — re-pin in kanban or use the exact hex id")
-    for label, who in (("Executed-By", a.executed_by), ("Adjudicated-By", a.adjudicated_by)):
-        if not re.match(r"^\S.* \(@\w+\)$", who):
-            fail(f"{label} '{who}' must be 'Name (@handle)' — provgate grammar")
+    # Grammar must mirror schema.py REQUIRED (the enforcement source).
+    # Measured drift 2026-12-02: old pre-validator demanded 'Name (@handle)'
+    # for BOTH labels, rejecting bare `pending` that provgate accepts — a
+    # stricter pre-validator invents fake gates. Executed-By is roster-first;
+    # Adjudicated-By additionally accepts literal `pending`.
+    try:
+        import importlib.util as _ilu
+        _sp = Path(a.dir) / "schema.py"
+        _spec = _ilu.spec_from_file_location("_prov_schema", _sp)
+        assert _spec is not None and _spec.loader is not None
+        _mod = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        _req = dict(_mod.REQUIRED)
+        _re_exe, _re_adj = _req["Executed-By"], _req["Adjudicated-By"]
+    except Exception:
+        _roster = r"(Flux|Nimbus|Harley|Xixi|d3b0m3n|Farrow)"
+        _re_exe = re.compile(r"^" + _roster + r"\b.*$", re.DOTALL)
+        _re_adj = re.compile(r"^(?:" + _roster + r"\b.*|pending)$", re.DOTALL)
+    for label, who, rx in (("Executed-By", a.executed_by, _re_exe),
+                           ("Adjudicated-By", a.adjudicated_by, _re_adj)):
+        if not rx.match(who):
+            fail(f"{label} '{who}' violates schema.py grammar")
 
     staged = sh(["git", "diff", "--cached", "--name-only"], d).stdout.split()
     if not staged:

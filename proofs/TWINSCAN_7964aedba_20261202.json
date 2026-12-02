@@ -1,0 +1,93 @@
+{
+ "schema": "twin-contract-scan/v1",
+ "card": "t_bf57c2ac",
+ "repo": "FluxNimbusAi/tanda",
+ "head": "7964aedba4352eb357b80687ed0b2c222d6ff05c",
+ "scanned_at": "2026-12-02T04:3x EST (tick)",
+ "tripwire_reason": "contracts/ changed since prior CLEAN scan e743a64d: 6872247dc fix(engine35) bounds-guard OOB views both twins (#195)",
+ "method": "git ls-tree origin/main contracts/; regex [.transfer(.transferFrom(.approve( per line; classify BARE/SAFE-LIB/INTERFACE-VOID/COMMENT; nearest upward decl; separate safe* census",
+ "call_sites": [
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 326,
+   "call": "IPermit2Transfer(PERMIT2).transferFrom(...)",
+   "class": "INTERFACE-VOID",
+   "note": "intentional per adjudication; void-return, revert-or-succeed"
+  },
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 282,
+   "call": "IPermit2Transfer(PERMIT2).transferFrom(...)",
+   "class": "INTERFACE-VOID",
+   "note": "same"
+  },
+  {
+   "file": "contracts/SafeERC20Minimal.sol",
+   "line": 11,
+   "call": "/// @dev ...bare require(token.transfer...)",
+   "class": "COMMENT",
+   "note": "doc line, not a call site"
+  },
+  {
+   "file": "contracts/TandaBill.sol",
+   "line": 217,
+   "call": "// The old bare require(token.transfer...)",
+   "class": "COMMENT",
+   "note": "historical note, not a call site"
+  }
+ ],
+ "safe_lib_sites": [
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 302,
+   "call": "SafeERC20Minimal.safeTransferFrom(address(token), _caller(), address(this), amount);"
+  },
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 459,
+   "call": "SafeERC20Minimal.safeTransfer(address(token), seats[seatId].wallet, amount);"
+  },
+  {
+   "file": "contracts/TandaBillV2.sol",
+   "line": 481,
+   "call": "SafeERC20Minimal.safeTransfer(address(token), owner, s.totalAmount); // HIGH-2 hardened (XIXI-DESIGN"
+  },
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 258,
+   "call": "SafeERC20Funding.safeTransferFrom(address(token), _caller(), address(this), amount);"
+  },
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 382,
+   "call": "SafeERC20Minimal.safeTransfer(token, seats[i].wallet, s.payouts[idx]);"
+  },
+  {
+   "file": "contracts/FastTandaBillV2.sol",
+   "line": 405,
+   "call": "SafeERC20Minimal.safeTransfer(token, owner, s.totalAmount);"
+  },
+  {
+   "file": "contracts/TandaBill.sol",
+   "line": 145,
+   "call": "SafeERC20Minimal.safeTransferFrom(address(token), msg.sender, address(this), amount);"
+  },
+  {
+   "file": "contracts/TandaBill.sol",
+   "line": 227,
+   "call": "SafeERC20Minimal.safeTransfer(address(token), seats[i].wallet, s.payouts[idx]);"
+  }
+ ],
+ "bare_defects": [],
+ "approve_sites": [],
+ "diff195": [
+  "6872247dc fix(engine35): bounds-guard OOB views on both twins - Panic(0x32) -> defensive zero (test-first golden flip RED->GREEN) (#195)",
+  "",
+  " contracts/FastTandaBillV2.sol        |  6 +++",
+  " contracts/TandaBillV2.sol            |  6 +++",
+  " proofs/BOUNDS_GUARD_35_20261126.json | 71 ++++++++++++++++++++++++++++++",
+  " test/ViewOobGolden34.t.sol           | 85 ++++++++++++++++++------------------",
+  " 4 files changed, 126 insertions(+), 42 deletions(-)"
+ ],
+ "verdict": "CLEAN - 0 bare token transfers introduced by #195; twins unchanged in transfer posture"
+}
