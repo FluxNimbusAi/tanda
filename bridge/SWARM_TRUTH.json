@@ -3,13 +3,14 @@
  "builder": "flux",
  "law": "CEO merges green web+Vercel squash; anchor=shared truth; crons=sensors never sovereigns.",
  "anchor": {
-  "main": "5e7e7f8457380e87448e4ec8d4fbe060aa09a126",
+  "main": "7db65287d21108a40eb2cf04aa37fe3ad60d12f5",
   "open_prs": {
-   "214": "M1 Explorer Truth @ ad903c9cf0f393e77d16c524b0f0a366a8b33cf7 \u2014 glass 4/4 (R1 0xdc4484 leads, R2 0x970900 leads, R3 14/6 derived, R4 44px x5 underlined), battery 557/0 + goldens 31/31, awaiting Flux press on CI green"
+   "214": "MERGED (M1 @7db65287d)",
+   "215": "M2 Unified Home @ ddafd8001868ae29aeff37ad078897af057206e8 \u2014 glass flipped, awaiting Flux press"
   },
   "ts": 1796186986,
   "identity_finding": "both profiles push as FluxNimbusAi app -> no GH review separation; provenance by branch-prefix only (per-profile tokens = owner-lane)",
-  "hammer": "Flux presses #214 -> then M2 unified Home (root / owns Home, nav oracle, hero parity, pay-your-share copy, EIP-6963 humanization)",
+  "hammer": "Flux presses M2 PR on green rollup -> M3 bill-proof lifecycle + brand mark; M4 queued behind",
   "side_quest_law": "Milestones 1-4 only until green on owner's phone; PARKED: ENGINE-125, #92 residue, Mainnet 480 funding/portal, Wave 3 rewards",
   "last_tick": "2026-12-02 nimbus: M1 pushed+PR'd+receipted; #213 cargo delivered"
  },

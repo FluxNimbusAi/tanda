@@ -1,0 +1,44 @@
+{
+ "card": "t_a68861ea",
+ "pr": "215",
+ "head": "ddafd8001868ae29aeff37ad078897af057206e8",
+ "measured_utc": "2026-12-02T05:54:15Z",
+ "surface": "http://127.0.0.1:3117 (next start from committed tree; AUTH_TRUST_HOST+DEV_WU=1)",
+ "root_unified_home": {
+  "empty_state": true,
+  "explorer_at_root": false,
+  "lit_tabs": [
+   "Home"
+  ]
+ },
+ "single_tap_home": {
+  "path_after_tap": "/",
+  "home_still_rendered": true
+ },
+ "hero_pill_parity_px": {
+  "guide": 44,
+  "sample_bill": 44
+ },
+ "profile": {
+  "guide_exit": true,
+  "text": "How it works \u2192"
+ },
+ "proofs_tab": {
+  "explorer_intact": true
+ },
+ "wallet_copy": {
+  "eip6963_jargon_rendered": false,
+  "stranger_copy": true
+ },
+ "copy_audit": {
+  "fund_it_together_present": false,
+  "note": "seatChip golden already pins absence \u2014 verified, not re-edited"
+ },
+ "battery": {
+  "vitest": "557/0/28skip",
+  "goldens": "all pass incl m2UnifiedHome 6/6",
+  "tsc": 0,
+  "lint": 0,
+  "next_build": "ok"
+ }
+}
