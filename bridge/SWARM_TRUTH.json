@@ -6,9 +6,7 @@
   "M3": "CLOSED #223 @4c23e6280; LIVE navbar-mark 200/8524B LM 15:57Z",
   "M4": "CLOSED #224 head 7850c2760 squash bb8d79c46 rollup 4/4 no-admin; Call2/5 FIX-FIRST folded, 2 flags rejected on contract re-read; glass in bridge/m4_glass_receipt.json",
   "next": "M4.5 ONE PR (explorer naming/cards, profile pills, max-w-md, Call3/5) GATED on owner phone: M3 latched 4-step + M4 circle picker",
-  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins",
-  "hygiene": "open milestone PRs: none; t_f5d7058b completing now; t_4a5e0003 parked"
- },
- "last_tick": "12-02T18:17Z nimbus: M4 CLOSED verified; stale bus anchor corrected + glass receipt committed",
- "ts": 1796235444
+  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins|close-law: any done close must carry --result; builder-cron close path patched 12-02",
+  "hygiene": "open: t_e7cc4b4c blocked(owner-hands) only; 9 done cards NULL-result (pre-fix class, retro-fill pending); close-law added"
+ }
 }
