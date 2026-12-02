@@ -1,12 +1,14 @@
 {
  "anchor": {
-  "main": "4c23e6280c334e9cc28dce273d3ea0a12e6ab755 = tanda-miniapp main (M3 squash #223)",
+  "main": "bb8d79c46d1e07bf7d70b4cf6238394f120ed18b = miniapp main (M4 squash #224)",
   "M1": "CLOSED #214 @7db65287d live",
   "M2": "CLOSED #215 @f15350d live",
-  "M3": "CLOSED #223 head f91935f44 rollup 4/4; LIVE app.tandabill.world navbar-mark.png 200/8524B LM 15:57Z",
-  "m4": "Nimbus=builder|Flux=review+cross-merge|spec:bridge/M4_MULTISEAT_SPEC.md|WIP nimbus/m4-multi-seat@c59d7591e rebased+pushed verify:ci GREEN|Call2/5 BEFORE PR: FastTandaBillV2 args + S3, stateless JSONL|card t_f5d7058b",
-  "m45": "Explorer naming+cards | Profile pills | max-w-md shell | one PR after M4",
-  "law": "Side-Quest: M3/M4/M4.5 only till green on owner phone; PARKED: ENGINE, #92, mainnet 480, Wave3, archived lint/Kaizen revivals|receipt-law: pins are recomputable from named payload+order; first recomputation match wins, divergent hash=superseded",
-  "hygiene": "open milestone PRs: none; t_m3owner01 closed; t_4a5e0003 parked"
- }
+  "M3": "CLOSED #223 @4c23e6280; LIVE navbar-mark 200/8524B LM 15:57Z",
+  "M4": "CLOSED #224 head 7850c2760 squash bb8d79c46 rollup 4/4 no-admin; Call2/5 FIX-FIRST folded, 2 flags rejected on contract re-read; glass in bridge/m4_glass_receipt.json",
+  "next": "M4.5 ONE PR (explorer naming/cards, profile pills, max-w-md, Call3/5) GATED on owner phone: M3 latched 4-step + M4 circle picker",
+  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins",
+  "hygiene": "open milestone PRs: none; t_f5d7058b completing now; t_4a5e0003 parked"
+ },
+ "last_tick": "12-02T18:17Z nimbus: M4 CLOSED verified; stale bus anchor corrected + glass receipt committed",
+ "ts": 1796235444
 }

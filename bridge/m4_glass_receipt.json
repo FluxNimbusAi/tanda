@@ -1,0 +1,45 @@
+{
+ "card": "t_f5d7058b",
+ "pr": "224",
+ "head": "7850c2760683a1a130951b9040cbdc29691a0019",
+ "squash_main": "bb8d79c46d1e07bf7d70b4cf6238394f120ed18b",
+ "measured_utc": "2026-12-02T18:17Z",
+ "surface": "http://127.0.0.1:3118/create @ 390x844 CDP prod build (next start, BUILD clClOMIVO5j0d4rg5BxJG-lineage post-hoist)",
+ "roster_persists_after_payee_clear": [
+  "Remove 0x1111...",
+  "Remove 0x2222...",
+  "Remove 0x3333..."
+ ],
+ "remove_tap_reflow": "between 4 people -> between 3 people (seat-2 x)",
+ "receipt_above_submit_bbox": true,
+ "copy_contract_truth": "60s window + post-120s refund + create!=fund + wallet-gate branch all render",
+ "shots": {
+  "B_4seat": {
+   "file": "m4_glass_B_final.png",
+   "Bytes": 168098,
+   "sha256": "50e9aa57be88890b203a2bb16d333006f25fd7f28a48de0f272f7f9918a713e4"
+  },
+  "C_3seat": {
+   "file": "m4_glass_C_final.png",
+   "Bytes": 166643,
+   "sha256": "3e319df472202a5e147846b853944f2eef09dcad8cd90d4a52da768a1a2f458c"
+  }
+ },
+ "derivation": "sha256 of raw PNG bytes (whole-file)",
+ "defect_found_and_fixed": "roster unmounted with payee-clear (inside payee-conditional fragment); hoisted to sibling, golden M4-4b pins structure",
+ "audit": {
+  "call": "2/5 qwen4-max 2026-12-02",
+  "verdict": "FIX-FIRST 7B+4M",
+  "resolution": "folded @4cc9427; 2 flags rejected on contract re-read (refund opens AFTER 120s, no close)",
+  "jsonl": "specialist_log.jsonl cap 2/5"
+ },
+ "battery": {
+  "verify_ci": "rc=0 at 29111c1 lineage",
+  "goldens_m4": "10/10",
+  "vitest": "86 files",
+  "tsc": 0,
+  "lint": 0,
+  "build": "ok",
+  "rollup_gh": "4/4 green @7850c2760, merged no-admin"
+ }
+}
