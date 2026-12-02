@@ -1,0 +1,50 @@
+{
+ "schema": "tanda-proof/v1",
+ "card": "t_03c82bac",
+ "ts": 1796218425,
+ "claim": "Served glass reaffirmed at miniapp main dd39c42 (post #219 324d8ee + #220 dd39c42 test-only merges): rollup closed-green, prod chunk identity unchanged vs M2 proof, S32 chain-fallback + payee-leg materialization live on served head.",
+ "repo": "FluxNimbusAi/tanda-miniapp",
+ "main_head": "dd39c4261f33419e74e1edf6d8c8e641d020956f",
+ "flux_merges_60m": {
+  "219": {
+   "head": "54e48301670e16be567051d6273325d1e60b0a59",
+   "squash": "324d8ee503c888fb5501f0902236af19f70acef7",
+   "merged_at": "2026-12-02T12:32:52Z",
+   "branch": "flux/issue92-worldchain-anchors"
+  },
+  "220": {
+   "head": "f66832feae58acb5a6fc0f5ba27c8afc649ae0f0",
+   "squash": "dd39c4261f33419e74e1edf6d8c8e641d020956f",
+   "merged_at": "2026-12-02T13:15:52Z",
+   "branch": "flux/s32-seat-grants-chain-fallback"
+  }
+ },
+ "rollup_at_dd39c42": {
+  "docker-build": "success",
+  "web": "success",
+  "lighthouse-mobile": "success",
+  "vercel_commit_status": "success",
+  "vercel_deployment": "https://vercel.com/fluxnimbusai/tanda-miniapp/6DH2SbzBBL5mPPKsGVEKgQcBgXJ3"
+ },
+ "served_chunk_identity": {
+  "route": "/",
+  "chunk": "/_next/static/chunks/app/page-80477bda5c87d76a.js",
+  "bytes": 13300,
+  "sha256": "d4d2870761a226850a2a48d6a76305f4d7a1593aa609d0eabced7b5890028e11",
+  "matches": "proofs/M2_SERVED_GLASS_20261202.json identity == served 2026-12-02T13:32Z (test-only merges did not move runtime glass)"
+ },
+ "live_rungs": {
+  "creator_leg": "GET /api/bills-for?address=0xa462682762816ae238e1ad9795cdceba809f44e2 -> 200, 696B, created/joined bills materialized",
+  "payee_leg": "GET /api/bills-for?address=0x78dc32f6a4edf80c538a75e1f7664505b1969e7a -> 200, executed bills with pinned block fields (materialization)",
+  "degraded_leg": "GET /api/bills-for?address=0x76f1939511b6f04a91d1b2be88e55842267843a3 -> 200 {bills:[],via:'chain'} empty-at-200, S32 law",
+  "bad_addr": "GET /api/bills-for?address=notanaddress -> 400 before fetch (S32 pin live on prod)"
+ },
+ "bill_index_8096": {
+  "status": "ok",
+  "chain_id": 4801,
+  "bills_indexed": 33,
+  "last_indexed_block": 37835460,
+  "uptime_s": 223531
+ },
+ "verdict": "FLUX_OUTPUT_HEALTHY: 2 closed-green merges counted v2; prod glass internally consistent; no new defect lines"
+}
