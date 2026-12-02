@@ -1,0 +1,40 @@
+{
+ "card": "t_a68861ea",
+ "pr": "223",
+ "head": "f91935f44e45531b8b2d22b0894acb11791b5cb3",
+ "measured_utc": "2026-12-02T15:17:52Z",
+ "surface": "http://127.0.0.1:3117/bills/0xdc44845b8152ce1891c1a3265ad428382103185d @ 390x844 CDP",
+ "stepper_latched_4of4": "created:yes,funded:yes,confirmed:yes,paidout:yes",
+ "consumer_fold": {
+  "headline_no_hex": true,
+  "title": "USDC bill receipt",
+  "paid_out_headline": true,
+  "hex_folded_into_details": true
+ },
+ "hierarchy": {
+  "primary_actions_on_face": 1,
+  "drawer_label": "Details & advanced actions",
+  "verify_cta_hidden_post_settlement": true
+ },
+ "nav_slice": {
+  "safety_clears_nav": true,
+  "gap_px": 144
+ },
+ "brand": {
+  "shield": "144px #56CCF2/#ff3e7f 8524B",
+  "topbar_mounts_branded": 7,
+  "golden": "M3-8"
+ },
+ "specialist": {
+  "call": "1/5 qwen4-max 2026-12-02",
+  "verdict": "FIX-FIRST 5 catches",
+  "resolution": "all folded same commit, re-measured in pixels"
+ },
+ "battery": {
+  "vitest": "585/0/28skip",
+  "goldens": "46/46",
+  "tsc": 0,
+  "lint": 0,
+  "build": "ok"
+ }
+}
