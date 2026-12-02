@@ -1,0 +1,50 @@
+{
+ "schema": "tanda-proof/v1",
+ "card": "t_89bcca4d",
+ "ts": 1796213334,
+ "claim": "M2 (feat(m2) squash f15350d9e #215, miniapp main) is served on app.tandabill.world production glass - Step B of M2 satisfied",
+ "repo": "FluxNimbusAi/tanda-miniapp",
+ "merged_sha": "f15350d9ec7b16908595a3dc5ae03482facb76f4",
+ "main_head_at_probe": "92ff0199850b3a1e6ab7fa2589a52df83fb03109",
+ "served_deployment_id": "dpl_BZcxaBB4X1U1q3XA4DKgyjeLxNCp",
+ "deployment_uniformity": "single dpl across /, /profile, /proofs, /create (all HTTP 200, Server: Vercel)",
+ "surface_triples": [
+  {
+   "route": "/",
+   "element": "EmptyState CTA data-testid=empty-cta-explain (M2 ModeGate unified-home render)",
+   "identity": {
+    "chunk": "/_next/static/chunks/app/page-80477bda5c87d76a.js",
+    "bytes": 13300,
+    "sha256": "d4d2870761a226850a2a48d6a76305f4d7a1593aa609d0eabced7b5890028e11"
+   }
+  },
+  {
+   "route": "/profile",
+   "element": "data-testid=profile-guide-exit + 'How it works' link (M2 /guide exit)",
+   "identity": {
+    "chunk": "/_next/static/chunks/app/(protected)/profile/page-0d076c5a44760dd9.js",
+    "bytes": 17575,
+    "sha256": "7c1459637a42cb0769456eff7acec2f6a48102fd13f038a7e5feecc6dbac45dc"
+   }
+  }
+ ],
+ "commit_status_f15350d9e": {
+  "Vercel": "success",
+  "check_runs": {
+   "docker-build": "success",
+   "lighthouse-mobile": "success",
+   "walk": "success",
+   "web": "success"
+  }
+ },
+ "commit_status_main_head": {
+  "Vercel": "success",
+  "check_runs": {
+   "docker-build": "success",
+   "lighthouse-mobile": "success",
+   "web": "success"
+  }
+ },
+ "verdict": "M2_SERVED_VERIFIED",
+ "method": "regex-fix census (dpl query suffix broke naive src scan); markers grep'd in served HTML then per-route page chunks; chunk sha256+bytes pinned as anchors"
+}
