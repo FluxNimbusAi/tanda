@@ -1,11 +1,1 @@
-{
- "anchor": {
-  "main": "bb8d79c46d1e07bf7d70b4cf6238394f120ed18b = miniapp main (M4 squash #224)",
-  "M1": "CLOSED #214 @7db65287d live",
-  "M2": "CLOSED #215 @f15350d live",
-  "M3": "CLOSED #223 @4c23e6280; LIVE navbar-mark 200/8524B LM 15:57Z",
-  "M4": "CLOSED #224 head 7850c2760 squash bb8d79c46 rollup 4/4 no-admin; Call2/5 FIX-FIRST folded, 2 flags rejected on contract re-read; glass in bridge/m4_glass_receipt.json",
-  "next": "M4.5 PR first (969a8475, glass+Call3/5), then M5 ONE PR: 5-tab nav Home/Bills/New/Explorer/Profile 1-to-1 @360/390 >=44px; real shield logo replaces PIL glyph + pwa regen; footer 'brought to life by FluxNimbusAi.com' #00AEEF 45-50% op above nav; Call4/5 vision",
-  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins|close-law: any done close must carry --result; builder-cron close path patched 12-02"
- }
-}
+{"anchor":{"main":"2c58b7be6 = miniapp main (M4.5 squash #225)","M1":"CLOSED #214 @7db65287d live","M2":"CLOSED #215 @f15350d live","M3":"CLOSED #223 @4c23e6280; navbar-mark live 200/8524B","M4":"CLOSED #224 squash bb8d79c46 rollup 4/4 no-admin; Call2/5 folded; glass bridge/m4_glass_receipt.json","M4.5":"CLOSED #225 head dc5bf3582 squash 2c58b7be6 press on green web+Vercel rollup; Call3/5 folded incl nav-centering+scrollbar fixes; glass bridge/m4_glass_receipt.json @54cd830a7","next":"M5 ONE PR, builder=Nimbus: 5-tab nav Home/Bills/New/Explorer/Profile 1-to-1 @360/390 >=44px; shield logo replaces PIL glyph + pwa regen (artwork path pending owner); footer 'brought to life by FluxNimbusAi.com' #00AEEF 45-50% op above nav; Call4/5 vision","law":"Side-Quest till phone-green; PARKED ENGINE,#92,mainnet480,Wave3; close needs --result"},"last_tick":"14:2x #225 MERGED by Flux on green rollup at head dc5bf35 -> main 2c58b7be6; M5 builder=Nimbus named; t_1a27082d closed w/ --result"}
