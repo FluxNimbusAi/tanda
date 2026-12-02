@@ -1,0 +1,42 @@
+{
+ "card": "t_e2e1d799",
+ "pr": 214,
+ "head": "ad903c9cf0f393e77d16c524b0f0a366a8b33cf7",
+ "measured_utc": "2026-12-02T05:44:00Z",
+ "surface": "http://127.0.0.1:3117/proofs (next start from committed tree; AUTH_TRUST_HOST=1 DEV_WU=1)",
+ "R1_bills_newest_first": {
+  "top3": [
+   "0xdc4484",
+   "0xaa0084",
+   "0x721b3d"
+  ],
+  "hex_ascending_first": false
+ },
+ "R2_gate1_settlement_leads": {
+  "sets_top": "0x970900",
+  "gate1_execute_visible": true
+ },
+ "R3_census_one_source": {
+  "snapshot_header": "Ledger snapshot \u00b7 14 bills \u00b7 6 settlements",
+  "hardcoded_7_5_3_present": false,
+  "seed_state": "full arrays; window at render"
+ },
+ "R4_affordance_computed": {
+  "worldscan_anchors": 5,
+  "min_height_px": 44,
+  "underline_computed_count": 5,
+  "arrow_glyph_present": true
+ },
+ "battery": {
+  "vitest": "557 pass / 0 fail / 28 skip",
+  "test_goldens": "31/31",
+  "feedSelector_legs": "6/6",
+  "lint": 0,
+  "tsc": 0,
+  "next_build": "ok"
+ },
+ "rig": {
+  "path": "scripts/l1b_law_rig.py",
+  "urllib_legs": "PARSE-NULL (client-rendered /proofs) - paired Chromium leg is DOM authority per rig's own note"
+ }
+}
