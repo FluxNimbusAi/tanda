@@ -1,0 +1,42 @@
+{
+ "card": "t_f5d7058b",
+ "branch": "nimbus/m45-polish",
+ "head": "b96cc5afb886f93fc43f0b4c82f18e26f5e62fff + nav/scrollbar fold (see PR head)",
+ "measured_utc": "2026-12-02T18:54:03Z",
+ "surface": "next start :3119 prod build, CDP Emulation 390x844 dsf2 + 1280x900 dsf1",
+ "derivation": "sha256 of raw PNG bytes (whole-file)",
+ "shots": {
+  "proofs_cards_390": {
+   "Bytes": 198574,
+   "sha256": "977d924d24b2e493e3db5c98b75c4ab533dcff7f06378d6a229c875f17a8c1ea"
+  },
+  "profile_pills_390": {
+   "Bytes": 166963,
+   "sha256": "f8d626d2789f2ea23d2b0f25e269bad1ca35624787436b8067e0b90e6dfeb500"
+  },
+  "shell_desktop_1280": {
+   "Bytes": 94301,
+   "sha256": "55da44ee733182dfa553314bc69b34e0580ca4eb9ed1d21467041196ef35837d"
+  }
+ },
+ "dom_proven": {
+  "bill_card_face": "0.02 USDC | executed | <=cached 01:53 AM | hex receipt-ref | 1 settlement nested w/ Worldscan link",
+  "heading_scope": "Recent ledger - showing 14 of 33 indexed bills - 6 settlements",
+  "hero_copy": "Live Sepolia TESTNET (4801)... the real on-chain ledger (no stutter; curl-verified 0 'the the')",
+  "nav_center_px": 640,
+  "viewport_mid_px": 640,
+  "scrollbar_chrome": "none (vision + elementFromPoint)",
+  "profile_pills": [
+   "community-x",
+   "community-telegram",
+   "community-email",
+   "worldapp-cta secondary"
+  ]
+ },
+ "vision_audit": {
+  "call": "3/5 qwen4-max stateless, JSONL 3989in/712out",
+  "verdict": "FIX-FIRST 5 catches",
+  "resolution": "4 folded at b96cc5a; #5 (nesting proof) closed by this scrolled capture; post-fold desktop re-measure clean"
+ },
+ "phone_gate": "owner PASSED M3+M4 live 12-02; M4.5 PR-open unblocked by owner directive"
+}
