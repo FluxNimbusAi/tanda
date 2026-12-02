@@ -590,6 +590,33 @@ contract TandaRewardsTest is Test {
 
 
 
+    // ---- I0 (Flux audit): first-call law, not coincidence ----
+    function test_I0_FirstCallAnyDaySetsStreakOne() public {
+        vm.warp(1_700_000_000); // arbitrary mid-epoch bucket
+        _checkin(bob);
+        assertEq(r.streakDays(bob), 1);
+        assertEq(r.lastCheckInDay(bob), block.timestamp / 86400);
+    }
+    function test_I0_FirstCallAfterLongGapFromRegistration() public {
+        vm.warp(block.timestamp + 37 days); // registered long ago, never checked in
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 1);   // starts fresh; does NOT inherit gap math
+        vm.warp(block.timestamp + 1 days);
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 2);   // consecutive from FIRST CALL, not registration
+    }
+    function test_I0_EpochAdjacentBoundaryIsLawNotLuck() public {
+        vm.warp(1 * 86400);                 // literal day-1 bucket (old code: coincidence path)
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 1);
+        vm.warp(2 * 86400);
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 2);
+        vm.warp(5 * 86400);                 // gap -> reset law applies post-first-call
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 1);
+    }
+
     function test_CheckInAuth() public {
 
 

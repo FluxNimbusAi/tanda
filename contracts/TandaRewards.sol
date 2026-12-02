@@ -226,10 +226,16 @@ contract TandaRewards {
 
         uint256 day = block.timestamp / 86400;
 
-        if (day == lastCheckInDay[user]) return;             // already counted today
-
-        streakDays[user] = (day == lastCheckInDay[user] + 1) ? streakDays[user] + 1 : 1;
-
+        // I0 fix (Flux stateless audit 12-02): first-ever check-in is its OWN law,
+        // not a coincidence fallthrough of the gap branch. Streak starts at 1 on the
+        // first check-in whatever the epoch bucket; consecutive days +1; gaps reset.
+        if (lastCheckInDay[user] == 0 && streakDays[user] == 0) {
+            streakDays[user] = 1;                            // first call, any day
+        } else if (day == lastCheckInDay[user]) {
+            return;                                          // already counted today
+        } else {
+            streakDays[user] = (day == lastCheckInDay[user] + 1) ? streakDays[user] + 1 : 1;
+        }
         lastCheckInDay[user] = day;
 
         emit CheckIn(user, streakDays[user], day);
