@@ -1,0 +1,94 @@
+{
+ "schema": "tanda-proof/v1",
+ "card": "t_33625fc3",
+ "engine": "ENGINE-126",
+ "family": "B1-mutation-axis-batch2",
+ "ts_utc": "2026-12-02T05:41Z",
+ "repo": "FluxNimbusAi/tanda",
+ "base_sha": "0b2820e655d51f27f91cd13733596fe26265ae9a",
+ "forge": "forge Version: 1.9.0",
+ "baseline": {
+  "passed": 366,
+  "failed": 0,
+  "note": "identical to ENGINE-125 baseline; contracts frozen since f90372662"
+ },
+ "method": "Five NEW single-site mutants disjoint from ENGINE-125 M1-M5 classes; isolated worktree from origin/main; full suite per mutant; contracts porcelain-verified clean after each. PASS-1 runner regex was shadowed by per-suite '0 tests failed' lines and mis-logged 4 SURVIVED; pass-2 anchored 'Ran N test suites ... X tests passed, Y failed' is authoritative: 5/5 CAUGHT.",
+ "context": "Batch-2 axes: split-lock both arms, mask bit-index, initiate solvency, fast payout-loop conservation. Hardening note: N4 margin=1 victim and its revert class is panic(0x11) not EscrowEmpty - client UX must not pattern-match token-side reverts (Permit2 masking law, A6 lineage).",
+ "ledger": [
+  {
+   "id": "N1",
+   "file": "TandaBillV2.sol",
+   "fn": "rotateSeatWallet",
+   "defect": "post-refund rotation arm dropped (|| last.refunded deleted)",
+   "passed": 364,
+   "failed": 2,
+   "verdict": "CAUGHT",
+   "victims": [
+    "test_arm7_post_refund_all_rotation_closed",
+    "test_rotate_afterRefund_revertsSeatRotationClosed"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "N2",
+   "file": "TandaBillV2.sol",
+   "fn": "rotateSeatWallet",
+   "defect": "window self-lock mask arm inverted (!=0 to ==0)",
+   "passed": 361,
+   "failed": 5,
+   "verdict": "CAUGHT",
+   "victims": [
+    "test_arm4_confirmed_self_locked_in_*",
+    "test_arm4_owner_as_seat0_locked_in_*",
+    "test_contract_view_fields_at_active*",
+    "test_p01_rotation_preserves_confirm*",
+    "test_rotate_confirmedSelf_lockedInW*"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "N3",
+   "file": "TandaBillV2.sol",
+   "fn": "confirmSettlement",
+   "defect": "confirmedMask bit-index off-by-one (1<<seatId to 1<<(seatId+1))",
+   "passed": 283,
+   "failed": 83,
+   "verdict": "CAUGHT",
+   "victims": [
+    "NotAnExpectedSeat() across full-lifecycle + fuzz (83 victims)"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "N4",
+   "file": "TandaBillV2.sol",
+   "fn": "initiateSettlement",
+   "defect": "solvency guard require(escrowBalance>=unsettled,EscrowEmpty()) dropped",
+   "passed": 365,
+   "failed": 1,
+   "verdict": "CAUGHT",
+   "victims": [
+    "Error != expected error: panic arithmetic underflow (0x11) - 1 victim, narrow margin"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "N5",
+   "file": "FastTandaBillV2.sol",
+   "fn": "executeSettlement",
+   "defect": "payout loop skips last seat (i<len to i+1<len)",
+   "passed": 353,
+   "failed": 13,
+   "verdict": "CAUGHT",
+   "victims": [
+    "test_e71 ALICE DOUBLE-PAID repro",
+    "test_f81_cross_twin_par*",
+    "test_f_forwarder_callBill*",
+    "test_f_lifecycle_windowBound*",
+    "test_f_rotate_unconfirmedSel*"
+   ],
+   "restored_clean": true
+  }
+ ],
+ "verdict": "5/5 CAUGHT; 0 SURVIVED; 0 INVALID. Suite authority per pass-2 summary lines; totals drift 283-365 passed reflects fuzz abort ordering, not lost coverage (Ran-line is sole authority)."
+}
