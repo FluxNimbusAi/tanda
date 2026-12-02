@@ -1,0 +1,20 @@
+{
+ "card": "t_6b59e35a",
+ "ts": "2026-12-02T00:02:49+00:00",
+ "surface": "https://app.tandabill.world/proofs (SSR shell, UA law-rig)",
+ "ssr_bytes": 16739,
+ "ssr_tx_anchors": 0,
+ "finding": "L1b rig reported R2_gate1_leads=true vacuously when ws==[] (0 SSR anchors); prod /proofs renders tx wall client-side so raw-HTML rig can never PASS on prod shell - detail field was the lie, top-level verdict already REVIEW via ok=r2 and bool(ws).",
+ "fix": "r2 => 'NO_ANCHORS_SSR' when ws empty (scripts/l1b_law_rig.py); verdict logic unchanged.",
+ "rig_after_fix": {
+  "target": "https://app.tandabill.world",
+  "verdict": "REVIEW",
+  "R1_blocks_desc": "NO_BLOCK_TAGS_PARSED",
+  "R2_gate1_leads": "NO_ANCHORS_SSR",
+  "anchors_found": 0,
+  "R3_count_truth": "NO_CENSUM_PARSED",
+  "R4_affordance_visible": false,
+  "note": "R1/R3 may return PARSE-NULL on designs that move block tags or census format; REVIEW != FAIL - pair with named-surface Chromium probe before verdict."
+ },
+ "law": "sprint claims need live-rung evidence: any future L1b PASS must come from a Chromium bbox probe of the hydrated surface or SSR feed, never raw-HTML grep of the shell."
+}

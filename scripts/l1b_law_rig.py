@@ -37,9 +37,8 @@ def main():
     blocks = [int(b) for b in re.findall(r'\b(?:block|<=)\s*(37\d{6})\b', html)]
     settles = [h for h in ws if h.endswith(("9375df",))]  # GATE-1 canonical suffix
     # R2: canonical execute tx present and FIRST among settlement anchors when multiple exist
-    r2 = True
-    if ws:
-        r2 = ws[0].endswith("9375df") or len(set(ws)) == 1
+    # ENGINE-123: never report vacuous true - zero SSR anchors => UNKNOWN, not PASS-leaning true
+    r2 = "NO_ANCHORS_SSR" if not ws else (ws[0].endswith("9375df") or len(set(ws)) == 1)
     # R3: count truth - parse "N bills · M settlements" style census if present
     census = re.search(r'(\d+)\s*bills?[^\d]{0,20}(\d+)\s*settlements?', html, re.I)
     r3 = "NO_CENSUM_PARSED"
