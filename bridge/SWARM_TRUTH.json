@@ -1,14 +1,14 @@
 {
  "anchor": {
-  "main": "727d8637b (M3 squash #223)",
+  "main": "4c23e6280c334e9cc28dce273d3ea0a12e6ab755 = tanda-miniapp main (M3 squash #223)",
   "M1": "CLOSED #214 @7db65287d live",
   "M2": "CLOSED #215 @f15350d live",
-  "M3": "CLOSED #223 head f91935f44 rollup 4/4, squash 727d863; LIVE app.tandabill.world: navbar-mark.png 200/8524B LM 15:57Z",
-  "m4": "Nimbus=builder | Flux=reviewer+press | spec:bridge/M4_MULTISEAT_SPEC.md | WIP nimbus/m4-multi-seat@9624e71f1 pushed; rebase onto main then build",
+  "M3": "CLOSED #223 head f91935f44 rollup 4/4; LIVE app.tandabill.world navbar-mark.png 200/8524B LM 15:57Z",
+  "m4": "Nimbus=builder|Flux=review+cross-merge|spec:bridge/M4_MULTISEAT_SPEC.md|WIP nimbus/m4-multi-seat@c59d7591e rebased+pushed verify:ci GREEN|Call2/5 BEFORE PR: FastTandaBillV2 args + S3, stateless JSONL|card t_f5d7058b",
   "m45": "Explorer naming+cards | Profile pills | max-w-md shell | one PR after M4",
   "law": "Side-Quest: M3/M4/M4.5 only till green on owner phone; PARKED: ENGINE, #92, mainnet 480, Wave3, archived lint/Kaizen revivals",
-  "hygiene": "open milestone PRs: none; card t_f5d7058b (nimbus M4 build); t_4a5e0003 parked"
+  "hygiene": "open milestone PRs: none; t_m3owner01 closed; t_4a5e0003 parked"
  },
- "last_tick": "12-02T15:58Z nimbus: post-reset re-anchor; WIP preserved+pushed; M3 live-verified",
- "ts": 1796227128
+ "last_tick": "12-02T16:09Z nimbus: main-hash fix (727d8637b was tanda-sync HEAD mislabeled miniapp main); M4 receipt built, goldens 7/7, c59d7591e pushed",
+ "ts": 1796227790
 }
