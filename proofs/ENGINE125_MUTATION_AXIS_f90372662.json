@@ -1,0 +1,101 @@
+{
+ "schema": "tanda-proof/v1",
+ "card": "t_8888516e",
+ "engine": "ENGINE-125",
+ "family": "B1-mutation-axis",
+ "ts_utc": "2026-12-02T04:05Z",
+ "repo": "FluxNimbusAi/tanda",
+ "base_sha": "f90372662f1917c154d1bb2074ba866df74d656f",
+ "forge": "forge Version: 1.9.0",
+ "baseline": {
+  "passed": 366,
+  "failed": 0,
+  "suites": [
+   41
+  ],
+  "seconds": 119.5
+ },
+ "method": "Single-site source mutants on contracts at origin/main, full forge suite per mutant in isolated worktree from origin/main; suite restored after each. Pass-1 runner mis-parsed the forge summary (expects 'N tests failed', emits 'N failed') and logged ANOMALY; pass-2 re-ran all 5 mutants with corrected parse - pass-2 numbers are authoritative.",
+ "context": "Gap-exhausted (coverage map empty @9803b89f6) and 100pct L/S/B/F census (ENGINE-124 @8d82f04fb); contracts frozen since 6872247dc - this tick proves fault-DETECTION, not reachability.",
+ "ledger": [
+  {
+   "id": "M1",
+   "file": "contracts/TandaBillV2.sol",
+   "passed": 249,
+   "failed": 117,
+   "verdict": "CAUGHT",
+   "defect": "EscrowEmpty boundary (>= flipped to >)",
+   "victim_count": 117,
+   "top_reasons": [
+    "Error != expected error: EscrowEmpty() != NoActiveSeats()",
+    "EscrowEmpty()",
+    "EscrowEmpty(); counterexample: calldata=0x0a9ea4ee0000000000"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "M2",
+   "file": "contracts/TandaBillV2.sol",
+   "passed": 338,
+   "failed": 28,
+   "verdict": "CAUGHT",
+   "defect": "WindowNotElapsed final second (>= flipped to >)",
+   "victim_count": 28,
+   "top_reasons": [
+    "WindowNotElapsed()",
+    "WindowNotElapsed(); counterexample: calldata=0x0a9ea4ee00000",
+    "WindowNotElapsed(); counterexample: calldata=0x554481e400000"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "M3",
+   "file": "contracts/TandaBillV2.sol",
+   "passed": 268,
+   "failed": 98,
+   "verdict": "CAUGHT",
+   "defect": "AlreadyConfirmed guard flip (!= 0 to == 0)",
+   "victim_count": 98,
+   "top_reasons": [
+    "AlreadyConfirmed()",
+    "AlreadyConfirmed(); counterexample: calldata=0x0a9ea4ee00000",
+    "AlreadyConfirmed(); counterexample: calldata=0x554481e400000"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "M4",
+   "file": "contracts/FastTandaBillV2.sol",
+   "passed": 365,
+   "failed": 1,
+   "verdict": "CAUGHT",
+   "defect": "Fast strict-bool -> lenient empty-ret acceptance (ADR-0010 inversion)",
+   "victim_count": 1,
+   "top_reasons": [
+    "next call did not revert as expected"
+   ],
+   "restored_clean": true
+  },
+  {
+   "id": "M5",
+   "file": "contracts/TandaBillV2.sol",
+   "passed": 365,
+   "failed": 1,
+   "verdict": "CAUGHT",
+   "defect": "Refund gate: fullyConfirmedAt==0 arm dropped",
+   "victim_count": 1,
+   "top_reasons": [
+    "next call did not revert as expected"
+   ],
+   "restored_clean": true
+  }
+ ],
+ "verdict": "5/5 CAUGHT; 0 SURVIVED. Hardening note: M4/M5 each protected by exactly 1 victim test (narrow margin); every other guard class multi-victim.",
+ "combined_diagnostic": {
+  "passed": 242,
+  "failed": 124,
+  "total": 366,
+  "note": "all 5 mutants applied at once; FAIL-reason classes EscrowEmpty/AlreadyConfirmed/WindowNotElapsed observed as predicted"
+ },
+ "repro": "python <worktree>/engine125 runner per scripts ledger; forge test from worktree root at base_sha with single-site edits named in ledger."
+}
