@@ -5,8 +5,7 @@
   "M2": "CLOSED #215 @f15350d live",
   "M3": "CLOSED #223 @4c23e6280; LIVE navbar-mark 200/8524B LM 15:57Z",
   "M4": "CLOSED #224 head 7850c2760 squash bb8d79c46 rollup 4/4 no-admin; Call2/5 FIX-FIRST folded, 2 flags rejected on contract re-read; glass in bridge/m4_glass_receipt.json",
-  "next": "M4.5 UNBLOCKED: nimbus/m45-polish @969a8475 \u2014 glass 390x844+1280, Call3/5 stateless JSONL, fold catches, open PR; Flux squash-merge green no-admin; then M5 one tight PR (Prompt 2)",
-  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins|close-law: any done close must carry --result; builder-cron close path patched 12-02",
-  "phone_gate": "PASS 12-02 owner glass walk: M3 stepper+Lifecycle4/4, M4 chips hold, /guide crisp"
+  "next": "M4.5 PR first (969a8475, glass+Call3/5), then M5 ONE PR: 5-tab nav Home/Bills/New/Explorer/Profile 1-to-1 @360/390 >=44px; real shield logo replaces PIL glyph + pwa regen; footer 'brought to life by FluxNimbusAi.com' #00AEEF 45-50% op above nav; Call4/5 vision",
+  "law": "Side-Quest till green on owner phone; PARKED: ENGINE,#92,mainnet480,Wave3,archived|receipt-law: named payload+order, first match wins|close-law: any done close must carry --result; builder-cron close path patched 12-02"
  }
 }
