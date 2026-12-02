@@ -1,0 +1,1224 @@
+// SPDX-License-Identifier: MIT
+
+
+
+
+
+
+
+pragma solidity ^0.8.24;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+import {Test} from "forge-std/Test.sol";
+
+
+
+
+
+
+
+import {TandaRewards} from "../contracts/TandaRewards.sol";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+contract MockUSDC {
+
+
+
+
+
+
+
+    mapping(address => uint256) public balanceOf;
+
+
+
+
+
+
+
+    function mint(address to, uint256 amt) external { balanceOf[to] += amt; }
+
+
+
+
+
+
+
+    function transfer(address to, uint256 amt) external returns (bool) {
+
+
+
+
+
+
+
+        require(balanceOf[msg.sender] >= amt, "bal");
+
+
+
+
+
+
+
+        balanceOf[msg.sender] -= amt; balanceOf[to] += amt; return true;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+contract MockWorldID {
+
+
+
+
+
+
+
+    bool public valid = true;
+
+
+
+
+
+
+
+    function setValid(bool v) external { valid = v; }
+
+
+
+
+
+
+
+    function verify(bytes32, bytes32, bytes32, address, bytes calldata) external view returns (bool) { return valid; }
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+contract TandaRewardsTest is Test {
+
+
+
+
+
+
+
+    TandaRewards r;
+
+
+
+
+
+
+
+    MockUSDC usdc;
+
+
+
+
+
+
+
+    MockWorldID wid;
+
+
+
+
+
+
+
+    address pool = address(0xBEEF);
+
+
+
+
+
+
+
+    address alice = address(0xA11CE);
+
+
+
+
+
+
+
+    address bob = address(0xB0B);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    uint256 constant D7 = 7 * 1e6;   // 7.00 USDC
+
+
+
+
+
+
+
+    uint256 constant D30 = 30 * 1e6;
+
+
+
+
+
+
+
+    uint256 constant D90 = 90 * 1e6;
+
+
+
+
+
+
+
+    uint256 constant MAX_USER = 120 * 1e6;
+
+
+
+
+
+
+
+    uint256 constant MAX_POOL = 1000 * 1e6;
+
+
+
+
+
+
+
+    uint256 constant GROUP_SHARE = 5 * 1e6;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    function setUp() public {
+
+
+
+
+
+
+
+        usdc = new MockUSDC();
+
+
+
+
+
+
+
+        wid = new MockWorldID();
+
+
+
+
+
+
+
+        uint256[] memory dayArr = new uint256[](3);
+
+
+
+
+
+
+
+        dayArr[0] = 7; dayArr[1] = 30; dayArr[2] = 90;
+
+
+
+
+
+
+
+        uint256[] memory amts = new uint256[](3);
+
+
+
+
+
+
+
+        amts[0] = D7; amts[1] = D30; amts[2] = D90;
+
+
+
+
+
+
+
+        r = new TandaRewards(address(usdc), address(wid), MAX_USER, MAX_POOL, dayArr, amts, 2, GROUP_SHARE);
+
+
+
+
+
+
+
+        usdc.mint(address(r), MAX_POOL);
+
+
+
+
+
+
+
+        bytes32 nA = keccak256("nullifier-alice");
+
+
+
+
+
+
+
+        bytes32 nB = keccak256("nullifier-bob");
+
+
+
+
+
+
+
+        vm.prank(alice); r.register(bytes32(0), nA, "");
+
+
+
+
+
+
+
+        vm.prank(bob);   r.register(bytes32(0), nB, "");
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- §B.1 nullifier gate ----
+
+
+
+
+
+
+
+    function test_DoubleRegistrationReverts() public {
+
+
+
+
+
+
+
+        bytes32 nA = keccak256("nullifier-alice");
+
+
+
+
+
+
+
+        vm.prank(bob);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.AlreadyRegistered.selector);
+
+
+
+
+
+
+
+        r.register(bytes32(0), nA, "");
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    function test_BadProofReverts() public {
+
+
+
+
+
+
+
+        wid.setValid(false);
+
+
+
+
+
+
+
+        vm.prank(alice);
+
+
+
+
+
+
+
+        vm.expectRevert("world id proof");
+
+
+
+
+
+
+
+        r.register(bytes32(0), keccak256("n-new"), "");
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- §B.2 UTC-day streak: consecutive +1, same-day no-op, gap resets ----
+
+
+
+
+
+
+
+    function _checkin(address u) internal { vm.prank(u); r.checkIn(u); }
+
+
+
+
+
+
+
+    function test_StreakConsecutiveAndGapReset() public {
+
+
+
+
+
+
+
+        skip(1 days); _checkin(alice); assertEq(r.streakDays(alice), 1);
+
+
+
+
+
+
+
+        skip(1 days); _checkin(alice); assertEq(r.streakDays(alice), 2);
+
+
+
+
+
+
+
+        _checkin(alice);               assertEq(r.streakDays(alice), 2); // same day no-op
+
+
+
+
+
+
+
+        skip(3 days); _checkin(alice); assertEq(r.streakDays(alice), 1); // gap -> reset
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    function test_CheckInAuth() public {
+
+
+
+
+
+
+
+        vm.prank(bob);
+
+
+
+
+
+
+
+        vm.expectRevert("checkin auth");
+
+
+
+
+
+
+
+        r.checkIn(alice); // bob is neither alice nor appSigner
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- §B.3 tier boundaries at EXACT day numbers ----
+
+
+
+
+
+
+
+    function test_TierBoundaryExact() public {
+
+
+
+
+
+
+
+        // push alice to streak 7
+
+
+
+
+
+
+
+        uint256 day0 = block.timestamp;
+
+
+
+
+
+
+
+        for (uint256 i = 1; i <= 7; i++) { vm.warp(day0 + i * 1 days); _checkin(alice); }
+
+
+
+
+
+
+
+        assertEq(r.streakDays(alice), 7);
+
+
+
+
+
+
+
+        vm.prank(alice); r.claimTier(0);                    // D7 pays at exactly 7
+
+
+
+
+
+
+
+        assertEq(usdc.balanceOf(alice), D7);
+
+
+
+
+
+
+
+        vm.prank(alice);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.StreakTooShort.selector);
+
+
+
+
+
+
+
+        r.claimTier(1);                                      // D30 not yet
+
+
+
+
+
+
+
+        vm.prank(alice);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.AlreadyClaimed.selector);
+
+
+
+
+
+
+
+        r.claimTier(0);
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- caps: revert-on-exceed, never clamp ----
+
+
+
+
+
+
+
+    function test_PerUserCapExceedReverts() public {
+
+
+
+
+
+
+
+        // rebuild with tiny cap: maxPerUser = D7+D30-1
+
+
+
+
+
+
+
+        uint256[] memory dayArr = new uint256[](2); dayArr[0]=7; dayArr[1]=30;
+
+
+
+
+
+
+
+        uint256[] memory amts = new uint256[](2); amts[0]=D7; amts[1]=D30;
+
+
+
+
+
+
+
+        TandaRewards r2 = new TandaRewards(address(usdc), address(wid), D7 + D30 - 1, MAX_POOL, dayArr, amts, 1, GROUP_SHARE);
+
+
+
+
+
+
+
+        usdc.mint(address(r2), MAX_POOL);
+
+
+
+
+
+
+
+        vm.prank(alice); r2.register(bytes32(0), keccak256("na2"), "");
+
+
+
+
+
+
+
+        uint256 day0 = block.timestamp;
+
+
+
+
+
+
+
+        for (uint256 i = 1; i <= 30; i++) { vm.warp(day0 + i * 1 days); vm.prank(alice); r2.checkIn(alice); }
+
+
+
+
+
+
+
+        vm.prank(alice); r2.claimTier(0);
+
+
+
+
+
+
+
+        vm.prank(alice);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.PerUserCapExceeded.selector);
+
+
+
+
+
+
+
+        r2.claimTier(1);
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    function test_PoolCapExceedReverts() public {
+
+
+
+
+
+
+
+        // drain pool to exactly D7 remaining
+
+
+
+
+
+
+
+        (bool ok,) = address(usdc).call(abi.encodeWithSignature("mint(address,uint256)", address(this), 0)); ok;
+
+
+
+
+
+
+
+        uint256 bal = usdc.balanceOf(address(r));
+
+
+
+
+
+
+
+        // move all but D7 out via admin? no admin withdraw exists (law) -> build fresh contract funded with D7 only
+
+
+
+
+
+
+
+        uint256[] memory dayArr = new uint256[](1); dayArr[0]=7;
+
+
+
+
+
+
+
+        uint256[] memory amts = new uint256[](1); amts[0]=D7;
+
+
+
+
+
+
+
+        TandaRewards r3 = new TandaRewards(address(usdc), address(wid), MAX_USER, D7, dayArr, amts, 1, 0);
+
+
+
+
+
+
+
+        usdc.mint(address(r3), D7);
+
+
+
+
+
+
+
+        vm.prank(alice); r3.register(bytes32(0), keccak256("na3"), "");
+
+
+
+
+
+
+
+        vm.prank(bob);   r3.register(bytes32(0), keccak256("nb3"), "");
+
+
+
+
+
+
+
+        uint256 day0 = block.timestamp;
+
+
+
+
+
+
+
+        for (uint256 i = 1; i <= 7; i++) { vm.warp(day0 + i * 1 days); vm.prank(alice); r3.checkIn(alice); vm.prank(bob); r3.checkIn(bob); }
+
+
+
+
+
+
+
+        vm.prank(alice); r3.claimTier(0);           // pool now 0
+
+
+
+
+
+
+
+        vm.prank(bob);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.PoolCapExceeded.selector);
+
+
+
+
+
+
+
+        r3.claimTier(0);
+
+
+
+
+
+
+
+        assertEq(usdc.balanceOf(bob), 0);           // never clamped to partial
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- §B.4 group milestone: fixed pro-rated share, threshold-gated, idempotent per member ----
+
+
+
+
+
+
+
+    function test_GroupShare() public {
+
+
+
+
+
+
+
+        vm.prank(alice); r.claimGroupShare();
+
+
+
+
+
+
+
+        assertEq(usdc.balanceOf(alice), GROUP_SHARE);
+
+
+
+
+
+
+
+        vm.prank(alice);
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.AlreadyClaimed.selector);
+
+
+
+
+
+
+
+        r.claimGroupShare();
+
+
+
+
+
+
+
+        vm.prank(bob); r.claimGroupShare();
+
+
+
+
+
+
+
+        assertEq(usdc.balanceOf(bob), GROUP_SHARE);
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ---- §B.5 funding lock ----
+
+
+
+
+
+
+
+    function test_LaunchLock() public {
+
+
+
+
+
+
+
+        r.finalizeLaunch(); // ctor owner is test contract
+
+
+
+
+
+
+
+        vm.expectRevert(TandaRewards.Launched.selector);
+
+
+
+
+
+
+
+        r.setAppSigner(address(0x1));
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // zero-RNG law is enforced by scripts/c6_testnet_string_gate.py companion grep at CI time
+
+
+
+
+
+
+
+    // (source scan in Solidity is over-engineering; invariant here: payouts are pure functions
+
+
+
+
+
+
+
+    //  of streak state — proven by the deterministic boundary tests above).
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
