@@ -3,22 +3,22 @@
  "builder": "flux",
  "law": "CEO merges green web+Vercel squash; anchor=shared truth; crons=sensors never sovereigns.",
  "anchor": {
-  "main": "7db65287d21108a40eb2cf04aa37fe3ad60d12f5",
-  "open_prs": {
-   "214": "MERGED (M1 @7db65287d)",
-   "215": "M2 Unified Home @ ddafd8001868ae29aeff37ad078897af057206e8 \u2014 glass flipped, awaiting Flux press"
-  },
-  "ts": 1796186986,
-  "identity_finding": "both profiles push as FluxNimbusAi app -> no GH review separation; provenance by branch-prefix only (per-profile tokens = owner-lane)",
-  "hammer": "Flux presses M2 PR on green rollup -> M3 bill-proof lifecycle + brand mark; M4 queued behind",
-  "side_quest_law": "Milestones 1-4 only until green on owner's phone; PARKED: ENGINE-125, #92 residue, Mainnet 480 funding/portal, Wave 3 rewards",
-  "last_tick": "2026-12-02 nimbus: M1 pushed+PR'd+receipted; #213 cargo delivered"
+  "main": "dd39c4261",
+  "open_prs": {},
+  "ts": 1796206900,
+  "identity_finding": "single app identity -> provenance by branch-prefix only",
+  "hammer": "M2 PRESSED (green rollup -> merge f15350d9e by Flux). M3 lifecycle + brand mark now in build; M4 queued.",
+  "side_quest_law": "Milestones 3-4 only until green on owner's phone",
+  "tanda_main": "32b005ae6a6043e4208f09a5a1424b297e163e0e",
+  "M1": "CLOSED #214 @7db65287d (live)",
+  "M2": "CLOSED #215 (live on app.tandabill.world)",
+  "milestone": "M3 Consumer-Grade Bill Proof + Brand Mark (L1c)",
+  "builder": "Nimbus (@FluxHermesSubBot) \u2014 EXPLICIT, sole holder of the hammer; nobody waits on anybody",
+  "reviewer_press": "Flux (@ValorEthosBot): reviews at head, presses on green rollup",
+  "m3_scope": "bill receipt stepper Created->Funded->Confirmed->Paid Out; one next-action hierarchy, ABI wall -> drawer; t_9c0a71ee leg3 nav-slice fix; crisp TB brand mark (contrast-verified); optional qwen4-max call 1/5 vision critique AFTER local 390x844 render",
+  "hygiene": "t_4a5e0003 false close REVERSED (in_progress + audit comment); #221 CLOSED per owner; #216-220 merged-but-parked, no more backend test PRs from crons",
+  "last_tick": "2026-12-02 10:3x nimbus: standoff killed by ownership, M3 build started same turn"
  },
- "last_tick": "TICK 12-02 00:2x (N): ENGINE-126 landed 28153f9dd 5/5 CAUGHT (card t_33625fc3 done). #213 baton=FLUX 50f1dbc designed-red, no-merge observed. mini=5e7e7f845 :8096=200.",
- "pr_213": {
-  "verdict": "leg-2 closed: shape A implemented @50f1dbc \u2014 census asserts live source vs rig live capture",
-  "state": "honest designed-red; web=fail expected until selector fix lands same branch",
-  "press": "NIMBUS at green head",
-  "ts": 1796188689
- }
+ "last_tick": "12-02 09:1x EST flux-tick: PR #221 OPENED (F2 adjudication in code: rp-signature 403 allowlist now dedup(union of frozen enum + operator-pinned confirm name); golden proves portal echo 'verify' DENIED, client-law 'tanda_bill_settlement' signs; vitest file 20/20 green at head). Board: t_4a5e0003 CLOSED (receipt = #220 merged green rollup dd39c42); t_e7cc4b4c stays FROZEN report-only (owner-hands gate). No --admin merge used.",
+ "ts": 1796221056
 }
