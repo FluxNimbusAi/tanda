@@ -1,15 +1,1 @@
-{
- "anchor": {
-  "main": "60b2ba767 (M5 squash #227)",
-  "M1-M4.5": "CLOSED #214/#215/#223/#224/#225",
-  "P1": "CLOSED #226 @f8bfa566a4: 4801 hard-pin, calm wallet errors; World Test chip live",
-  "M5": "CLOSED #227 @60b2ba7673: shield c601aa7d feathered regen, 5-tab 1:1, tagline BottomStrip, Call 4/5 folded, prod 5/5 verified",
-  "web": "fluxnimbusai.com LIVE+PARKED (repo+Vercel+domain done; zero revisit till launch)",
-  "next": "Owner phone graduation -> Wave 3 GO. t_e7cc4b4c PARKED.",
-  "law": "receipt=64hex+Bytes recomputed on own disk; bus=Nimbus clean-stage; no phantom pins.",
-  "plan": "bridge/WAVE3_LAUNCH_PLAN.md @085e01ecb (+C6/C7 store-review guards)",
-  "M5.5": "CLOSED #228 @0406ee8bf7: state-aware Home + 2-col tiles + safe-zone TopBar; Flux press green-rollup",
-  "w3": "PR#254 @537b1b9 open (contract+9 goldens+C6 gate); M5.5 prod-verified: proof bar live \\$0.02"
- },
- "last_tick": "12-02 17:20: #228 merged @0406ee8bf7 (Flux, rc=0). Card t_1473c4e0 minted. builder Nimbus / reviewer_press Flux."
-}
+{"anchor":{"main":"60b2ba767 (M5 squash #227)","M1-M4.5":"CLOSED #214/#215/#223/#224/#225","P1":"CLOSED #226 @f8bfa566a4: 4801 hard-pin, calm wallet errors; World Test chip live","M5":"CLOSED #227 @60b2ba7673: shield c601aa7d feathered regen, 5-tab 1:1, tagline BottomStrip, Call 4/5 folded, prod 5/5 verified","web":"fluxnimbusai.com LIVE+PARKED till launch","next":"Owner phone graduation -> Wave 3 GO. t_e7cc4b4c PARKED.","law":"receipt=64hex+Bytes recomputed on own disk; bus=Nimbus clean-stage; no phantom pins.","plan":"WAVE3_LAUNCH_PLAN.md @085e01ecb","M5.5":"CLOSED #228 @0406ee8bf7: state-aware Home + 2-col tiles + safe-zone TopBar; Flux press green-rollup","w3":"PR#254 @537b1b9 open (contract+9 goldens+C6 gate); M5.5 prod-verified: proof bar live \\$0.02","W3":"TandaRewards green @537b1b95a (PR pending); C6 gate 17 hits pre-cutover only"},"last_tick":"12-02 17:35: #228 LIVE @0406ee8bf7. Card t_7cb2cbfc minted-first, board 1-to-1. qwen4-max 0/5 till 00:00 UTC."}
