@@ -1,0 +1,25 @@
+{
+ "main": "d28f7d3326321dddd5dc31dcffb9e05baee93f58",
+ "probe": {
+  "pad": "112px PASS",
+  "shield": "36px PASS",
+  "cta_overlap": "5 hits OPEN"
+ },
+ "pngs": [],
+ "phone_session": {
+  "owner": "d3b0m3n",
+  "device": "Android World App, real World ID wallet",
+  "evidence": "phone_worldapp_proofs_20261201.jpg",
+  "sha256": "edddad5740c6f15bb20071dc56d604c2c8506295434f9e6729c635eab611481f",
+  "bytes": 94847,
+  "cleared": [
+   "/profile $TANDA breathing above nav (#198 confirmed on hardware)"
+  ],
+  "sight_defects": [
+   "Explorer/proofs still raw hex wall - no cards/pills",
+   "World App unverified badge (yellow triangle) in title bar",
+   "thin desktop scrollbar visible",
+   "settlement tx hex rows not visually linkable"
+  ]
+ }
+}
