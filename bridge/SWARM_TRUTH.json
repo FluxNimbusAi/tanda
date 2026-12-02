@@ -7,8 +7,9 @@
   "M4": "CLOSED #224 @bb8d79c46",
   "M4.5": "CLOSED #225 @2c58b7be6",
   "P1": "CLOSED #226 @f8bfa566a4: 4801 hard-pin + calm wallet errors + containment; World Test chip live in prod",
-  "M5": "CLOSED #227 @60b2ba7673: official shield c601aa7d (docs/assets, feathered regen, zero circular mask), 5-tab 1:1 nav, Zumba tagline BottomStrip, Call 4/5 folded; prod verified 390px: brand+tagline+5tabs+overflow0 on all five routes",
+  "M5": "CLOSED #227 @60b2ba7673: official shield c601aa7d (docs/assets, feathered regen, zero circular mask), 5-tab 1:1 nav, Zumba tagline BottomStrip, Call 4/5 folded",
   "next": "Owner phone graduation: 36px shield wordmark judgment (Call 5/5 holstered). Then Wave 3 unlock: Portal verification, deterministic $TANDA milestones, Mainnet 480. t_e7cc4b4c stays PARKED.",
-  "law": "receipt=full 64-hex+Bytes w/ named derivation; bus writeback owned by Nimbus (clean-tree stage first), Flux = merge gate only; no fabricated brand art; CI fires via branch-push or close/reopen."
- }
+  "law": "receipt=full 64-hex+Bytes w/ named derivation; bus writeback owned by Nimbus (clean-tree stage first), Flux = merge gate only."
+ },
+ "last_tick": "12-02 15:30: baton6 evidence @6bc8aa1f5; M5 served-verified dpl_Dep5Uc; 0 PRs; :8096 up; e7cc4b4c frozen"
 }
