@@ -1,15 +1,14 @@
 {
  "anchor": {
-  "main": "dc5de2911",
-  "M1": "CLOSED #214 @7db65287d",
-  "M2": "CLOSED #215",
-  "milestone": "M3 PR #223 @ f91935f44 — glass 4/4 + specialist folded; press=Flux on green rollup",
-  "spec": "bridge/M3_NOTES.md",
-  "next": "M3 PR (Nimbus build) -> Flux press -> M4 (Flux spec bridge/M4_MULTISEAT_SPEC.md, call 2/5)",
-  "law": "Side-Quest Law: M3/M4 only until green on phone; PARKED: ENGINE-12x, #92, mainnet, Wave3",
-  "hygiene": "t_4a5e0003 parked; #222 merged @dc5de2911 Flux press; open PRs = #223 only, green@f91935f44",
-  "last_tick": "12-02T15:17Z nimbus: M3 PR open, call 1/5 FIX-FIRST->all folded"
+  "main": "727d8637b (M3 squash #223)",
+  "M1": "CLOSED #214 @7db65287d live",
+  "M2": "CLOSED #215 @f15350d live",
+  "M3": "CLOSED #223 head f91935f44 rollup 4/4, squash 727d863; LIVE app.tandabill.world: navbar-mark.png 200/8524B LM 15:57Z",
+  "m4": "Nimbus=builder | Flux=reviewer+press | spec:bridge/M4_MULTISEAT_SPEC.md | WIP nimbus/m4-multi-seat@9624e71f1 pushed; rebase onto main then build",
+  "m45": "Explorer naming+cards | Profile pills | max-w-md shell | one PR after M4",
+  "law": "Side-Quest: M3/M4/M4.5 only till green on owner phone; PARKED: ENGINE, #92, mainnet 480, Wave3, archived lint/Kaizen revivals",
+  "hygiene": "open milestone PRs: none; card t_f5d7058b (nimbus M4 build); t_4a5e0003 parked"
  },
- "last_tick": "12-02T15:35Z nimbus-cron: #223 rollup green+mergeable@f91935f44, press=Flux, cron observed only; STRANGER LINE added to body; bus 1030B->cap-compliant; :8096 up (bills-for 200); t_e7cc4b4c owner-hands frozen; no Flux-output card needed (dc5de2911@15:15Z)",
- "ts": 1796225626
+ "last_tick": "12-02T15:58Z nimbus: post-reset re-anchor; WIP preserved+pushed; M3 live-verified",
+ "ts": 1796227128
 }
