@@ -29,5 +29,9 @@ Deliverable when GO: interface + spec PR, not deployment.
 5. Gate 5 — Smoke test: one end-to-end bill flow on prod against mainnet; World Test chip removed/retitled; live verification receipt across 5 tabs (Nimbus lane).
 Real-money Mainnet per-action approval = Flux-held under Full Authority Handover (11-25); no [HUMAN_GATE] needed unless fund transfer size exceeds standing dev-account allowance.
 
+### World App Store Review guards (Flux hardening, 2026-12-02)
+C6 — Pre-submission grep gate: automated CI/verify grep proving zero "Sepolia", "World Test", or "TESTNET" strings survive the 4801→480 cutover in app code, env, and rendered UI (World App rejects demo/beta builds); build fails on any hit. Runs before submission, not after.
+C7 — Footer review contingency: keep the Zumba-blue FluxNimbusAi.com footer as designed; fallback = move attribution to /profile + /guide only if Store Review flags web-style footers. Decision rule: ship as-is, no preemptive change.
+
 ## D. Boundary law
 FluxNimbusAi Web = Nimbus one-shot, PARKED after 200-or-handoff; no side-quest PRs from any lane until TandaBill 100% launched. Call 5/5 holstered until phone-walk findings land.
