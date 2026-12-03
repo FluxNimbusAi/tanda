@@ -3,13 +3,13 @@
   "c6": "census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip",
   "done": "M1-M5 CLOSED #214/#215/#223-#227; web LIVE+PARKED till launch",
   "law": "receipt=64hex+Bytes recomputed on own disk; bus=Nimbus clean-stage; no phantom pins.",
-  "main": "sync 0c1da6cee / miniapp 0c4bf8f12",
-  "plan": "PLAN.md @aa00c8d71 (1A done; 1B=Flux/1b-matrix)"
+  "main": "sync b49a854e2 / miniapp 534d4a04e",
+  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL (owner+Guru 12-03); 6-step rail; scope freeze till Submit-for-Verification on 480"
  },
- "last_tick": "09:15EST: t_9d4e6a12 UNBLOCKED — #236 web-golden red root-caused: M6B kb-lift broke literal 'fixed bottom-0' (m45Polish M45-4). Flux fix commit 36995daa3 on branch: lift moved to pb max(var(--kb-inset),env); golden regex holds. ALL GREEN @36995daa3 (web+docker+lighthouse+vercel). #236 ready for Flux press. t_e7cc4b4c stays blocked (owner FREEZE 12-03, NO retry). t_2d639523/t_3f4403d7 blocked, no worker.",
+ "last_tick": "09:4xEST: STEP-1 FOLD t_894267a7 - directive md on main; plan+packet carry X1+F18 4-address entrypoints [TandaRouter,PERMIT2,USDC,WLD], A10 self-rescue, C7 footer. CRONS off :00 (loop 23 */2 read-only). #236 M6b GREEN @36995da awaiting Flux press. STEP-3 Phase2A build STARTED.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
  },
- "w3": "hammer=Flux press #235 after nimbus re-gate of 3 overlap files; prod Sepolia leak live until Gate4 flip"
+ "w3": "hammer=Flux press #236 green @36995daa3; Sepolia leak live until Gate4 flip"
 }
