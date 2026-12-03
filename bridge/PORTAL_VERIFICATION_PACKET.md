@@ -30,3 +30,36 @@ Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single re
 - signer_address: 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 (matches ADR-0012 anchor)
 - SYNC GATE: synced.production=false, synced.staging=false; on_chain initialized both envs. Sync-gate law: no production verify legs until synced=true. Delta-poll status_endpoint /api/v4/rp-status/rp_4fbd445435612f67 on own channel before submission.
 - SECURITY FLAG: the portal team API key file (world_portal_team_key.txt) is PLAINTEXT, not a vault pointer; its first line entered a tool-output surface during this readback (head -4 diagnostic). Rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane. File should move to vault-pointer form.
+
+---
+## Mini App Permissions form — verified values (2026-12-03, guru request; Nimbus)
+
+### CRITICAL FLAG — Contract Entrypoints (PHASE 2A GATE, do NOT submit Mainnet as-is)
+Disk evidence: user writes route to DYNAMIC per-bill CLONE addresses, not a static
+entrypoint. src/components/TandaBill/index.tsx L676-684: MiniKit.sendTransaction({
+chainId, transactions: ops.map(o => ({ to: o.to, data: o.data })) }) where ops targets
+are the bill clone (address: bill, L148/175/188/273-279 read AND write refs). World App
+blocks sendTransaction to any address not in the entrypoints allowlist -> every live
+fund/confirm/execute/refund would be blocked in-app on 480.
+FIX GATE (pre-Mainnet): static Router/Forwarder owned by the factory; all user ops target
+the single Router address; Router enforces factory-origin clone checks and forwards.
+Alternative (rejected): per-bill portal edits — impossible at scale, sync breaks.
+Until Router ships: entrypoints field CANNOT be completed; do not flip synced=true.
+
+### Additional Domains — minimal list
+tandabill.world, app.tandabill.world, worldscan.org, x.com, t.me
+NOT NEEDED if Phase 1C proxies RPC through /api (planned: viem calls server-side) —
+then alchemy.com stays OUT of the client allowlist. Confirmed from repo: all chain reads
+currently flow via src/app/api/* server routes, not client RPC — keep it that way.
+
+### Whitelisted Payment Addresses
+EMPTY — verified zero MiniKit.pay( calls in src (git grep count 0).
+
+### Permit2 Tokens (World Chain MAINNET 480, from docs.world.org/reference/useful-contracts
++ developers.circle.com cross-check, both agree; checksummed via viem getAddress)
+- USDC: 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1
+- WLD:  0x2cFc85d8E48F8EAB294be644d9E25C3030863003
+NEVER $TANDA (loyalty token is not a payment rail; V1.1 scope).
+
+### Notifications
+2/user/day hard cap — transactional only: bill invite + confirm/payout alerts.
