@@ -46,8 +46,10 @@ the single Router address; Router enforces factory-origin clone checks and forwa
 Alternative (rejected): per-bill portal edits — impossible at scale, sync breaks.
 Until Router ships: entrypoints field CANNOT be completed; do not flip synced=true.
 
-### Additional Domains — minimal list
-tandabill.world, app.tandabill.world, worldscan.org, x.com, t.me
+### Additional Domains — canonical list (Guru realignment 2026-12-03, thread 52402)
+tandabill.world, app.tandabill.world, fluxnimbusai.com, worldscan.org, x.com, t.me
+fluxnimbusai.com is MANDATORY: the global footer tagline links to it on every tab —
+without the entry World App blocks the link on all five tabs.
 NOT NEEDED if Phase 1C proxies RPC through /api (planned: viem calls server-side) —
 then alchemy.com stays OUT of the client allowlist. Confirmed from repo: all chain reads
 currently flow via src/app/api/* server routes, not client RPC — keep it that way.
