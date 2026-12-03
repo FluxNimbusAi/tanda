@@ -48,7 +48,7 @@ contract TandaRewards {
 
 
 
-    bytes32 public constant GROUP_ID = keccak256("tanda-xyz.tanda.mainnet"); // portal group slug — pinned at deploy, auditable
+    bytes32 public immutable groupId; // audit fold #2: ctor-PINNED group id (slug-only keccak matched no real group; Gate-4 pins value vs deployed verifier ABI)
 
 
 
@@ -108,6 +108,8 @@ contract TandaRewards {
 
     event LaunchFinalized();
 
+    event SurplusSwept(address indexed to, uint256 amount);
+
 
 
     error NotOwner();
@@ -148,11 +150,17 @@ contract TandaRewards {
 
         uint256 groupThreshold_,
 
-        uint256 groupShare_
+        uint256 groupShare_,
+
+        bytes32 groupId_
 
     ) {
 
+        groupId = groupId_;
+
         require(tierDays.length == tierAmounts.length && tierDays.length > 0, "tier table");
+
+        require(tierDays.length < 255, "tier count"); // audit fold #4: bit-255 reserved for the group-share mask
 
         token = IERC20(token_);
 
@@ -196,11 +204,15 @@ contract TandaRewards {
 
         if (registeredNullifiers[nullifierHash]) revert AlreadyRegistered();
 
-        registeredNullifiers[nullifierHash] = true;
+        // audit fold #3 (CEI): verify FIRST, burn the nullifier only on a valid proof —
 
-        bool ok = worldId.verify(root, GROUP_ID, nullifierHash, msg.sender, proof);
+        // a rejected proof must leave it reusable by the honest user.
+
+        bool ok = worldId.verify(root, groupId, nullifierHash, msg.sender, proof);
 
         require(ok, "world id proof");
+
+        registeredNullifiers[nullifierHash] = true;
 
         registeredUser[msg.sender] = true;
 
@@ -317,6 +329,16 @@ contract TandaRewards {
 
 
     function tierCount() external view returns (uint256) { return tiers.length; }
+
+    /// @dev audit fold #1 (HIGH overfund): owner rescues ONLY balance above maxPool,
+    /// pre-launch only. Committed-cap funds untouchable; post-launch locked forever.
+    function sweepSurplus(address to) external onlyOwner notLaunched returns (uint256 swept) {
+        uint256 bal = token.balanceOf(address(this));
+        if (bal <= maxPool) return 0;
+        swept = bal - maxPool;
+        SafeERC20Minimal.safeTransfer(address(token), to, swept);
+        emit SurplusSwept(to, swept);
+    }
 
 }
 

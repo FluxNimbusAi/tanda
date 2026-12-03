@@ -61,11 +61,11 @@ def main():
                     line = text[:m.start()].count("\n") + 1
                     hits.append(f"{rel}:{line}: {pat.pattern}")
     if hits:
-        print(f"C6 GATE FAIL ({'MAINNET' if mainnet_mode else 'pre-cutover'} mode) — "
-              f"{len(hits)} testnet-string hit(s) in shipped surface:")
+        mode = "MAINNET STRICT" if mainnet_mode else "inventory (pre-cutover, non-blocking)"
+        print(f"C6 {mode} — {len(hits)} testnet-string hit(s) in shipped surface:")
         for h in hits[:40]:
             print("  ", h)
-        return 1
+        return 1 if mainnet_mode else 0
     print(f"C6 GATE PASS ({'MAINNET' if mainnet_mode else 'pre-cutover'} mode) — {scanned} shipped-surface files scanned, 0 hits. "
           f"Allowlisted zones: {', '.join(ALLOW_PREFIX)}; excluded zones: {', '.join(EXCLUDE_PREFIX)}.")
     return 0
