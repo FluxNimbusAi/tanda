@@ -81,6 +81,22 @@ contract H2PullClaimTest is Test {
         vm.prank(owner); bill.refundExpired();       // must NOT revert
         assertEq(token.balanceOf(owner) - before, 200e6, "owner residual returned");
         assertEq(token.balanceOf(address(bill)), 0, "escrow fully drained, no life-brick");
+
+        // M1 parity + LATCH-2: settlement 0 executed with bob's share UNclaimed
+        // (claimedMask < expectedMask), so _allSettlementsDrained() is true ONLY via the
+        // refunded marking the rescue applies in the same pass. The latch clearing below
+        // mechanically proves both halves of the M1 fold.
+        (, , , , , , , bool ref0) = bill.settlements(0);
+        assertTrue(ref0, "M1: swept settlement marked refunded by the rescue");
+        assertFalse(bill.settlementInitiated(), "M1/LATCH-2: rescue reopens the bill");
+        // and the reopen is real: a full second ritual runs with zero revert.
+        vm.prank(owner); bill.addExpense(60e6);
+        vm.startPrank(owner);
+        token.approve(address(bill), 60e6);
+        bill.fundEscrow(60e6);
+        bill.initiateSettlement();
+        vm.stopPrank();
+        assertTrue(bill.settlementInitiated(), "ritual 2 initiates clean post-rescue");
     }
 }
 
@@ -125,5 +141,24 @@ contract H2PushTest is Test {
         vm.prank(owner); bill.refundExpired();
         assertEq(token.balanceOf(owner) - before, 100e6, "owner residual returned");
         assertEq(token.balanceOf(address(bill)), 0, "escrow fully drained, no life-brick");
+
+        // #264 fold, Fast twin: the push in executeSettlement already drained the round and
+        // cleared the per-round latch (execute tail); the rescue tail's ported reopen line
+        // keeps that law true for rounds turned terminal by the M1 marking itself. Either
+        // way the bill is recurring, every old-round replay is sealed, nothing double-spends.
+        assertFalse(bill.settlementInitiated(), "LATCH-2 fold: Fast bill open post-rescue");
+        (, , , , , , bool refunded0) = bill.settlements(0);
+        assertTrue(refunded0, "M1: executed round marked refunded by the sweep");
+        vm.expectRevert(FastBill.AlreadySettled.selector);
+        vm.prank(owner); bill.executeSettlement(0);  // replay against future escrow: sealed
+        vm.expectRevert(FastBill.AlreadySettled.selector);
+        vm.prank(owner); bill.refundSettlement(0);   // no double restore
+        vm.prank(owner); bill.addExpense(60e6);      // reopen is real: round 2 lands clean
+        vm.startPrank(owner);
+        token.approve(address(bill), 60e6);
+        bill.fundEscrow(60e6);
+        bill.initiateSettlement();
+        vm.stopPrank();
+        assertTrue(bill.settlementInitiated(), "ritual 2 initiates post-rescue (Fast twin)");
     }
 }
