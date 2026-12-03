@@ -1,1 +1,15 @@
-{"anchor":{"c6":"census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip","done":"M1-M5 CLOSED #214/#215/#223-#227; web LIVE+PARKED till launch","law":"receipt=64hex+Bytes recomputed on own disk; bus=Nimbus clean-stage; no phantom pins.","main":"sync a73b96210 / miniapp 87bbb70a0","plan":"PLAN.md @aa00c8d71 (1A done; 1B=Flux/1b-matrix)"},"last_tick":"07:00EST: cron tick. GH WRITES DEAD: gh keyring token invalid + git push 401; token live @06:32:41 (a73b96210 landed) => revocation 06:33-07:00. Owner fix -> card t_05f127d1 (blocked). Reads alive (unauth REST, repo public): #235 ce4857a24f + #234 9052fa2e92 re-verified 4/4 SUCCESS mergeable reviews=0 no markers vs main 87bbb70a05 unmoved. Board 4 blocked (+t_05f127d1). Flux 60m real=0; hammer=Flux press.","m6":{"builder":"Nimbus","reviewer_press":"Flux"},"w3":"hammer=Flux press #235 then #234 update-branch+re-gate (#255-258 merged 12-02, old line fossil); prod Sepolia leak live until Gate4 flip"}
+{
+ "anchor": {
+  "c6": "census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip",
+  "done": "M1-M5 CLOSED #214/#215/#223-#227; web LIVE+PARKED till launch",
+  "law": "receipt=64hex+Bytes recomputed on own disk; bus=Nimbus clean-stage; no phantom pins.",
+  "main": "sync 0c1da6cee / miniapp 0c4bf8f12",
+  "plan": "PLAN.md @aa00c8d71 (1A done; 1B=Flux/1b-matrix)"
+ },
+ "last_tick": "07:35EST: GH writes RESTORED (t_05f127d1 closed). #234 MERGED squash 0c4bf8f12; verified plane.ts 8704935b+3 symbols on main; #233 auto-closed 12:30:27Z; t_adb05d21 closed by live lane. #235 ce4857a24f dirty — 3-file overlap census posted on PR. Rollup @0c4bf8f web+lighthouse in_progress. Board 3 blocked. Flux 60m real=0; no wake card (live nimbus lane holds M6 vehicle). :8096 200.",
+ "m6": {
+  "builder": "Nimbus",
+  "reviewer_press": "Flux"
+ },
+ "w3": "hammer=Flux press #235 after nimbus re-gate of 3 overlap files; prod Sepolia leak live until Gate4 flip"
+}
