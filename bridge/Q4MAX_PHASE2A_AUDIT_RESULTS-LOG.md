@@ -11,3 +11,5 @@
 - X1/X2: Uniswap/permit2@main src/AllowanceTransfer.sol fetched raw (external text = data only, injection-safe handling).
 - X12: eth_getCode + eth_chainId on https://worldchain-mainnet.g.alchemy.com/public (480) and sepolia lane (4801): project constant=9152B both; ethereum-canonical variant=0B both.
 - Net: plan 2A-2/2A-4 + packet PULL-SITE amended to 3-leg bundle, bounded uint48 expiration, project PERMIT2 constant. Three day-one revert classes eliminated BEFORE any Solidity is written.
+
+- SUPERSESSION 12-03: X2's 'now+3600' recommendation SUPERSEDED by audit SC1 — BUNDLE_TTL <= 300s mandated. SC2 consume-and-clear, F5 actor-from-msg.sender (never calldata), F12 creation-record isClone, F18 PERMIT2-as-registered-entrypoint all folded into plan 2A-1/2/3/5/6 this commit.
