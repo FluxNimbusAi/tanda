@@ -1,0 +1,854 @@
+{
+ "schema": "tanda-bill-census/v1",
+ "card": "t_63646e30",
+ "lane": "nimbus",
+ "ts_utc": "2026-12-03T01:18:07Z",
+ "scope": "WAVE3 guard C6 pre-cutover readiness (receipt-only; cron vehicle ban -> no product PR)",
+ "heads": {
+  "tanda_sync": "f3c37848b185942aa4c2d79eb0cd82454192bd5b",
+  "tanda_miniapp": "0406ee8bf7a59aa977c9980d19f95dfd94a75e30"
+ },
+ "gate_script": {
+  "path": "scripts/c6_testnet_string_gate.py",
+  "landed": "985a74e56 (#254)",
+  "blobs": "af91c60dafb6aea3546c14572e32e2ef3154fedb"
+ },
+ "official_gate_run": {
+  "tanda": {
+   "rc": 1,
+   "first_line": "C6 GATE FAIL — 17 testnet-string hit(s) in shipped surface:"
+  },
+  "miniapp": {
+   "rc": 1,
+   "first_line": "C6 GATE FAIL — 68 testnet-string hit(s) in shipped surface:"
+  }
+ },
+ "extended_census": {
+  "tanda": {
+   "scanned": 54,
+   "allowlisted_files": 1,
+   "hits": 77,
+   "tokens": {
+    "Sepolia": 19,
+    "4801": 42,
+    "TESTNET": 16
+   },
+   "ctx": {
+    "COMMENT": 8,
+    "CODE": 69
+   },
+   "top_files": {
+    "lib/forge-std/src/StdChains.sol": 24,
+    "scripts/contract_loop_proof_V3.py": 14,
+    "services/bill_index.py": 10,
+    "scripts/sepolia_e2e_leg23.py": 8,
+    "scripts/deploy_hardened_4801.py": 7,
+    "services/nudge_engine.py": 3,
+    "contracts/FastTandaBillV2.sol": 2,
+    "contracts/TandaBillV2.sol": 2
+   }
+  },
+  "miniapp": {
+   "scanned": 124,
+   "allowlisted_files": 100,
+   "hits": 71,
+   "tokens": {
+    "Sepolia": 23,
+    "4801": 32,
+    "TESTNET": 15,
+    "World Test": 1
+   },
+   "ctx": {
+    "CODE": 39,
+    "COMMENT": 32
+   },
+   "top_files": {
+    "src/lib/wallet.ts": 9,
+    "src/config/worldChainAnchors.ts": 7,
+    "src/app/bill/[address]/page.tsx": 6,
+    "src/components/Explorer/index.tsx": 6,
+    "src/lib/config.ts": 5,
+    "src/app/terms/page.tsx": 4,
+    "src/config/deployState.ts": 4,
+    "src/app/privacy/page.tsx": 3
+   }
+  }
+ },
+ "false_positive_classes": [
+  {
+   "class": "vendored_dependency",
+   "evidence": "lib/forge-std/src/StdChains.sol = 21 hits (Sepolia/Testnet names for OTHER chains)",
+   "disposition": "allowlist lib/ (not shipped UI; upstream file)"
+  },
+  {
+   "class": "internal_testnet_harness",
+   "evidence": "scripts/{sepolia_e2e_leg23,contract_loop_proof_V3,deploy_hardened_4801,onchain_walker,e2e_route_matrix_probe,l1b_law_rig,w10_*}.py name 4801 to guard against signing off-4801",
+   "disposition": "allowlist scripts/ or move to proofs lane; these files exist BECAUSE of testnet"
+  },
+  {
+   "class": "thirdweb/viem chain registry",
+   "evidence": "served chunks carry 0xaa36a7 x5 in op-stack disputeGameFactory tables",
+   "disposition": "drop 0xaa36a7 from shipped-surface rule or allowlist node_modules-bundled registries"
+  },
+  {
+   "class": "rule_gap_case_sensitivity",
+   "evidence": "\\bSepolia\\b is case-sensitive: misses the actual 4801 endpoint host worldchain-sepolia.g.alchemy.com (src/lib/chainBill.ts:16, services/bill_index.py:31)",
+   "disposition": "add rpc-host rule (sepolia in hostname) to BANNED"
+  }
+ ],
+ "must_change_inventory": [
+  {
+   "file": "scripts/l1b_law_rig.py",
+   "kind": "runtime_config_harness",
+   "hits": [
+    {
+     "line": 9,
+     "token": "4801",
+     "snippet": "newest settlement that exists on 4801 -> it must LEAD the settlements list."
+    }
+   ],
+   "note": "internal harness constant, not user-visible; must re-anchor at 480 cutover but gate-allowlistable (scripts/ zone)"
+  },
+  {
+   "file": "scripts/onchain_walker.py",
+   "kind": "runtime_config_harness",
+   "hits": [
+    {
+     "line": 15,
+     "token": "4801",
+     "snippet": "HARD: chainId==4801 && head>37_000_000 (else exit 2, no write)."
+    },
+    {
+     "line": 24,
+     "token": "4801",
+     "snippet": "CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = 4801, 37_000_000, 100, 20_000"
+    }
+   ],
+   "note": "internal harness constant, not user-visible; must re-anchor at 480 cutover but gate-allowlistable (scripts/ zone)"
+  },
+  {
+   "file": "src/app/(protected)/create/page.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 24,
+     "token": "Sepolia",
+     "snippet": "USDC · Sepolia"
+    }
+   ]
+  },
+  {
+   "file": "src/app/api/live-status/route.ts",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 76,
+     "token": "4801",
+     "snippet": "chain_id: 4801,"
+    }
+   ]
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 47,
+     "token": "TESTNET",
+     "snippet": "\"Open an invited bill in the Tanda shell or read one wallet's on-chain settlement history. Testnet data; not r"
+    },
+    {
+     "line": 118,
+     "token": "TESTNET",
+     "snippet": "data-testid=\"testnet-chip\""
+    },
+    {
+     "line": 120,
+     "token": "Sepolia",
+     "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+    },
+    {
+     "line": 120,
+     "token": "TESTNET",
+     "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+    },
+    {
+     "line": 120,
+     "token": "4801",
+     "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+    }
+   ]
+  },
+  {
+   "file": "src/app/guide/page.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 22,
+     "token": "Sepolia",
+     "snippet": "a: \"Held by the TandaBill contract on World Chain Sepolia - not in anyone's personal wallet and not in ours. I"
+    },
+    {
+     "line": 34,
+     "token": "Sepolia",
+     "snippet": "a: \"No - it runs on the Sepolia test network with test USDC while every path is proven on real phones. Real-mo"
+    }
+   ]
+  },
+  {
+   "file": "src/app/terms/page.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 16,
+     "token": "TESTNET",
+     "snippet": "TandaBill is a production app deployed on World Chain testnet (chain"
+    },
+    {
+     "line": 17,
+     "token": "TESTNET",
+     "snippet": "4801) with mainnet GA planned; testnet transactions carry no real"
+    },
+    {
+     "line": 17,
+     "token": "4801",
+     "snippet": "4801) with mainnet GA planned; testnet transactions carry no real"
+    },
+    {
+     "line": 37,
+     "token": "TESTNET",
+     "snippet": "Testnet balances are not money. Mainnet GA terms will be"
+    }
+   ]
+  },
+  {
+   "file": "src/components/BillScreen/index.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 270,
+     "token": "Sepolia",
+     "snippet": "{!status ? \"Reading chain — first answer can take a few seconds\" : dead ? \"No bill found at this address\" : \"L"
+    },
+    {
+     "line": 270,
+     "token": "4801",
+     "snippet": "{!status ? \"Reading chain — first answer can take a few seconds\" : dead ? \"No bill found at this address\" : \"L"
+    }
+   ]
+  },
+  {
+   "file": "src/components/CreateBillForm/index.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 274,
+     "token": "Sepolia",
+     "snippet": "USDC on World Chain Sepolia — up to 6 decimals. The bill is created"
+    }
+   ]
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 134,
+     "token": "4801",
+     "snippet": "chain_id: 4801, bills_indexed: 7, bills_resolved: 5, settlements: 3,"
+    },
+    {
+     "line": 289,
+     "token": "Sepolia",
+     "snippet": "Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —"
+    },
+    {
+     "line": 289,
+     "token": "TESTNET",
+     "snippet": "Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —"
+    },
+    {
+     "line": 459,
+     "token": "Sepolia",
+     "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+    },
+    {
+     "line": 459,
+     "token": "TESTNET",
+     "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+    },
+    {
+     "line": 459,
+     "token": "4801",
+     "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+    }
+   ]
+  },
+  {
+   "file": "src/components/TandaBill/index.tsx",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 960,
+     "token": "Sepolia",
+     "snippet": "<p className=\"text-lg font-semibold\">Tanda Bill · World Chain Sepolia</p>"
+    }
+   ]
+  },
+  {
+   "file": "src/config/deployState.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 13,
+     "token": "4801",
+     "snippet": "chainId: 4801,"
+    }
+   ]
+  },
+  {
+   "file": "src/config/worldChainAnchors.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 19,
+     "token": "4801",
+     "snippet": "sepoliaChainId: 4801,"
+    }
+   ]
+  },
+  {
+   "file": "src/lib/chainBill.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 16,
+     "token": "4801",
+     "snippet": "\"https://worldchain-sepolia.g.alchemy.com/public\"; // 4801"
+    }
+   ]
+  },
+  {
+   "file": "src/lib/config.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 22,
+     "token": "4801",
+     "snippet": "testnetId: 4801,"
+    }
+   ]
+  },
+  {
+   "file": "src/lib/deadEnds.ts",
+   "kind": "user_visible_copy",
+   "hits": [
+    {
+     "line": 74,
+     "token": "Sepolia",
+     "snippet": "\"Add USDC on World Chain Sepolia to this wallet, then tap again — nothing was sent.\","
+    },
+    {
+     "line": 79,
+     "token": "Sepolia",
+     "snippet": "\"Switch it to World Chain Sepolia (4801) and retry — nothing was sent.\","
+    },
+    {
+     "line": 79,
+     "token": "4801",
+     "snippet": "\"Switch it to World Chain Sepolia (4801) and retry — nothing was sent.\","
+    }
+   ]
+  },
+  {
+   "file": "src/lib/snapshot.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 9,
+     "token": "4801",
+     "snippet": "const FACTORY = \"0x010872d47bd7bb001037577a15d090556bfd24c3\"; // canonical V2 factory, chain 4801 (live-status"
+    }
+   ]
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "kind": "runtime_constant",
+   "hits": [
+    {
+     "line": 28,
+     "token": "4801",
+     "snippet": "const WORLD_SEPOLIA_ID = 4801;"
+    },
+    {
+     "line": 33,
+     "token": "Sepolia",
+     "snippet": "name: \"World Chain Sepolia\","
+    },
+    {
+     "line": 34,
+     "token": "World Test",
+     "snippet": "shortName: \"World Test\","
+    },
+    {
+     "line": 41,
+     "token": "4801",
+     "snippet": "export const PORTAL_CHAIN_ID = 4801;"
+    },
+    {
+     "line": 145,
+     "token": "Sepolia",
+     "snippet": "return \"Your wallet is missing World Chain Sepolia — approve the prompt to add it.\";"
+    }
+   ]
+  }
+ ],
+ "user_visible_copy_sites": [
+  {
+   "file": "src/app/(protected)/create/page.tsx",
+   "line": 24,
+   "token": "Sepolia",
+   "snippet": "USDC · Sepolia"
+  },
+  {
+   "file": "src/app/api/live-status/route.ts",
+   "line": 76,
+   "token": "4801",
+   "snippet": "chain_id: 4801,"
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "line": 47,
+   "token": "TESTNET",
+   "snippet": "\"Open an invited bill in the Tanda shell or read one wallet's on-chain settlement history. Testnet data; not r"
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "line": 118,
+   "token": "TESTNET",
+   "snippet": "data-testid=\"testnet-chip\""
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "line": 120,
+   "token": "Sepolia",
+   "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "line": 120,
+   "token": "TESTNET",
+   "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+  },
+  {
+   "file": "src/app/bill/[address]/page.tsx",
+   "line": 120,
+   "token": "4801",
+   "snippet": "World Chain Sepolia (4801) — testnet, not real funds"
+  },
+  {
+   "file": "src/app/guide/page.tsx",
+   "line": 22,
+   "token": "Sepolia",
+   "snippet": "a: \"Held by the TandaBill contract on World Chain Sepolia - not in anyone's personal wallet and not in ours. I"
+  },
+  {
+   "file": "src/app/guide/page.tsx",
+   "line": 34,
+   "token": "Sepolia",
+   "snippet": "a: \"No - it runs on the Sepolia test network with test USDC while every path is proven on real phones. Real-mo"
+  },
+  {
+   "file": "src/app/terms/page.tsx",
+   "line": 16,
+   "token": "TESTNET",
+   "snippet": "TandaBill is a production app deployed on World Chain testnet (chain"
+  },
+  {
+   "file": "src/app/terms/page.tsx",
+   "line": 17,
+   "token": "TESTNET",
+   "snippet": "4801) with mainnet GA planned; testnet transactions carry no real"
+  },
+  {
+   "file": "src/app/terms/page.tsx",
+   "line": 17,
+   "token": "4801",
+   "snippet": "4801) with mainnet GA planned; testnet transactions carry no real"
+  },
+  {
+   "file": "src/app/terms/page.tsx",
+   "line": 37,
+   "token": "TESTNET",
+   "snippet": "Testnet balances are not money. Mainnet GA terms will be"
+  },
+  {
+   "file": "src/components/BillScreen/index.tsx",
+   "line": 270,
+   "token": "Sepolia",
+   "snippet": "{!status ? \"Reading chain — first answer can take a few seconds\" : dead ? \"No bill found at this address\" : \"L"
+  },
+  {
+   "file": "src/components/BillScreen/index.tsx",
+   "line": 270,
+   "token": "4801",
+   "snippet": "{!status ? \"Reading chain — first answer can take a few seconds\" : dead ? \"No bill found at this address\" : \"L"
+  },
+  {
+   "file": "src/components/CreateBillForm/index.tsx",
+   "line": 274,
+   "token": "Sepolia",
+   "snippet": "USDC on World Chain Sepolia — up to 6 decimals. The bill is created"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 134,
+   "token": "4801",
+   "snippet": "chain_id: 4801, bills_indexed: 7, bills_resolved: 5, settlements: 3,"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 289,
+   "token": "Sepolia",
+   "snippet": "Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 289,
+   "token": "TESTNET",
+   "snippet": "Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 459,
+   "token": "Sepolia",
+   "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 459,
+   "token": "TESTNET",
+   "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+  },
+  {
+   "file": "src/components/Explorer/index.tsx",
+   "line": 459,
+   "token": "4801",
+   "snippet": "The real testnet ledger, decoded straight from World Chain Sepolia (4801) —"
+  },
+  {
+   "file": "src/components/TandaBill/index.tsx",
+   "line": 960,
+   "token": "Sepolia",
+   "snippet": "<p className=\"text-lg font-semibold\">Tanda Bill · World Chain Sepolia</p>"
+  },
+  {
+   "file": "src/lib/deadEnds.ts",
+   "line": 74,
+   "token": "Sepolia",
+   "snippet": "\"Add USDC on World Chain Sepolia to this wallet, then tap again — nothing was sent.\","
+  },
+  {
+   "file": "src/lib/deadEnds.ts",
+   "line": 79,
+   "token": "Sepolia",
+   "snippet": "\"Switch it to World Chain Sepolia (4801) and retry — nothing was sent.\","
+  },
+  {
+   "file": "src/lib/deadEnds.ts",
+   "line": 79,
+   "token": "4801",
+   "snippet": "\"Switch it to World Chain Sepolia (4801) and retry — nothing was sent.\","
+  },
+  {
+   "file": "scripts/l1b_law_rig.py",
+   "line": 9,
+   "token": "4801",
+   "snippet": "newest settlement that exists on 4801 -> it must LEAD the settlements list."
+  },
+  {
+   "file": "scripts/onchain_walker.py",
+   "line": 15,
+   "token": "4801",
+   "snippet": "HARD: chainId==4801 && head>37_000_000 (else exit 2, no write)."
+  },
+  {
+   "file": "scripts/onchain_walker.py",
+   "line": 24,
+   "token": "4801",
+   "snippet": "CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = 4801, 37_000_000, 100, 20_000"
+  }
+ ],
+ "runtime_constant_sites": [
+  {
+   "file": "src/config/deployState.ts",
+   "line": 13,
+   "token": "4801"
+  },
+  {
+   "file": "src/config/worldChainAnchors.ts",
+   "line": 19,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/chainBill.ts",
+   "line": 16,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/config.ts",
+   "line": 22,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/snapshot.ts",
+   "line": 9,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "line": 28,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "line": 33,
+   "token": "Sepolia"
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "line": 34,
+   "token": "World Test"
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "line": 41,
+   "token": "4801"
+  },
+  {
+   "file": "src/lib/wallet.ts",
+   "line": 145,
+   "token": "Sepolia"
+  }
+ ],
+ "rendered_ui_leg": {
+  "served_deployment": "dpl_FLLiiChA1nMJSJxaJwsaBT1dZvzo",
+  "routes_200": [
+   "/",
+   "/home",
+   "/bills",
+   "/proofs",
+   "/profile",
+   "/guide",
+   "/terms",
+   "/create"
+  ],
+  "corpus_bytes": 1779659,
+  "chunks_fetched": 37,
+  "hits": {
+   "rpc.sepolia.org": 0,
+   "Sepolia": 13,
+   "World Test": 1,
+   "TESTNET": 6,
+   "4801": 10,
+   "0xaa36a7": 5
+  },
+  "samples": {
+   "Sepolia": "elaxed\\\",\\\"children\\\":\\\"Held by the TandaBill contract on World Chain Sepolia - not in anyone's personal wallet and not in ours. It can only",
+   "World Test": "98);let u={id:4801,hex:\"0x12c1\",name:\"World Chain Sepolia\",shortName:\"World Test\",rpcUrl:\"https://worldchain-sepolia.g.alchemy.com/public\",e",
+   "TESTNET": ",\\\"children\\\":\\\"TandaBill is a production app deployed on World Chain testnet (chain 4801) with mainnet GA planned; testnet transactions car",
+   "4801": "\"TandaBill is a production app deployed on World Chain testnet (chain 4801) with mainnet GA planned; testnet transactions carry no real fund",
+   "0xaa36a7": "5977b3631167028862be2a173976ca11\",blockCreated:0},disputeGameFactory:{0xaa36a7:{address:\"0x8Ec1111f67Dad6b6A93B3F42DfBC92D81c98449A\"}},l2Out"
+  },
+  "verdict": "LEAK LIVE ON PROD TODAY: 4 static pages (/create /guide /privacy /terms) + dynamic /bill/<addr> route + /api/live-status payload render 'Sepolia'/'testnet'/4801 in SSR flight data; 7 real leak chunks + 1 FP in 40 fetched; wallet-registry shortName 'World Test' shipped in 529 chunk.",
+  "per_route_ssr": {
+   "/": {
+    "status": 200,
+    "bytes": 13227,
+    "banned": []
+   },
+   "/home": {
+    "status": 200,
+    "bytes": 28768,
+    "banned": []
+   },
+   "/bills": {
+    "status": 200,
+    "bytes": 18550,
+    "banned": []
+   },
+   "/create": {
+    "status": 200,
+    "bytes": 18443,
+    "banned": [
+     {
+      "pattern": "\\bSepolia\\b",
+      "count": 1
+     }
+    ]
+   },
+   "/explorer": {
+    "status": 200,
+    "bytes": 14658,
+    "banned": []
+   },
+   "/profile": {
+    "status": 200,
+    "bytes": 15614,
+    "banned": []
+   },
+   "/proofs": {
+    "status": 200,
+    "bytes": 17302,
+    "banned": []
+   },
+   "/guide": {
+    "status": 200,
+    "bytes": 17371,
+    "banned": [
+     {
+      "pattern": "\\bSepolia\\b",
+      "count": 2
+     }
+    ]
+   },
+   "/privacy": {
+    "status": 200,
+    "bytes": 13793,
+    "banned": [
+     {
+      "pattern": "\\bTESTNET\\b",
+      "count": 2
+     },
+     {
+      "pattern": "\\b4801\\b",
+      "count": 1
+     }
+    ]
+   },
+   "/terms": {
+    "status": 200,
+    "bytes": 13738,
+    "banned": [
+     {
+      "pattern": "\\bTESTNET\\b",
+      "count": 3
+     },
+     {
+      "pattern": "\\b4801\\b",
+      "count": 1
+     }
+    ]
+   },
+   "/bill/0xbe4326dec14d41383dd195097b125905b209846c": {
+    "status": 200,
+    "bytes": 27083,
+    "banned": [
+     {
+      "pattern": "\\bSepolia\\b",
+      "count": 1
+     },
+     {
+      "pattern": "\\bTESTNET\\b",
+      "count": 4
+     },
+     {
+      "pattern": "\\b4801\\b",
+      "count": 1
+     }
+    ]
+   },
+   "/api/live-status": {
+    "status": 200,
+    "bytes": 146,
+    "banned": [
+     {
+      "pattern": "\\b4801\\b",
+      "count": 1
+     }
+    ]
+   }
+  },
+  "per_route_leaking": [
+   "/create",
+   "/guide",
+   "/privacy",
+   "/terms",
+   "/bill/0xbe4326dec14d41383dd195097b125905b209846c",
+   "/api/live-status"
+  ],
+  "chunk_forensics": {
+   "unique_chunks": 40,
+   "failed_fetch": 0,
+   "chunks_with_banned": [
+    "/_next/static/chunks/3904-58adb9ea5573793c.js",
+    "/_next/static/chunks/529-69c959e26bb189a9.js",
+    "/_next/static/chunks/6669-09588d38f696947b.js",
+    "/_next/static/chunks/6818-6d913809d1a4a3f6.js",
+    "/_next/static/chunks/747a5626-651c422c16dbc185.js",
+    "/_next/static/chunks/9117-c4cb977f2db6082b.js",
+    "/_next/static/chunks/app/(protected)/create/page-4b052969c1f12055.js",
+    "/_next/static/chunks/app/(protected)/profile/page-885328287b337567.js"
+   ],
+   "true_leak_chunks": 7,
+   "false_positive": "/_next/static/chunks/747a5626-651c422c16dbc185.js [4801] = vendored trie-table row '[4800,2],[4801,3]' (offset 96104), NOT a chain id"
+  }
+ },
+ "pr255_receipt_regrade": {
+  "graded_head": "c57b60be09c88284afba8000822956e81e88f5a5 (PR #255 CURRENT head after force-with-lease)",
+  "method": "swarm_commit.py convention: sha256 of concatenated sorted `git rev-parse HEAD:<file>` blob ids of diff-tree changed files (scripts/swarm_commit.py:206-217)",
+  "changed_files": [
+   "contracts/TandaRewards.sol@0dbd5ecde88dd471c0f2b291923907cdd79b0869",
+   "test/TandaRewards.t.sol@7603b1aef8b34af21fdeafb10bb6c49b6b823e12"
+  ],
+  "recomputed_sha256": "a4a2c0225f0f484c0e995315f41c286b1db4df55d346525bc9edd06144e8c36f",
+  "commit_trailer": "a4a2c0225f0f484c0e995315f41c286b1db4df55d346525bc9edd06144e8c36f",
+  "match": true,
+  "grade": "PASS",
+  "lineage_finding": "PR #255 force-push switched receipt conventions: 7d26db0c9 (pre-push) trailer scoped diff-bytes sha256-LF=5a999e0a.../1253B; 009cc1b0d switched to blob-join (0143341c... re-verified PASS); c57b60be blob-join a4a2c022... re-verified PASS. Attempt-1 draft had graded the stale 5a999e0a pre-push value."
+ },
+ "defects": [
+  {
+   "id": "C6-D1",
+   "sev": "blocking",
+   "summary": "C6 gate is NOT wired into CI: no 'c6'/'testnet_string' reference in tanda/.github/workflows/ci.yml or miniapp ci.yml/lighthouse.yml/snapshot-updater.yml. Plan C6 requires 'build fails on any hit' -> unenforced today.",
+   "route": "active-milestone CI wiring = PR vehicle; cron vehicle ban stands -> Decision Needed (Flux press lane)"
+  },
+  {
+   "id": "C6-D2",
+   "sev": "high",
+   "summary": "Gate allowlist lacks lib/ + scripts/: extended scan 17->77 hits in tanda, 21 of them vendored forge-std. Gate can never pass as written without gutting internal testnet harnesses.",
+   "route": "same CI-wiring PR"
+  },
+  {
+   "id": "C6-D3",
+   "sev": "high",
+   "summary": "Case-sensitive \\bSepolia\\b misses lowercase rpc-host tokens (worldchain-sepolia.g.alchemy.com) which are the real 4801 endpoints in src/lib/chainBill.ts:16 and services/bill_index.py:31.",
+   "route": "add hostname rule at cutover"
+  },
+  {
+   "id": "C6-D4",
+   "sev": "med",
+   "summary": "33 user-visible copy sites across 9 shipped files render testnet language live (terms/guide/create/bill chip/explorer/header/deadEnds) — must flip atomically with Gate 4 env cutover, not after.",
+   "route": "Gate 4+5 checklist"
+  }
+ ],
+ "counts": {
+  "official_tanda_hits": 17,
+  "official_miniapp_hits": 68,
+  "extended_tanda_hits": 77,
+  "extended_miniapp_hits": 71,
+  "runtime_constant_sites": 10,
+  "false_positive_hits_tanda": 60,
+  "user_visible_copy_sites": 26,
+  "per_route_leaking": [
+   "/create",
+   "/guide",
+   "/privacy",
+   "/terms",
+   "/bill/0xbe4326dec14d41383dd195097b125905b209846c",
+   "/api/live-status"
+  ]
+ },
+ "decision_needed": "C6 CI wiring + allowlist fix is a product-adjacent PR vehicle; cron vehicle ban holds. Press lane (Flux) to schedule C6-D1..D3 in the 480 cutover branch; Nimbus supplies the file:line inventory above as the golden spec."
+}
