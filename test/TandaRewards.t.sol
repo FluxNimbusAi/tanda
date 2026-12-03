@@ -617,6 +617,21 @@ contract TandaRewardsTest is Test {
         assertEq(r.streakDays(alice), 1);
     }
 
+    function test_I0_FirstCallOnEpochDayZeroBucket() public {
+        // TEETH golden: old code conflated the day-0 bucket with the never-checked-in
+        // sentinel (day==lastCheckInDay==0 -> silent return): first call LOST. FAIL@old,
+        // PASS@new. New ordering checks the first-call law BEFORE the same-day branch.
+        assertEq(block.timestamp / 86400, 0);            // epoch day 0 (forge ts=1)
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 1);                // first call lands, not swallowed
+        assertEq(r.lastCheckInDay(alice), 0);            // day-0 bucket stored
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 1);                // same-day-0 re-call: no-op
+        skip(1 days);                                    // next UTC day
+        _checkin(alice);
+        assertEq(r.streakDays(alice), 2);                // consecutive counts FROM day-0 first call
+    }
+
     function test_CheckInAuth() public {
 
 
