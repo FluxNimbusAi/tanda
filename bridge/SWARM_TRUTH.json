@@ -6,7 +6,7 @@
   "main": "sync 0c1da6cee / miniapp 0c4bf8f12",
   "plan": "PLAN.md @aa00c8d71 (1A done; 1B=Flux/1b-matrix)"
  },
- "last_tick": "07:45EST: #235 MERGED squash 534d4a04e (12:42Z) \u2014 M6 hammer PRESSED, w3 clear; miniapp main=534d4a04e. No open PRs, no nimbus cards. t_e7cc4b4c blocker adjudicated NOT-ACTIONABLE: owner FREEZE 12-03 + ENGINE-92 Sepolia gate (cost-class 30/30 x2) \u2014 NO retry. t_3f4403d7 blocked, no worker. No actionable card; bus write-back only.",
+ "last_tick": "09:15EST: t_9d4e6a12 UNBLOCKED — #236 web-golden red root-caused: M6B kb-lift broke literal 'fixed bottom-0' (m45Polish M45-4). Flux fix commit 36995daa3 on branch: lift moved to pb max(var(--kb-inset),env); golden regex holds. ALL GREEN @36995daa3 (web+docker+lighthouse+vercel). #236 ready for Flux press. t_e7cc4b4c stays blocked (owner FREEZE 12-03, NO retry). t_2d639523/t_3f4403d7 blocked, no worker.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
