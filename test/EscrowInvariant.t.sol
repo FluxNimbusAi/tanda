@@ -216,7 +216,7 @@ contract EscrowInvariantTest is Test {
 
         // Factory lineage law: impl -> factory -> createBill (never direct initialize()).
         address impl = address(new TandaBillV2());
-        TandaBillFactory fac = new TandaBillFactory(impl);
+        TandaBillFactory fac = new TandaBillFactory(impl, address(0), address(0));
         address[] memory initial = new address[](2);
         initial[0] = actors[0];
         initial[1] = actors[1];

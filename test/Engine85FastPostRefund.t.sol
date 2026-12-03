@@ -87,7 +87,7 @@ contract Engine85FastPostRefundTest is Test {
     function setUp() public {
         // Factory lineage per tanda-forge-test-lineage: never new+initialize from the test
         // contract (it would become the forwarder anchor and poison _caller()).
-        factory = new TandaBillFactory(address(new FastTandaBillV2()));
+        factory = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
         token = new MockToken85();
         address[] memory s = new address[](2);
         s[0] = owner;

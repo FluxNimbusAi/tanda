@@ -45,7 +45,7 @@ contract FastTwinGuardLadderTest is Test {
     function setUp() public {
         token = new MockToken();
         impl = new FastTandaBillV2();
-        factory = new TandaBillFactory(address(impl));
+        factory = new TandaBillFactory(address(impl), address(0), address(0));
         token.mint(owner, FUNDED);
         token.mint(alice, FUNDED);
         token.mint(bob, FUNDED);

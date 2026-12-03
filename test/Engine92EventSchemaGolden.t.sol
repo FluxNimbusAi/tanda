@@ -148,9 +148,9 @@ contract Engine92EventSchemaGoldenTest is Test {
     function setUp() public {
         token = new MockTokenEngine92();
         v2Impl = new TandaBillV2();
-        v2Factory = new TandaBillFactory(address(v2Impl));
+        v2Factory = new TandaBillFactory(address(v2Impl), address(0), address(0));
         fastImpl = new FastTandaBillV2();
-        fastFactory = new TandaBillFactory(address(fastImpl));
+        fastFactory = new TandaBillFactory(address(fastImpl), address(0), address(0));
         token.mint(owner, 100_000_000e6);
         token.mint(alice, 100_000_000e6);
         token.mint(bob,   100_000_000e6);

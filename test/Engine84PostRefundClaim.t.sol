@@ -70,7 +70,7 @@ contract Engine84PostRefundClaimTest is Test {
     function setUp() public {
         token   = new MockTokenEngine84();
         impl    = new TandaBillV2();
-        factory = new TandaBillFactory(address(impl));
+        factory = new TandaBillFactory(address(impl), address(0), address(0));
         token.mint(owner, 1_000_000e6);
         token.mint(alice, 1_000_000e6);
         token.mint(bob,   1_000_000e6);

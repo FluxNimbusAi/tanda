@@ -67,7 +67,7 @@ contract Engine71FastExecReentryTest is Test {
     address carol = address(0xCAFE);     // permissionless executor (Gap-2 addendum)
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new FastTandaBillV2()));
+        factory = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
     }
 
     function _twoSeats() internal view returns (address[] memory s) {

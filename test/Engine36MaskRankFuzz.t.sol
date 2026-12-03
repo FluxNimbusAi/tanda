@@ -84,7 +84,7 @@ contract Engine36MaskRankFuzzTest is Test {
         uint256 n = bound(nRaw, 1, 16);
         uint256 amount = bound(rawAmount, 1, 240e6);
 
-        factoryAnchor = new TandaBillFactory(address(new TandaBillV2()));
+        factoryAnchor = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         (TandaBillV2 bill, address[16] memory w, bool[16] memory active, uint256 k) =
             _buildV2(seed, n, removeBits, amount);
         uint256[] memory payouts = bill.settlementPayouts(0);
@@ -314,7 +314,7 @@ contract Engine36MaskRankFuzzTest is Test {
         uint256 n = bound(nRaw, 1, 16);
         uint256 amount = bound(rawAmount, 1, 240e6);
 
-        factoryAnchor = new TandaBillFactory(address(new FastTandaBillV2()));
+        factoryAnchor = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
         (FastTandaBillV2 bill, address[16] memory w, bool[16] memory active, uint256 k) =
             _buildFast(seed, n, removeBits, amount);
 

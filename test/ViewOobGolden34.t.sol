@@ -69,7 +69,7 @@ contract ViewOobGolden34Test is Test {
 
     function setUp() public {
         token = new OobMockToken();
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token.mint(owner, 1_000_000 ether);
         address[] memory roster = _seats3();
         vm.prank(owner);
@@ -154,7 +154,7 @@ contract ViewOobGolden34Test is Test {
 
     function test_g8_fast_isSeatConfirmed_oobId_false_seated() public {
         FastTandaBillV2 impl = new FastTandaBillV2();
-        TandaBillFactory f2 = new TandaBillFactory(address(impl));
+        TandaBillFactory f2 = new TandaBillFactory(address(impl), address(0), address(0));
         token.mint(alice, 10 ether); token.mint(bob, 10 ether);
         address[] memory roster = _seats3();
         vm.prank(owner);
@@ -167,7 +167,7 @@ contract ViewOobGolden34Test is Test {
 
     function test_g9_fast_settlementPayouts_oobId_emptyVector() public {
         FastTandaBillV2 impl = new FastTandaBillV2();
-        TandaBillFactory f2 = new TandaBillFactory(address(impl));
+        TandaBillFactory f2 = new TandaBillFactory(address(impl), address(0), address(0));
         address[] memory roster = _seats3();
         vm.prank(owner);
         FastTandaBillV2 fast = FastTandaBillV2(payable(f2.createBill(IERC20(address(token)), roster)));

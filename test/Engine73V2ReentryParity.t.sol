@@ -115,7 +115,7 @@ contract Engine73V2ReentryParityTest is Test {
     address owner = address(ownerHook);
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
     }
 
     function _seats() internal view returns (address[] memory s) {

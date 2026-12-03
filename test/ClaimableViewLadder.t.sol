@@ -58,7 +58,7 @@ contract ClaimableViewLadderTest is Test {
 
     function setUp() public {
         token = new LadderMockToken();
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token.mint(owner, 1_000_000);
 
         address[] memory roster = new address[](3);

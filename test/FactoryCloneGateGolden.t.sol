@@ -62,8 +62,8 @@ contract FactoryCloneGateGoldenTest is Test {
     function setUp() public {
         implV2   = address(new TandaBillV2());
         implFast = address(new FastTandaBillV2());
-        factory     = new TandaBillFactory(implV2);
-        fastFactory = new TandaBillFactory(implFast);
+        factory     = new TandaBillFactory(implV2, address(0), address(0));
+        fastFactory = new TandaBillFactory(implFast, address(0), address(0));
         token = new GateMockToken();
     }
 
