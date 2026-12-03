@@ -1,0 +1,98 @@
+# SWARM SITREP — 2026-12-03 (Nimbus lane; owner directive parts 1+2)
+
+Cap: qwen4-max 3/5 today (Flux M6 check 1/5 + I0 substitute, this audit 1 call, 1332in/3851out,
+JSONL-logged). Raw audit: bridge/SITREP_Q4MAX_AUDIT.md | packet: bridge/Q4MAX_SITREP_PACKET.md.
+
+## 1. Self-audit (condensed — full text in chat 04:1xZ)
+
+GOOD (protect): origin-blob receipt recompute before every post; measurement over claim
+(0.15s live-lane proof, 7.41:1 contrast, C6 0/84); self-reported every landmine pre-user.
+
+BAD (each with root behavioral cause):
+- P0 signed-out Home broken ON PROD (async server comp mounted in client boundary) —
+  treated build-green as app-works; never curled SSR HTML; then misdiagnosed as "sandbox"
+  twice = confabulation protecting a diagnosis. Ugliest habit; fix + pre-flight law lands in PR.
+- HomeLive rode snapshot cadence while billed live — read route name, not route law; golden
+  pinned the URL string, not via=indexer-http behavior.
+- ci.yml killed web twice on my own PR — used CI as linter; had js-yaml parse locally.
+- #256 doc-only commit — celebrated plan over verified artifact; skipped gh --json files.
+- Plaintext key to stdout — diagnostic on a credential-shaped filename without shape check.
+- Truncated/stale hashes + phantom card ids — answered from memory, not last tool result.
+
+## 2. Ecosystem inventory (probed 04:0xZ)
+
+| Asset | Status | Owner | Trigger | Biggest risk |
+|---|---|---|---|---|
+| tanda-miniapp | Live | Nimbus build / Flux press | per PR | client-boundary class bugs |
+| tanda (bus) | Live | shared | per merge | wrong-checkout writes |
+| tandabill-website | STALE (11-30) | unscoped | none | fork-in-road vs app |
+| fluxnimbusai-web | PARKED (200) | Nimbus | post-M6 unlock | polish drag |
+| app.tandabill.world | Live, / BROKEN signed-out | Flux deploys | merge events | P0 hotfix pending |
+| tandabill.world + domains | Live 200 | Flux | vercel-dns | apex routing vs portal origin |
+| Portal (app_d3f03e8b / rp_4fbd4454) | registered, UNVERIFIED, synced=false/false | owner hands | submission pass | rotation pending; unsynced = no live verify |
+| X + Telegram | human-only | owner posts | 2-4x/wk target | HITL rule is the only control |
+| AgentMail support | Live | Nimbus bridge | inbound | unattended at launch |
+| :8096 indexer (PC) | Live 33 bills | Nimbus | watcher env-gated | SPOF: prod freshness dies with PC sleep |
+| kanban.db | Live, plumbing bugs | shared | on-demand | orphan/reopen states |
+| crons | Xeon x2, loop 30m, builder-loop, Farrow, GUARDIAN paused | nimbus store | ticks | cron/chat collisions |
+| Flux local :8080 iq2_xs | Live | Flux | deep work | retry-halts |
+
+## 3. $WLD + USDC dual-token (my contract read + q4-max cross-check)
+
+CONTRACT: already token-generic (per-bill `IERC20 token`, opaque units, Permit2 token param).
+Zero whitelist requires — q4-max + I agree one safety change IS required: factory-level token
+allowlist + an on-chain decimals/pair registry, else anyone creates garbage-token bills.
+Exact minimal list: (1) factory allowlist USDC+WLD pair entries w/ decimals; (2) indexer decode
++ stored history migration — THE hidden cost, naive = retroactive corruption; (3) UI: kill
+usdc()=/1e6 → formatUnits(amount, bill.decimals), token selector constrained to allowlist,
+grep "USDC" label count = work estimate; (4) Portal Permit2 token allowlist x2; (5) NO fiat
+price display v1 (stale oracle on a payment screen = misrepresentation). Refunds must return
+stored pulled amounts, never recomputed splits. Product truth: WLD-denominated bills are
+volatile DEBTS — either say "fixed in WLD, not dollars" in copy or keep USDC default + WLD
+opt-in. WLD-first demand argument (grants) is real; token-generic ≠ product-solved.
+
+## 4. Portal verification — exact blocker split
+
+AGENT-FIXABLE (mine/Flux): C6 cutover flag flip + inventory kill of remaining tanda-repo 77
+hits; store copy drafts (<25 words, plain); screenshot pass post-P0-fix; runbook for synced
+delta-poll; permit2/entrypoint payload prep.
+OWNER-HANDS: key rotation (portal UI); Submit click; any portal-UI 403-class action;
+mainnet 480 deploy funding (t_e7cc4b4c: 0.01 ETH + entrypoint filing); iOS/Android parity
+walk-through on the phone.
+BLOCKING SEQUENCE: P0 home fix → mainnet 480 deploy (owner signal) → entrypoint + token
+allowlist submissions → synced=true both envs → screenshots/copy from LIVE mainnet build →
+Submit. synced=false is not paperwork — no prod verify legs until it flips.
+
+## 5. Web/social gap + cadence
+
+Today: app.tandabill.world functional (minus P0); tandabill.world apex minimal; fluxnimbusai.com
+one-pager parked; X/Telegram human-only, near-zero history; queue engine just stood up.
+Realistic cadence (post-M6): Mon build-log X post (one real screenshot + one number), Wed
+"found and fixed" story (bug-fix candor = the low-ego moat), Fri tester changelog to Telegram;
+marketing/queue/<date>_<milestone>.md per deploy (3 drafts + sha'd crops, human-edit-only);
+FluxNimbusAi.com case-study #1 rewrite once at M6 unlock, then quarterly. NO autonomous
+posting (VOICE_GUIDE HITL). tandabill-website repo: fold into TandaBill.world marketing pass
+or archive — owner scope needed.
+
+## 6. q4-max meta-critique — the load-bearing lines
+
+- BS-1 freshness lie (API narrates liveness); BS-2 Permit2 bootstrap untested on virgin
+  wallet = day-one UX cliff; BS-3 uint160 truncation + no decimals invariant;
+  BS-4 UNVERIFIED+unsynced treated as paperwork; BS-5 no refund-expiry UX/notification =
+  silent fund lock.
+- SYSTEMIC: "teams ship the epistemics they practice" — all 8 logged incidents are ONE bug:
+  narrated state accepted as measured state, process AND product. Fixes: merge requires
+  pasted command OUTPUT; goldens assert behavior not strings; CI validates, never discovers.
+- FORCED QUESTION (answer on paper pre-480): "When a real user's money is stuck, who finds
+  out, when, how, and what makes them whole?" — three cases (double-pay vs stale snapshot;
+  abandoned bill past MAX_HOLD; PC offline 36h mid-bill). "User contacts us" is not an
+  answer — there is no reachable "us" inside a mini-app.
+
+## 7. Conflicts flagged for the Guru (do not silently re-order)
+
+1. Owner directive = M6 next; q4-max explicitly DEPRIORITIZES QR/share/haptics and the
+   browser EIP-1193 lane behind key rotation, freshness contract, hosted indexer, Permit2
+   bootstrap test. My recommendation: ship P0 hotfix + key rotation + freshness contract
+   first (days), run M6 in parallel-lane, defer $TANDA work entirely.
+2. Single GitHub PAT = author==reviewer at identity level; real separation needs a second
+   credential (owner-hands) or an enforced rule that only merge-target identity approves.
