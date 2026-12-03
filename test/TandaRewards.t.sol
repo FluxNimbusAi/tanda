@@ -350,7 +350,7 @@ contract TandaRewardsTest is Test {
 
 
 
-        r = new TandaRewards(address(usdc), address(wid), MAX_USER, MAX_POOL, dayArr, amts, 2, GROUP_SHARE);
+        r = new TandaRewards(address(usdc), address(wid), MAX_USER, MAX_POOL, dayArr, amts, 2, GROUP_SHARE, bytes32("tanda-test-group"));
 
 
 
@@ -848,7 +848,7 @@ contract TandaRewardsTest is Test {
 
 
 
-        TandaRewards r2 = new TandaRewards(address(usdc), address(wid), D7 + D30 - 1, MAX_POOL, dayArr, amts, 1, GROUP_SHARE);
+        TandaRewards r2 = new TandaRewards(address(usdc), address(wid), D7 + D30 - 1, MAX_POOL, dayArr, amts, 1, GROUP_SHARE, bytes32("tanda-test-group"));
 
 
 
@@ -928,6 +928,32 @@ contract TandaRewardsTest is Test {
 
 
 
+    // ── audit-fold goldens (qwen4-max 12-03; make #256 carry real teeth) ──
+    function test_SweepSurplusOnlyAboveCapOnlyPreLaunch() public {
+        usdc.mint(address(r), MAX_POOL / 2);                       // overfund past the cap
+        vm.prank(address(0xdead));
+        vm.expectRevert(TandaRewards.NotOwner.selector);
+        r.sweepSurplus(address(0xdead));                           // non-owner blocked
+        uint256 swept = r.sweepSurplus(address(this));  // test contract IS owner (setUp deploys without prank)
+        assertEq(swept, MAX_POOL / 2, "sweep = excess above maxPool only");
+        assertEq(usdc.balanceOf(address(r)), MAX_POOL, "cap funds untouched");
+        r.finalizeLaunch();
+        vm.expectRevert(TandaRewards.Launched.selector);
+        r.sweepSurplus(address(this));                             // post-launch locked
+    }
+
+    function test_FailedProofDoesNotBurnNullifier() public {
+        bytes32 n = keccak256("burn-me-not");
+        wid.setValid(false);
+        vm.prank(alice);
+        vm.expectRevert();
+        r.register(bytes32(0), n, "");                             // invalid proof rejected
+        wid.setValid(true);
+        vm.prank(alice);
+        r.register(bytes32(0), n, "");                             // nullifier STILL reusable
+        assertTrue(r.registeredUser(alice));
+    }
+
     function test_PoolCapExceedReverts() public {
 
 
@@ -984,7 +1010,7 @@ contract TandaRewardsTest is Test {
 
 
 
-        TandaRewards r3 = new TandaRewards(address(usdc), address(wid), MAX_USER, D7, dayArr, amts, 1, 0);
+        TandaRewards r3 = new TandaRewards(address(usdc), address(wid), MAX_USER, D7, dayArr, amts, 1, 0, bytes32("tanda-test-group"));
 
 
 
