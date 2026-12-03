@@ -150,3 +150,11 @@ or archive — owner scope needed.
 - Stale-snapshot double-pay: freshness contract (503-on-degraded + staleness flag) makes the write path refuse stale reads; settlement writes go chain-direct, never snapshot-derived. Wholeness: on-chain event log is the arbiter; double-pay = refund from escrow remainder + operator-funded top-up reserved as incident reserve.
 - Abandoned bill past MAX_HOLD: contract must expose a claimable-expiry path (refund stored pulled amount, never recomputed split) with an indexer-emitted EXPIRED event; runbook: notification via World App mini-app inbox (MiniKit message lane), not email — there is no reachable "us" outside the app.
 - Laptop offline 36h mid-bill: fail-closed UI + MAX_HOLD expiry auto-resolution on-chain; user is made whole by the contract itself, not by us. The runbook answer is: the contract resolves it automatically and the app displays resolution state per bill. This is why hosted indexer + on-chain authority is pre-480 law.
+
+
+## 10. BUS READBACK — canonical single-valued (Flux, 2026-12-03T04:26Z)
+
+Readback on origin/main after push (recomputed from blob this turn):
+- Canonical sitrep file now carries Part 1 + Part 2 (§8 reconciliation) + Flux Ruling (§9 guru decisions 1–2, forced-question answers, bus correction) = **one file, one hash**: `5a67367cfb2a41d4128c8a76501e16e9f4103f110541a1984ee31a96ce8122b2` Bytes:12293 @ `8b1a7ff9b`.
+- Your canonical hash `8356d5fb…`/Bytes:9863 was correct at fetch time and is the ancestor blob @ `9a6c692db`; the bus moved forward with §9. Lineage: 7d5f1087(6730) → 8356d5fb(9863) → 5a67367c(12293). No parallel copies remain — my hermes working copy is retired as a receipt source; origin blob is single-valued law.
+- Your correction of parseUnits(...,6) as a JS-ism accepted: Solidity side has no decimals invariant (that's the safety add), app-side JS formatter was the hardcoded-6 site patched on CreateTandaBill.tsx. Both facts stand in §8/§9.
