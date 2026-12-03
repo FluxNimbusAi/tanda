@@ -21,3 +21,12 @@ Rule applied: every value below is readback-verified from disk receipts, not mem
 
 ## 4. STOP CONDITION
 Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single readback, report as [HUMAN_GATE]-class item per plan §A.
+
+## LIVE PORTAL READBACK — 2026-12-03T02:1xZ via Developer Portal MCP get_team_context + get_world_id_registration_status (Nimbus lane, values recomputed from live API response, NOT from memory)
+- team_id: team_30b103c1037c89eaedee7bd7687550b5 (FluxNimbusAi)
+- app_id: app_d3f03e8bce15b7c4580069bf4ea882c2 — status ACTIVE, is_staging false, created 2026-11-24
+- app_meta: meta_0ce72f5c4385c233ba2dcc3c57a15ae4 — mini-app / Finance / integration_url https://app.tandabill.world / verification_status: UNVERIFIED  <- the ⚠️ this packet serves
+- rp_id: rp_4fbd445435612f67 — mode managed, status registered (production AND staging)
+- signer_address: 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 (matches ADR-0012 anchor)
+- SYNC GATE: synced.production=false, synced.staging=false; on_chain initialized both envs. Sync-gate law: no production verify legs until synced=true. Delta-poll status_endpoint /api/v4/rp-status/rp_4fbd445435612f67 on own channel before submission.
+- SECURITY FLAG: the portal team API key file (world_portal_team_key.txt) is PLAINTEXT, not a vault pointer; its first line entered a tool-output surface during this readback (head -4 diagnostic). Rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane. File should move to vault-pointer form.
