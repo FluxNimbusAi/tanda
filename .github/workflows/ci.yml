@@ -40,6 +40,20 @@ on:
         default: manual re-trigger
 
 jobs:
+  # C6-D1 fix (owner deep review 2026-12-03, card t_4b0a1f32): the string gate was
+  # un-wired. It now runs on every PR. Pre-cutover mode is default; at Gate-4 flip set
+  # repo var C6_MODE=mainnet (or edit the run line) -> one flag makes CI mainnet-clean.
+  c6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python (pinned 3.12)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: C6 testnet-string gate (Store Review guard)
+        run: python scripts/c6_testnet_string_gate.py . ${{ vars.C6_MODE == 'mainnet' && '--mainnet' || '' }}
+
   # Path filter: is the foundry gate actually needed for this diff?
   # Two-dot BASE..HEAD diff == exactly what a squash-merge applies.
   # pull_request shas come from the event payload; push uses before..sha.
