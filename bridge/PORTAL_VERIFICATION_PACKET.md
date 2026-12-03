@@ -1,0 +1,23 @@
+# PORTAL VERIFICATION PACKET — World Developer Portal submission (card t_8c992170)
+
+Rule applied: every value below is readback-verified from disk receipts, not memory. Values I cannot verify on my disk are labeled UNVERIFIED and must be confirmed by portal readback at submission time — no invented app IDs, RP IDs, or signer values.
+
+## 1. App identity (⚠️ verification pass)
+- **App ID / RP ID:** UNVERIFIED ON DISK — recorded in `PORTAL_TRIO_STAGING_RUNBOOK_20261126.md`, which is NOT present in this repo tree (searched: no portal/runbook file exists anywhere in tanda-sync). Confirm by portal readback at submission; do not submit from memory.
+- **Callback/allowlisted origin:** `app.tandabill.world` only (WAVE3_LAUNCH_PLAN.md §A.2, @085e01ecb) — single origin, no stray entries.
+- **Actions/metadata payload:** must be JSON-schema-valid, ≤ portal cap, shape-checked before submit (§A.3).
+
+## 2. Deployed contracts — chain 4801 (from proofs/DEPLOY_RECEIPT_V3_HARDENED_20261121.json, sha256_LF 5fa1a37b17b23daae2efa63b9230b3de8acf68b77de4f208ccfdd5d4eb5f9e2e, Bytes:617, recomputed on disk)
+- impl: `0xd0cc3595679a36b64c860568217b623605980e6a` — tx `0x61f0876e715ddf1802c56a8de731741a309bc2027e11cfb4636a36bbea29b243`
+- factory: `0x010872d47bd7bb001037577a15d090556bfd24c3` — tx `0x5eced1cf1c860bbd1a4a6b431afb4ace667f8495305c6f2ffe65e5d29029062f`
+- USDC: `0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88`
+- signer_verified: `0x78dC32F6a4edF80c538A75e1F7664505B1969E7A`
+- deployed_utc: 2026-11-21T22:02:26Z; source main sha `0e3966dc9ba5f3f9c71107684645b7586826b50e`
+- Explorer verification links: pending Gate 4 — packet must be regenerated with **480** addresses at cutover (t_d81d8e4c); this section is the pre-cutover snapshot only.
+
+## 3. Store metadata (submission-ready copy)
+- Name/tagline/footer as designed in WAVE3_LAUNCH_PLAN.md C7: Zumba-blue FluxNimbusAi.com footer kept; fallback = attribution moved to /profile + /guide only if Store Review flags web-style footers.
+- C6 pre-submission grep must return zero hits on "Sepolia"/"World Test"/"TESTNET" before submission — currently rc=1 (4 contract + 13 service + 40 src hits) = open debt cleared atomically at Gate-4 flip. Submission blocked until C6 green.
+
+## 4. STOP CONDITION
+Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single readback, report as [HUMAN_GATE]-class item per plan §A.
