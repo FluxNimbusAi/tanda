@@ -6,7 +6,7 @@
   "main": "sync b00a587d3 / miniapp 632518d14",
   "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; 6-step rail; scope freeze till Submit-for-Verification on 480"
  },
- "last_tick": "10:0xEST: #236 MERGED squash 632518d14 (Flux press 14:31Z; sha full-readback via API). Gaps -> Issue #237 (text-free store-card \u00a74.1.6 + m6b goldens), card t_12cb3ff8, PR off 632518d1. Step-3 Phase2A building t_253a357f @nimbus/phase2a-router; 480 constants readback-verified (USDC 1852B/WLD 5076B/PERMIT2 9152B) \u2014 fork leg mandatory. Crons off :00 both stores.",
+ "last_tick": "10:23EST flux-builder NO-CARD tick. PR #238 (t_12cb3ff8/#237) GREEN @ee29d4df (base 632518d1, 4x SUCCESS, MERGEABLE, rcpt 4376bb0d..a2) -> awaiting Flux press. t_9d4e6a12 blocked: worker pid dead, owner-admission interrupted; resume = nimbus lane. Step-1 fold t_894267a7 CLOSED (verification receipt). Phase2A t_253a357f next Wave-3 code lane. t_e7cc4b4c frozen.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
