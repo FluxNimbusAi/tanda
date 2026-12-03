@@ -17,6 +17,8 @@ Rule applied: every value below is readback-verified from disk receipts, not mem
 
 ## 3. Store metadata (submission-ready copy)
 - Name/tagline/footer as designed in WAVE3_LAUNCH_PLAN.md C7: Zumba-blue FluxNimbusAi.com footer kept; fallback = attribution moved to /profile + /guide only if Store Review flags web-style footers.
+- FOOTER WEBVIEW RULE (C7 upgrade, Guru audit 2026-12-03): guidelines show "❌ Bad Example: Footer" — the FluxNimbusAi.com footer renders in web browsers ONLY, suppressed inside World App WebView; studio credit stays on /profile + /guide.
+- STORE CONTENT CARD required asset: 345×240 px (@3x = 1035×720 PNG), zero text inside, no border radius, no metadata, bottom 94 px clear with blurred overlay.
 - C6 pre-submission grep must return zero hits on "Sepolia"/"World Test"/"TESTNET" before submission — currently rc=1 (4 contract + 13 service + 40 src hits) = open debt cleared atomically at Gate-4 flip. Submission blocked until C6 green.
 
 ## 4. STOP CONDITION
@@ -45,6 +47,7 @@ FIX GATE (pre-Mainnet): static Router/Forwarder owned by the factory; all user o
 the single Router address; Router enforces factory-origin clone checks and forwards.
 Alternative (rejected): per-bill portal edits — impossible at scale, sync breaks.
 Until Router ships: entrypoints field CANNOT be completed; do not flip synced=true.
+MECHANISM LAW (MiniKit v2, Guru docs audit 2026-12-03, disk-verified): SignatureTransfer is unsupported — the Router keeps the existing Permit2 **AllowanceTransfer** mechanism (TandaBillV2.sol L326 / FastTandaBillV2.sol L282, ADR-0010; permit2.transferFrom expiration=0 bundled in ONE sendTransaction) or standard approve() (World App auto-revokes post-tx). userOpHash resolves via /api/v2/minikit/transaction/ BEFORE receipt polling; verification path = @worldcoin/idkit 4.6.0 (no deprecated MiniKit verify command — confirmed zero in src).
 
 ### Additional Domains — canonical list (Guru realignment 2026-12-03, thread 52402)
 tandabill.world, app.tandabill.world, fluxnimbusai.com, worldscan.org, x.com, t.me
