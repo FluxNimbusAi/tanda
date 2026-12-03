@@ -3,7 +3,7 @@
 Rule applied: every value below is readback-verified from disk receipts, not memory. Values I cannot verify on my disk are labeled UNVERIFIED and must be confirmed by portal readback at submission time — no invented app IDs, RP IDs, or signer values.
 
 ## 1. App identity (⚠️ verification pass)
-- **App ID / RP ID:** UNVERIFIED ON DISK — recorded in `PORTAL_TRIO_STAGING_RUNBOOK_20261126.md`, which is NOT present in this repo tree (searched: no portal/runbook file exists anywhere in tanda-sync). Confirm by portal readback at submission; do not submit from memory.
+- **App ID / RP ID:** LIVE-VERIFIED via Portal MCP 2026-12-03 (see §LIVE PORTAL READBACK): app_id `app_d3f03e8bce15b7c4580069bf4ea882c2`, rp_id `rp_4fbd445435612f67`. The `PORTAL_TRIO_STAGING_RUNBOOK_20261126.md` remains absent from this tree — these values come from live readback, not that file. Re-confirm once at submission.
 - **Callback/allowlisted origin:** `app.tandabill.world` only (WAVE3_LAUNCH_PLAN.md §A.2, @085e01ecb) — single origin, no stray entries.
 - **Actions/metadata payload:** must be JSON-schema-valid, ≤ portal cap, shape-checked before submit (§A.3).
 
@@ -29,7 +29,7 @@ Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single re
 - app_id: app_d3f03e8bce15b7c4580069bf4ea882c2 — status ACTIVE, is_staging false, created 2026-11-24
 - app_meta: meta_0ce72f5c4385c233ba2dcc3c57a15ae4 — mini-app / Finance / integration_url https://app.tandabill.world / verification_status: UNVERIFIED  <- the ⚠️ this packet serves
 - rp_id: rp_4fbd445435612f67 — mode managed, status registered (production AND staging)
-- signer_address: 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 (matches ADR-0012 anchor)
+- signer_address (ROTATED, LIVE): **0x881D8EF5174CC57393120a9B798462F96d107975** — live Portal MCP get_world_id_signing_key(app_d3f03e8b) reads 2026-12-03 @16:50:06Z & 16:59:20Z, bogus-control calibrated; this is what Vercel RP_SIGNING_KEY holds and the running app mints from (live mint+ecrecover confirms). The ADR-0012 on-chain/pre-rotation anchor 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 is SUPERSEDED (stale snapshot below). Signing private key = vault_27d57c5bc0d9 (DOC2).
 - SYNC GATE: synced.production=false, synced.staging=false; on_chain initialized both envs. Sync-gate law: no production verify legs until synced=true. Delta-poll status_endpoint /api/v4/rp-status/rp_4fbd445435612f67 on own channel before submission.
 - SECURITY FLAG: the portal team API key file (world_portal_team_key.txt) is PLAINTEXT, not a vault pointer; its first line entered a tool-output surface during this readback (head -4 diagnostic). Rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane. File should move to vault-pointer form.
 
@@ -74,3 +74,13 @@ NEVER $TANDA (loyalty token is not a payment rail; V1.1 scope).
 
 ### A10 NOTE (2026-12-03)
 Contract Entrypoints must contain ZERO placeholder addresses; the 4-address list above is complete once <DEPLOYED_480_ADDRESS> is stamped at Step-4 staging deploy.
+
+---
+## 5. STEP 4 CHECKLIST — RP signing-key sync (added 2026-12-03, owner realignment thread 52402)
+The World Developer Portal is now bound to the ROTATED signer public address **0x881D8EF5174CC57393120a9B798462F96d107975** (live MCP readback, supersedes the 02:1xZ snapshot's 0xaB7dFA7a below). `/api/rp-signature` on app.tandabill.world signs World ID requests with the private half in Vercel env `RP_SIGNING_KEY` (route.ts reads process.env.RP_SIGNING_KEY), NOT the on-chain ADR-0012 signer.
+- [x] Vercel tanda-miniapp → Env Vars → `RP_SIGNING_KEY` (Production) holds the private key whose derived address == the Portal signer 0x881d8ef5… — DONE 2026-12-03 (sensitive entry FNgUdAs5br1SfDoK, targets production+preview); live mint+ecrecover == 0x881d8ef5.
+- [x] Redeploy after the env change so the running build bakes the new value — DONE (git-event commit c33c58d4 → prod dpl_9FYwjKpqyVAL READY). Env change alone never reaches a running build.
+- [ ] ONE device World ID login on app.tandabill.world → converts server-side proof into device-proof (owner-hands, Step 4).
+- [ ] IF the Portal signer is rotated again: update `RP_SIGNING_KEY` to the matching private key AND redeploy IMMEDIATELY, else World ID verification fails with signer mismatch (rotation revokes the old Vercel value's usefulness instantly). The prior RP_SIGNING_KEY value is unrecoverable (sensitive delete+recreate, no Vercel history) — keep an owner-side backup.
+- [ ] Team API key hygiene: DOC1 (vault_3725a5d007c3) verified live @16:59:20Z but auth is time-indexed/fragile — mint a fresh Portal team key when convenient (owner UI lane), re-point this handle; the sync_watch_rp4fbd.py daemon already resolves from vault (zero cleartext) + browser-UA (its old curl UA was CF-1010-blocked).
+- NEVER print raw private-key/API-secret prefixes in chat — public addresses, vault handles, and SHA-256 only (owner guardrail 2026-12-03).
