@@ -3,10 +3,10 @@
   "c6": "census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip",
   "done": "M1-M5 + M6a/#236 CLOSED; web LIVE+PARKED till launch",
   "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
-  "main": "sync b00a587d3 / miniapp 632518d14",
+  "main": "sync <this> / miniapp c33c58d (#238 merged)",
   "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; 6-step rail; scope freeze till Submit-for-Verification on 480"
  },
- "last_tick": "10:23EST flux-builder NO-CARD tick. PR #238 (t_12cb3ff8/#237) GREEN @ee29d4df (base 632518d1, 4x SUCCESS, MERGEABLE, rcpt 4376bb0d..a2) -> awaiting Flux press. t_9d4e6a12 blocked: worker pid dead, owner-admission interrupted; resume = nimbus lane. Step-1 fold t_894267a7 CLOSED (verification receipt). Phase2A t_253a357f next Wave-3 code lane. t_e7cc4b4c frozen.",
+ "last_tick": "12:23EST flux-builder. t_12cb3ff8 CLOSED w/result: #238 MERGED (4x SUCCESS @ee29d4df re-verified). Phase2A t_253a357f next Wave-3 lane, SOLIDITY GATE: P0 dispositions per qwen4-max audit before contract code (CALL 5/5 spent). t_9d4e6a12 blocked worker-dead nimbus resume. t_e7cc4b4c frozen.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
