@@ -54,6 +54,8 @@ contract DeployPairPinned480ForkTest is Test {
         // owner() lives on the CLONE (factory/router are non-Ownable): SC4 binds the human organizer.
         assertEq(TandaBillV2(payable(bill)).owner(), deployer, "clone owner == deployer/organizer (SC4)");
         assertFalse(factory.isClone(address(impl)), "impl itself is not a clone");
+        // A10: a fresh deploy MUST be live — pauseNewActivity blocks only createBill/fundFrom; initial flag false.
+        assertFalse(router.newActivityPaused(), "A10: router live at deploy (newActivityPaused==false)");
 
         uint256 basefee = block.basefee;
         if (basefee < 1) basefee = 1;
