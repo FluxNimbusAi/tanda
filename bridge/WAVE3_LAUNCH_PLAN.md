@@ -35,3 +35,8 @@ C7 — Footer review contingency: keep the Zumba-blue FluxNimbusAi.com footer as
 
 ## D. Boundary law
 FluxNimbusAi Web = Nimbus one-shot, PARKED after 200-or-handoff; no side-quest PRs from any lane until TandaBill 100% launched. Call 5/5 holstered until phone-walk findings land.
+
+## $TANDA Utility Addendum (owner directive 2026-12-03, Flux-ratified) — 3-layer safe utility model
+(a) **Checkout stays 100% USDC forever.** No token ever enters the settlement path.
+(b) **Earn strictly via bill-activity-gated deterministic milestones** (card t_5bac2e5a): capped quarterly tranches, zero RNG, no speculation framing.
+(c) **Non-paywalled in-app utility:** "Trusted Payer" settled-split badge; optional power-user perks (saved circles, CSV receipt export); future relayer/fee rebates. No paywalls on core function.
