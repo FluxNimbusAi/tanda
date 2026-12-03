@@ -1,0 +1,184 @@
+{
+ "verdict": "REDESIGN_REQUIRED",
+ "findings": [
+  {
+   "id": "F1",
+   "surface": "A",
+   "severity": "critical",
+   "title": "expiration=0 in Permit2 approve is an absolute timestamp, not 'no expiry' — day-one AllowanceExpired revert",
+   "mechanism": "AllowanceTransfer.approve writes allowed.expiration = expiration verbatim; _transfer reverts AllowanceExpired when block.timestamp > allowed.expiration. Only permit() has the 0-means-now special case, so approve(token,router,amount,0) leaves an already-expired allowance and the bundled fund leg reverts 100% of the time on chain 480.",
+   "fix": "Client sets expiration = uint48(block.timestamp + 120..600) (absolute, skew-tolerant); router requires allowed.expiration > block.timestamp && allowed.expiration <= block.timestamp + MAX_ALLOWANCE_WINDOW before pulling."
+  },
+  {
+   "id": "F2",
+   "surface": "A",
+   "severity": "high",
+   "title": "Residual allowance survives a failed/caught second leg",
+   "mechanism": "If the smart account executes the batch with per-call try/catch (or the fund leg reverts for state reasons: expired bill, non-member, delta mismatch), the approve leg's state persists and the user now has a live router allowance. Any later fund-route call — by anyone, if actor is calldata — can consume it.",
+   "fix": "Require full-amount consumption: router reads allowance[from][token][router] and requires amount == allowed.amount and post-pull allowed.amount == 0; mandate atomic (non-catching) batch execution; clone enforces per-(member,round) obligation cap + idempotency so replay cannot exceed the debt."
+  },
+  {
+   "id": "F3",
+   "surface": "A",
+   "severity": "high",
+   "title": "Stale or infinite prior approval to Router is drainable by a later fund-route",
+   "mechanism": "Permit2 treats amount == type(uint160).max as infinite and never decrements it; a leftover max/long-expiration approval from a prior integration or failed op remains spendable by the router forever. A later fund-route with attacker-chosen clone/amount pulls up to that stale allowance.",
+   "fix": "Router rejects allowed.amount == type(uint160).max, requires exact-match allowance == amount == clone-derived obligation, and bounds expiration; never accept a client-supplied amount or clone that is not tied to an open obligation of msg.sender."
+  },
+  {
+   "id": "F4",
+   "surface": "A",
+   "severity": "medium",
+   "title": "Approve-amount vs pull-amount vs credit-amount binding gap",
+   "mechanism": "Permit2 decrements only the pulled amount, so approve(100) + pull(60) leaves 40 spendable and credits 60 against a 100 share. Three independently supplied numbers (client approve, router calldata, clone share) can diverge.",
+   "fix": "Single source of truth: clone returns the exact round obligation; router requires calldata amount == obligation == allowance.amount, and post-pull balance delta == that same value; revert otherwise."
+  },
+  {
+   "id": "F5",
+   "surface": "B",
+   "severity": "critical",
+   "title": "Calldata actor enables full impersonation on every routed write",
+   "mechanism": "Router forwards an explicit actor to a router-only clone callback; the clone's msg.sender is the router, so it cannot authenticate anyone. If actor comes from calldata, any caller can confirm/execute/claim/refund as any member and redirect payouts.",
+   "fix": "actor := msg.sender of the router call (the ERC-4337 sender account), never calldata, never tx.origin; clone callback signature accepts actor only from the immutable router and treats it as the authenticated principal."
+  },
+  {
+   "id": "F6",
+   "surface": "B",
+   "severity": "critical",
+   "title": "tx.origin / EOA checks break under ERC-4337 paymaster context",
+   "mechanism": "Under 4337 tx.origin is the bundler EOA and msg.sender is the user's account contract, so require(msg.sender == tx.origin) or ecrecover-based EOA assumptions revert every write (day-one failure) or, if used as authorization, authenticate the bundler instead of the user.",
+   "fix": "Ban tx.origin and msg.sender==EOA checks; define member identity as the account address observed at join time (msg.sender), stored in the clone; all self-scoped writes require actor == recorded member."
+  },
+  {
+   "id": "F7",
+   "surface": "B",
+   "severity": "high",
+   "title": "Delegated/keeper writes have no on-chain authorization object",
+   "mechanism": "execute/claim/refund triggered by an organizer or keeper on behalf of others cannot be authorized by msg.sender; spec item 7 explicitly forbids client-only binding, yet no signed payload is defined. ECDSA-only verification also fails if World App accounts are smart contracts.",
+   "fix": "For delegated flows require an on-chain-verified payload: EIP-712 domain {name, version, chainId=480, verifyingContract=router} + {clone, action, round, amount, recipient=signer, nonce, deadline}, verified via ERC-1271 isValidSignature(signerAccount) with ECDSA fallback only for EOAs."
+  },
+  {
+   "id": "F8",
+   "surface": "B",
+   "severity": "medium",
+   "title": "Cross-clone / cross-round / cross-upgrade signature replay",
+   "mechanism": "A static router address is reused across all bills and future implementations; a signature lacking clone+round+action+nonce is replayable against another bill or another round, and a global nonce lets unrelated actions invalidate or reuse each other.",
+   "fix": "Include clone address, action typehash, round index and a per-(user,clone,action) nonce in the signed struct; consume nonce in the clone before effects; bump domain version on any routerupgrade or implementation change; store nonces in the clone (per member+action) so router redeployment cannot resurrect consumed payloads, and reject deadline < block.timestamp."
+  },
+  {
+   "id": "F9",
+   "surface": "C",
+   "severity": "high",
+   "title": "Balance-delta must be measured across the pull only, and clone effects must precede any outbound interaction",
+   "mechanism": "If the router snapshots balanceOf(clone) AFTER transferFrom, or the clone updates state before the delta is validated, a fee/hook token or a mid-transfer donation makes the credited amount differ from the pulled amount. If the clone writes state then calls out (payout, factory, token) before finalizing, a token hook can reenter claim/execute against half-updated round state.",
+   "fix": "Order: (1) balBefore = token.balanceOf(clone); (2) permit2.transferFrom(user, clone, amount, token); (3) delta = balanceOf(clone) - balBefore; require delta == amount == obligation; (4) clone.onFunded(actor, amount) which does all checks, writes ledger/round state, emits, and only then (if ever) interacts externally. Router nonReentrant + per-clone mutex; clone callback nonReentrant and router-only; no external calls between snapshot and callback."
+  },
+  {
+   "id": "F10",
+   "surface": "C",
+   "severity": "high",
+   "title": "Mutable decimals registry / allowlist is an upgrade-path injection of a hook or fee token",
+   "mechanism": "Spec 5 allows an 'on-chain decimals registry' and factory allowlist. Any admin setter lets a future key add a fee-on-transfer, rebasing, or callback token (or re-point USDC/WLD to a lookalike). delta == amount then either always reverts (funds frozen, allowance stranded per F2) or, if the check is weakened to >=, silently under-credits members.",
+   "fix": "Allowlist and decimals are immutable at Factory construction (token => decimals constants for USDC=6, WLD=18); no setter, no proxy admin, no owner. Router re-asserts token is one of the two immutable addresses; keep the strict equality delta check so any non-conforming token fails closed."
+  },
+  {
+   "id": "F11",
+   "surface": "C",
+   "severity": "medium",
+   "title": "balanceOf(clone) is attacker-inflatable; solvency must never be inferred from it",
+   "mechanism": "Anyone can ERC-20 transfer directly to a clone (no callback). Pre-existing donations do not change the delta, but any clone logic using balanceOf >= payoutAmount for solvency, or delta >= expected, can be grieved or spoofed; a donation inside a token hook makes delta > amount and bricks the fund leg.",
+   "fix": "Clone accounting is a per-(member,round) credited ledger plus a per-token totalCredited; balanceOf is used only for the router's exact-delta assertion. Excess/dust balance is tracked separately and is never spendable as member credit. Strict == comparison so donation griefing reverts the attacker's own tx, not others'."
+  },
+  {
+   "id": "F12",
+   "surface": "D",
+   "severity": "critical",
+   "title": "isClone must prove a factory creation record, not implementation bytecode",
+   "mechanism": "All EIP-1167 clones share identical runtime bytecode and the same implementation address. A check of 'code hash == expected' or 'implementation() == impl' passes for an attacker-deployed clone of the same implementation, letting the router pull real user funds into an attacker-owned bill whose organizer/recipient they control.",
+   "fix": "Router holds immutable address factory (non-upgradable, no proxy). Factory stores mapping(address => bool) public isClone written ONLY inside createBill/createBillDeterministic at deploy time; isClone(addr) returns that record (optionally AND addr == Clones.predictDeterministicAddress(impl, salt, address(factory)) for CREATE2). Never infer from bytecode, never accept a caller-supplied factory, never trust an implementation getter."
+  },
+  {
+   "id": "F13",
+   "surface": "D",
+   "severity": "high",
+   "title": "Attacker factory / upgradable factory defeats the verification root",
+   "mechanism": "If the router's factory pointer is settable, or the Factory is a proxy, an attacker (or a compromised admin) swaps in a factory that mints 'verified' clones with malicious initializers or a malicious implementation. Same-impl clones from a different factory are indistinguishable by code, so only the creation record + fixed factory address distinguishes them.",
+   "fix": "Factory deployed immutable (no UUPS/transparent/beacon), router's factory address immutable, implementation address immutable in Factory, no setImplementation. Any future version = new Factory + new Router + new Portal registration; document that as an explicit migration, not an upgrade."
+  },
+  {
+   "id": "F14",
+   "surface": "D",
+   "severity": "high",
+   "title": "Uninitialized or front-runnable clone initializer allows organizer takeover",
+   "mechanism": "Clones do not run constructors. If createBill deploys and initializes in separate transactions (or the impl leaves initialize open), anyone can call initialize on the fresh clone (or on the implementation itself) and set organizer/token/members, then route legitimate funds into a bill they own.",
+   "fix": "Implementation constructor calls _disableInitializers(); Factory deploys AND initializes atomically in one call with an initializer modifier and initialized guard; clone stores immutable-in-storage router/factory/token/organizer at init and rejects re-init. Router additionally requires clone.initialized() && clone.router() == address(this)."
+  },
+  {
+   "id": "F15",
+   "surface": "E",
+   "severity": "high",
+   "title": "fund-route leg is independently replayable by any caller while the allowance lives",
+   "mechanism": "The approve leg's effect is on-chain state, not a bundle secret. Anyone watching the mempool (or a later block, if the op is dropped/expired) can call TandaRouter.fundRoute(user, clone, amount, token) directly. With actor = msg.sender (F5 fix) the attacker becomes the credited actor or the call reverts; either way the user's exact-amount allowance is consumed or the op is griefed, and round/obligation state may have moved.",
+   "fix": "Require from == actor == msg.sender for self-funding (allowance owner must be the authenticated principal); delegated funding only via the F7 ERC-1271 payload. Router calldata carries expectedRound, expectedObligation and deadline; revert on mismatch. Clone idempotency per (member,round) makes a replay a no-op revert rather than a double credit."
+  },
+  {
+   "id": "F16",
+   "surface": "E",
+   "severity": "medium",
+   "title": "CREATE2 salt squatting and state-move griefing between submission and execution",
+   "mechanism": "userOps sit in the alt-mempool; a deterministic salt derived only from organizer+token+nonce lets an observer pre-deploy the same address (deployment griefing / init race), and round index or membership can change before inclusion, so a stale fund/confirm/execute lands in the wrong round.",
+   "fix": "Salt = keccak256(organizer, token, organizerNonce, chainId) with the nonce incremented in Factory so only the organizer's own op can occupy it; every routed write pins expectedRound + deadline and reverts on drift; client resubmits with fresh params rather than relying on mempool privacy."
+  },
+  {
+   "id": "F17",
+   "surface": "E",
+   "severity": "medium",
+   "title": "Dropped / replaced / late-executed userOp leaves a live approval with no consuming call",
+   "mechanism": "A userOp can be replaced (same account nonce, higher fee), expire via validUntil, or be included far later than the client's userOpHash poll assumes. The approve leg may land in an op whose fund leg is never executed (or executed against a closed round), leaving the F2/F3 residual allowance.",
+   "fix": "Short absolute Permit2 expiration (F1) plus router-side deadline and MAX_ALLOWANCE_WINDOW; client sets tight validAfter/validUntil; on any failure path the client submits an explicit approve(token, router, 0, 0) revoke op. Router never relies on userOpHash, receipt ordering, or tx ordering for correctness."
+  },
+  {
+   "id": "F18",
+   "surface": "F",
+   "severity": "critical",
+   "title": "Portal 'TandaRouter ONLY' entrypoint whitelist rejects the bundled PERMIT2.approve leg",
+   "mechanism": "Spec 4 bundles a call whose target is the Permit2 contract, but spec 6 whitelists Contract Entrypoints = {TandaRouter ONLY}. The backend validates every call target in the batch, so the approve leg triggers invalid_contract and the whole bundle fails day one — the same class of failure the router was created to avoid.",
+   "fix": "Register Permit2 (and, if the standard-approve fallback is used, the token contracts) as additional allowed entrypoints alongside TandaRouter; 'one registration' must mean one submission listing all targets, not one address. Alternative if only one target is permitted: router-relayed AllowanceTransfer.permit(owner, permitSingle, sig) with an ERC-1271 smart-account signature — must be prototyped against World App signing support before locking."
+  },
+  {
+   "id": "F19",
+   "surface": "F",
+   "severity": "medium",
+   "title": "Client-side userOpHash resolution provides no on-chain guarantee and must not be a design assumption",
+   "mechanism": "developer.world.org userop resolution and receipt polling are off-chain, race-prone, and can report success for an op whose inner call reverted (4337 outer tx succeeds while the account call fails). Any contract logic keyed on 'the client saw a receipt' or on tx.origin/userOpHash is unsound.",
+   "fix": "All correctness lives on-chain: nonces, deadlines, idempotency keys (clone, member, round, action), and event emission from the clone (not the router) as the authoritative record. Client treats userOp status as a hint and reconciles against clone events/ledger reads."
+  },
+  {
+   "id": "F20",
+   "surface": "G",
+   "severity": "high",
+   "title": "Minimal proxies cannot carry per-clone immutables; config-in-storage collisions and impl takeover",
+   "mechanism": "EIP-1167 clones delegatecall the implementation, so immutables are those of the implementation deployment and are identical for every bill. Encoding organizer/token/router as immutables silently shares one bill's config across all clones; encoding them in storage without a namespaced layout risks collision if any upgradeable base is reused.",
+   "fix": "Only truly global values (router, factory, Permit2, token addresses/decimals) are implementation immutables; all per-bill data lives in clone storage written once by the Factory initializer. No upgradeable base with gap assumptions beyond the initializer guard; implementation is a plain contract with _disableInitializers()."
+  }
+ ],
+ "spec_corrections": [
+  "Replace expiration=0 in every PERMIT2.approve leg: mandate expiration = uint48(block.timestamp + BUNDLE_TTL) with BUNDLE_TTL <= 300s, document that Permit2 AllowanceTransfer treats expiration as an absolute timestamp (0 => AllowanceExpired), and have the router require allowance.expiration >= block.timestamp and allowance.expiration <= block.timestamp + MAX_TTL before pulling.",
+  "Make the fund-route leg consume-and-clear atomically: after the single permit2.transferFrom(user, clone, uint160(amount), token), the router MUST call permit2.approve(token, router, 0, 0) for that (user, token) pair in the same call; forbid try/catch, low-level call, or any partial-success handling around the approve/pull/credit sequence so a failed second leg reverts the whole userOp and cannot leave residual allowance.",
+  "Bind amounts and parameters cryptographically: the router MUST derive (token, amount, clone, roundId, action, actor, deadline, nonce) from an on-chain authorization object, require approvedAmount == pulledAmount == creditedAmount == authorizedAmount, and reject any calldata-supplied amount/actor that is not covered by that object; never trust a bare 'actor' argument.",
+  "Replace tx.origin / msg.sender==EOA / EXTCODESIZE checks with ERC-4337-safe authorization: actor MUST be the ERC-4337 smart account resolved by the account itself (or an EIP-712 signer recovered on-chain), with domain separator binding chainId 480, verifyingContract = router, clone address, factory address, roundId, action id, nonce and deadline; explicitly forbid tx.origin anywhere in router, factory, or clones.",
+  "Add a real on-chain authorization object for delegated/keeper writes: per-clone nonce bitmap keyed by (actor, action), an explicit stored delegation grant (grantor, delegate, allowed actions, expiry, round scope) written by the grantor, and replay protection scoped to (clone, roundId, actor, action, nonce) so signatures cannot cross clones, rounds, or upgrades.",
+  "Amend Portal Permissions: Contract Entrypoints MUST include PERMIT2 (canonical 0x000000000022D473030F116dDEE9F6B43aC78BA3) with the approve(address,uint160,uint48) selector in addition to TandaRouter, plus USDC/WLD token entries; specify a fallback single-call path (router-side permit or pre-existing allowance) if Permit2 cannot be whitelisted, since 'TandaRouter ONLY' rejects the bundled approve leg.",
+  "Redefine factory.isClone as a creation-record proof: an immutable, non-upgradeable, non-proxy Factory with a mapping(address => CreationRecord{salt, organizer, paramsHash, createdAt}) written at deploy, router holding the factory address as an immutable constant; explicitly forbid extcodehash/bytecode-pattern or implementation-equality checks and forbid any factory owner/upgrade/proxy path.",
+  "Close the initializer race and salt griefing: the factory MUST deploy the clone and call initialize in the same transaction (organizer, token, params, router, factory bound from the creation record), the implementation MUST call _disableInitializers() in its constructor, and the CREATE2 salt MUST be keccak256(organizer, paramsHash, nonce) with pre-existing-code and record-existence checks so squatting or state-move between submission and execution reverts rather than hijacks.",
+  "Fix accounting order and solvency source: snapshot token.balanceOf(clone) immediately before permit2.transferFrom and compare immediately after, before any callback or outbound interaction; the clone MUST write all credit/round effects (from an internal per-token ledger) before any external call, require msg.sender == router on the callback, and MUST never infer solvency, payout capacity, or share price from balanceOf(clone) (donations/attacker transfers are ignored).",
+  "Freeze token config and harden proxy storage: replace the mutable decimals registry/allowlist with immutable constants (USDC 6, WLD 18) set at deploy with no setter or upgrade hook; clones MUST carry no immutables (read config from the immutable factory or namespaced storage with a collision-free layout), the implementation MUST be delegatecall/selfdestruct-free, and any non-router escape path MUST be limited to per-participant withdrawal of internal-ledger balances, never arbitrary token sweeps."
+ ],
+ "residual_risks": [
+  "World Portal entrypoint/token whitelists and World Chain paymaster sponsorship policy are off-chain, mutable, and unilaterally controlled; a policy or MiniKit change can reject the Permit2 leg or the whole bundle at any time, and no contract invariant can guarantee inclusion.",
+  "ERC-4337 lifecycle risk: dropped, replaced, reordered, or late-executed userOps leave a live Permit2 allowance with no consuming call for the TTL window, and bundler/mempool ordering can shift round state between signature and execution; deadlines and short TTLs bound but cannot eliminate this.",
+  "Wallet-side allowance state is outside contract control: World App auto-approvals to Permit2, stale or infinite prior approvals to the router from earlier sessions or other apps, and auto-revoke behavior cannot be inspected or revoked by the router for arbitrary third-party spenders.",
+  "Client-side userOpHash resolution and MiniKit batch semantics provide no on-chain guarantee of what the user saw or signed; UI-level mis-attribution of actor, amount, or target round is unfixable at contract level.",
+  "Smart-account ownership/session-key/module changes and user key compromise can produce authorizations that are on-chain valid but not user-intended; the router cannot distinguish a legitimately authorized delegated write from a socially engineered one."
+ ]
+}
