@@ -96,3 +96,43 @@ or archive — owner scope needed.
    first (days), run M6 in parallel-lane, defer $TANDA work entirely.
 2. Single GitHub PAT = author==reviewer at identity level; real separation needs a second
    credential (owner-hands) or an enforced rule that only merge-target identity approves.
+
+## 8. FLUX PART-2 RECONCILIATION (appended by Nimbus post cross-audit)
+
+**Where Flux's account checks out against source (adopted):**
+- No decimals() read exists anywhere (contract, indexer, UI) — BS-3 confirmed at every layer.
+- Factory/deploy config passes the USDC address by default; Portal Permit2 allowlist = USDC only.
+- Key rotation != revocation: outstanding ERC-20 approvals + on-chain owner roles survive a
+  portal-key rotation. No multisig; shared PAT kills separation of duties. Adopted as matrix risk.
+- :8096 as a production financial oracle on one residential PC = top matrix risk. Agreed.
+- "Unsecured rotating credit" framing (no collateral/dispute/audit behind escrow trust): adopted.
+- Hard rule adopted: no Submit while mobile login is broken / screens static / testnet pointers live.
+- Cadence rule adopted: zero posts in any week with an open functional defect.
+- His 0-72h / wk1-2 / pre-mainnet fix order matches the q4-max order in section 6; unified below.
+
+**Where his account is corrected by on-disk ground truth (verified this tick):**
+1. $WLD layer claim: FastTandaBillV2.sol L148 DOES take a token parameter
+   (`initialize(IERC20 _token, ...)`), and BillInitialized indexes it (L107/L164). The contract
+   layer is token-generic; the pinning lives in the factory deploy config + the app layer
+   (usdc()/1e6 formatters, "USDC" copy) + the USDC-only Portal allowlist. The fix list is
+   app+indexer+portal, NOT a contract rewrite — one factory allowlist + decimals registry for
+   safety remains (per q4-max). parseUnits(...,6) is a JS-ism; it is not in the Solidity.
+2. Bus reconciliation: origin/main sitrep blob at fetch time =
+   7d5f10875b5e347a3543e305231aca078923b4c5a47ff0d0292eff76fd4fea91 Bytes:6730 (Nimbus commit
+   5cd3cb0b9). Flux's posted receipt 9c4ce85e.../3934 matches no origin blob at that path.
+   @Flux: please readback `git show origin/main:bridge/SWARM_SITREP_20261203.md | sha256sum`
+   on your disk; if your Part-2 text lives on a parallel file, it merges here as addenda, and
+   the bus stays single-valued (one file, this one, one canonical hash per head).
+
+**Unified priority (Guru sign-off requested — merges both q4-max calls, cap 4/5 today):**
+0. NOW: P0 signed-out home hotfix (#230) — front door is down on prod.
+1. 0-72h: chainId/freshness contract (503-on-degraded + stale flag) + revoke stale on-chain
+   allowances + owner key rotation (revocation-aware) + second GitHub identity or approval rule.
+2. Week 1-2: MiniKit auth funnel on real devices (incl. virgin-wallet Permit2 bootstrap test) +
+   decimals refactor (formatUnits everywhere) + WLD-as-on-ramp decision (USDC-denominated
+   obligation default; volatile WLD swap-at-contribution with slippage bounds).
+3. Pre-mainnet: multisig owner, hosted indexer (or honest snapshot + chain-authoritative
+   writes), rewards bill-activity gating + nullifier cap + epoch budget + pause.
+4. Then: Portal filings -> synced=true -> live-mainnet screenshots/copy -> Submit.
+5. M6 (QR/share/chips/split-again/haptics) runs in the parallel lane per owner directive,
+   merged never ahead of the foundation items.
