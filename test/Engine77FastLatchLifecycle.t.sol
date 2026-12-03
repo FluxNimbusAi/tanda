@@ -8,23 +8,21 @@ import {TandaBillFactory} from "../contracts/TandaBillFactory.sol";
 import {Test} from "forge-std/Test.sol";
 
 /// @notice ENGINE-77 (card t_1ead50f0): cross-twin settlementInitiated lifecycle parity.
-///         Structural finding (characterized here, fix-vs-hold = Flux decision,
-///         precedent ENGINE-71/73 A/B):
-///           - Fast: settlementInitiated = true is the ONLY write (Fast:327, initiateSettlement).
-///             No clear exists anywhere: execute tail ends at emit (Fast:388-390), refund tail
-///             ends at emit (Fast:403-406), and _allSettlementsDrained was never ported.
-///           - Mainline: clears at V2:466 (claim leg, all shares claimed) and V2:484
-///             (refund leg) via _allSettlementsDrained (V2:494).
-///           - Consequence: any Fast bill that survives round 1 (execute OR refund) keeps
-///             addSeat (Fast:186) / removeSeat (Fast:201) frozen PERMANENTLY, while
-///             initiateSettlement (Fast:290) remains guard-free, so round-2 settlements run
-///             on an uncorrectable roster (e.g. a dead/blacklisted seat wallet can never be
-///             rotated out via remove+re-add after refund - the exact scenario P0.1 fixed).
-///           - Fast:184 comment claims "H-01/BS-3.2 (#185) parity: freeze mirrors mainline" -
-///             the mirror is missing its unfreeze half. These goldens pin current behavior so
-///             any future port change must consciously break them.
-///         Cells: F1 refund-leg permanence, F2 execute-leg permanence,
-///         F3 split-brain round-2 (settlement open / roster frozen),
+///         Structural finding (characterized here; fix landed in the #264 LATCH-2 fold):
+///           - Fast BEFORE the fold: settlementInitiated = true was the ONLY write
+///             (initiateSettlement). No clear existed anywhere: execute tail ended at emit,
+///             refund tail ended at emit, and _allSettlementsDrained was never ported.
+///           - Mainline cleared at the claim leg (all shares claimed) and refund leg via
+///             _allSettlementsDrained.
+///           - Consequence (pre-fold): any Fast bill that survived round 1 (execute OR
+///             refund) kept addSeat / removeSeat frozen PERMANENTLY, while initiateSettlement
+///             remained guard-free, so round-2 settlements ran on an uncorrectable roster.
+///         #264 FOLD (this file, inverted pins): Fast now ports the identical law —
+///         _allSettlementsDrained (push semantics: executed == fully drained) clears the
+///         latch at execute tail, refund tail, and refundExpired rescue tail. V2+Fast
+///         symmetric; the freeze is per-round, not per-life.
+///         Cells: F1 refund-leg reopen, F2 execute-leg reopen,
+///         F3 per-round freeze (round-2 re-arms; roster correctable between rounds),
 ///         M1 mainline refund recovery loop (unfreeze + seat op + round-2),
 ///         M2 mainline claim-leg recovery (unfreeze after full claims).
 ///         Factory-lineage setup per lane law (createBill via factory, never raw initialize).
@@ -107,9 +105,9 @@ contract Engine77FastLatchLifecycleTest is Test {
         vm.warp(block.timestamp + 61); // Fast SETTLEMENT_WINDOW = 60s
     }
 
-    // ─── F1: refund leg - Fast freeze is PERMANENT (pin of current behavior) ───────
+    // ─── F1: refund leg - #264 fold: Fast refund leg REOPENS the bill ──────────────
 
-    function test_f1_fast_freeze_permanent_after_refund() public {
+    function test_f1_fast_refund_leg_reopens_latch() public {
         FastTandaBillV2 bill = _fastBill();
         _initiateFast(bill, 100e6);
         assertTrue(bill.settlementInitiated(), "gate: round 1 initiated");
@@ -122,17 +120,16 @@ contract Engine77FastLatchLifecycleTest is Test {
         assertTrue(refunded0, "refund landed");
         assertEq(token.balanceOf(owner), 10_000e6, "owner got 100e6 back");
 
-        // THE PIN: unlike mainline V2:484, Fast has NO drain-reset after refund.
-        assertTrue(bill.settlementInitiated(), "DEFECT PIN: settlementInitiated still true post-refund");
-        vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner); bill.addSeat(newGuy);
-        vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner); bill.removeSeat(0);
+        // #264 LATCH-2 fold (inverts the ENGINE-77 defect pin): the ported refund-leg tail
+        // clears the freeze exactly like mainline V2 — the mirror has its unfreeze half.
+        assertFalse(bill.settlementInitiated(), "LATCH-2: refund clears the freeze on Fast too");
+        vm.prank(owner); bill.addSeat(newGuy);    // roster reopens, no revert
+        vm.prank(owner); bill.removeSeat(0);      // dead seat correctable (P0.1 scenario closed)
     }
 
-    // ─── F2: execute leg - same permanence on the success path ─────────────────────
+    // ─── F2: execute leg - push drains in-call, so the SAME tx reopens ─────────────
 
-    function test_f2_fast_freeze_permanent_after_full_execute() public {
+    function test_f2_fast_execute_leg_reopens_latch() public {
         FastTandaBillV2 bill = _fastBill();
         _initiateFast(bill, 100e6);
         _confirmFast(bill);
@@ -143,30 +140,39 @@ contract Engine77FastLatchLifecycleTest is Test {
         assertTrue(settledAt0 != 0, "round 1 executed");
         assertEq(token.balanceOf(alice), 10_000e6 + 50e6, "seat paid out (push model)");
 
-        assertTrue(bill.settlementInitiated(), "PIN: no clear on the execute path either");
-        vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner); bill.addSeat(newGuy);
+        // #264 fold: V2's equivalent fires on the LAST CLAIM; Fast pushes every share inside
+        // execute, so _allSettlementsDrained() is true the moment settledAt stamps.
+        assertFalse(bill.settlementInitiated(), "LATCH-2: execute reopens the bill (push = instant drain)");
+        vm.prank(owner); bill.addSeat(newGuy);    // roster reopens, no revert
     }
 
-    // ─── F3: split-brain - round-2 settlement allowed while roster stays frozen ────
+    // ─── F3: per-round freeze - round 2 re-arms; the life-brick is gone ────────────
 
-    function test_f3_fast_round2_initiate_allowed_while_seats_frozen() public {
+    function test_f3_fast_freeze_is_per_round_not_permanent() public {
         FastTandaBillV2 bill = _fastBill();
         _initiateFast(bill, 100e6);
         vm.warp(block.timestamp + 121);
         vm.prank(owner);
         bill.refundSettlement(0);
 
-        // initiateSettlement (Fast:290) has NO settlementInitiated guard -> round 2 opens...
+        // Pre-fold this was the SPLIT-BRAIN cell: round 2 opened on a permanently dead roster.
+        // #264 fold: the refund cleared the latch, so the roster is correctable between rounds.
+        assertFalse(bill.settlementInitiated(), "latch cleared by the refund leg");
+        vm.prank(owner); bill.removeSeat(0);      // dead wallet rotates OUT...
+        vm.prank(owner); bill.addSeat(owner);     // ...and the human re-joins at a fresh id
+
+        // Round 2 (initiateSettlement never had a latch guard) RE-ARMS the per-round freeze.
         _initiateFast(bill, 50e6);
         assertEq(bill.escrowBalance(), 0, "round-2 unsettled total consumed the fresh 50e6");
         assertEq(token.balanceOf(address(bill)), 50e6, "round-2 escrow live");
+        assertTrue(bill.settlementInitiated(), "round 2 re-arms the freeze");
 
-        // ...while the roster can never be corrected (dead seat from round 1 unremovable).
+        // ...so seat ops die ONLY while a live round runs — V2-symmetric by design,
+        // not a life-brick: they revive again when round 2 turns terminal.
         vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
         vm.prank(owner); bill.addSeat(newGuy);
         vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner); bill.removeSeat(0);
+        vm.prank(owner); bill.removeSeat(1);
     }
 
     // ─── M1: mainline contrast - refund leg clears latch, full recovery loop works ─

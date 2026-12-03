@@ -457,6 +457,12 @@ contract TandaBillV2 {
         for (uint256 i = 0; i < settlements.length; i++) {
             if (!settlements[i].refunded) settlements[i].refunded = true;
         }
+        // LATCH-2 parity with the claim-leg and refund-leg tails: the marking above makes
+        // every settlement terminal AND drained by construction, so the roster freeze lifts
+        // and the bill reopens for the next ritual (README: "recurring, non-terminal").
+        // Without this line the rescue still bricks the NEXT cycle via
+        // SettlementInitiatedAlready — half of the M1 life-brick would survive.
+        if (_allSettlementsDrained()) settlementInitiated = false;
         // The sweep drained escrow by construction (custody equality above).
         escrowBalance = 0;
         emit ExpiredRescueCompleted(actor, total);
@@ -625,6 +631,13 @@ contract TandaBillV2 {
         if (settlementId >= settlements.length) revert SettlementNotFound();
         Settlement storage s = settlements[settlementId];
         if (s.settledAt == 0) revert NotYetClaimable(); // still pending confirmations, or refunded
+        // #264 LATCH-2 fold (rescue audit): the refundExpired M1 pass marks EXECUTED rounds
+        // refunded (settledAt != 0), which the branch above alone cannot see. A swept round
+        // pays nobody ever again: without this disjunct an old-round unclaimed share could
+        // replay against the NEXT ritual's escrow — a post-reopen double-spend. Placed after
+        // NotYetClaimable so the refundSettlement path keeps its pinned R1 terminal answer
+        // (Engine84), and before membership checks so every caller gets the same law.
+        if (s.refunded) revert AlreadySettled(); // same typed terminal answer as confirm/execute legs
 
         uint256 raw = seatIdOf[_caller()];
         if (raw == 0) revert NotAnExpectedSeat();
@@ -715,6 +728,7 @@ contract TandaBillV2 {
         if (settlementId >= settlements.length) return 0;
         Settlement storage s = settlements[settlementId];
         if (s.settledAt == 0) return 0;
+        if (s.refunded) return 0; // #264: rescue-marked rounds pay nobody, ever (claim-law mirror)
         uint256 raw = seatIdOf[wallet];
         if (raw == 0) return 0;
         uint256 seatId = raw - 1;

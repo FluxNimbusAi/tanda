@@ -413,6 +413,12 @@ contract FastTandaBillV2 {
         for (uint256 i = 0; i < settlements.length; i++) {
             if (!settlements[i].refunded) settlements[i].refunded = true;
         }
+        // LATCH-2 parity with the claim-leg and refund-leg tails: the marking above makes
+        // every settlement terminal AND drained by construction, so the roster freeze lifts
+        // and the bill reopens for the next ritual (README: "recurring, non-terminal").
+        // Without this line the rescue still bricks the NEXT cycle via
+        // SettlementInitiatedAlready — half of the M1 life-brick would survive.
+        if (_allSettlementsDrained()) settlementInitiated = false;
         // The sweep drained escrow by construction (custody equality above).
         escrowBalance = 0;
         emit ExpiredRescueCompleted(actor, total);
@@ -572,6 +578,12 @@ contract FastTandaBillV2 {
         s.settledAt = uint64(block.timestamp);
         // forge-lint: disable-next-line(unsafe-typecast, reentrancy-events)
         emit SettlementExecuted(settlementId, s.totalAmount, uint64(block.timestamp));
+        // BS-3.2/#185 LATCH-2 (#264 fold, Fast port of V2's claim-leg tail): the push loop
+        // above drained every expected share in-call, so once every settlement is terminal
+        // the roster freeze lifts and the bill reopens for the next ritual (README:
+        // "recurring, non-terminal"). V2's equivalent fires on the LAST claim instead —
+        // same per-round law, different drain moment.
+        if (_allSettlementsDrained()) settlementInitiated = false;
     }
 
     /// @notice Short-hold guarantee, other leg: if the roster never fully confirms within
@@ -591,9 +603,28 @@ contract FastTandaBillV2 {
         // CEI: flag set before external call
         SafeERC20Minimal.safeTransfer(token, owner, s.totalAmount);
         emit SettlementRefunded(settlementId, s.totalAmount);
+        // BS-3.2/#185 LATCH-2 (refund leg, Fast port of V2's tail): refunded counts as drained
+        // — the shares never left escrow. Clears the per-round freeze once the last round turns.
+        if (_allSettlementsDrained()) settlementInitiated = false;
     }
 
     // ─── Views ────────────────────────────────────────────────────────────
+
+    /// @notice BS-3.2/#185 LATCH-2 support — Fast port of TandaBillV2._allSettlementsDrained
+    ///         with PUSH-settlement semantics: true when every settlement in history is
+    ///         terminal. Fast's executeSettlement pushes EVERY expected payout in-loop and
+    ///         stamps settledAt only after the loop completes (all-or-nothing), so
+    ///         settledAt != 0 means fully drained: there is no claimedMask and unclaimed
+    ///         residue is structurally impossible (ENGINE-81 divergence table, claim-route
+    ///         axis — unchanged; only the latch axis folds here). Complexity O(settlements),
+    ///         bounded like the V2 mask scan.
+    function _allSettlementsDrained() internal view returns (bool) {
+        for (uint256 i = 0; i < settlements.length; i++) {
+            Settlement storage s = settlements[i];
+            if (!s.refunded && s.settledAt == 0) return false; // still in confirm/execute phase
+        }
+        return true;
+    }
 
     function _unsettledTotal() internal view returns (uint256 total) {
         for (uint256 i = 0; i < expenses.length; i++) {

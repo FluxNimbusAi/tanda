@@ -44,7 +44,8 @@ contract MockToken85 {
 ///         Lineage census on main (b92d515e4): FastTwinMatrixParity pins the pre-refund legs
 ///         (RefundNotAvailable, refund-success, post-refund EXECUTE -> AlreadySettled at test
 ///         L433 / contract L371, non-owner refund at test L446-449 / contract L397) and
-///         ENGINE-81 pins latch-never-clears + no pull views. Unpinned
+///         ENGINE-81 pins no pull views (its latch-never-clears divergence pins were
+///         re-inverted to V2-parity by the #264 LATCH-2 fold). Unpinned
 ///         post-refund legs closed here (V2 analogs closed on mainline by ENGINE-84):
 ///           E85-1 double refund           -> AlreadySettled via the s.refunded disjunct
 ///               (Fast L400) EVEN after MAX_HOLD (120s) matures again - the disjunct
@@ -61,12 +62,12 @@ contract MockToken85 {
 ///               escrowBalance stays 0 after refund (reserve model: initiate debited at
 ///               L326; refund L405 sends tokens OUT to owner, never re-credits the
 ///               unreserved pool).
-///           E85-4 post-refund round 2     -> addExpense/fund/initiate s1 succeed with the
-///               latch still armed (initiate has no settlementInitiated gate; sole write
-///               L327 - ENGINE-77 census), BUT addSeat/removeSeat stay permanently dead
-///               (L186/L201 SettlementInitiatedAlready - GOLDEN-DIFF vs V2 LATCH-2 roster
-///               re-open at V2 L466/484). s1 pays fresh money only; s0 fields untouched;
-///               conservation across the mixed drain (refunded + executed rounds).
+///           E85-4 post-refund round 2     -> #264 LATCH-2 fold (re-inverts the pre-fold
+///               permanence pin): the ported refund-leg tail CLEARS settlementInitiated,
+///               addSeat/removeSeat live again between rounds (V2 parity), and round 2
+///               re-arms the per-round freeze (initiate has no latch gate). s1 pays fresh
+///               money only; s0 fields untouched; conservation across the mixed drain
+///               (refunded + executed rounds).
 ///           E85-5 refund-window isolation -> s1 refund availability measures from
 ///               s1.initiatedAt, NOT s0's: at t = s0.initiatedAt + MAX_HOLD the refund of s1
 ///               reverts RefundNotAvailable; one second later it succeeds. Both rounds
@@ -179,23 +180,23 @@ contract Engine85FastPostRefundTest is Test {
         assertEq(token.balanceOf(address(bill)), 0, "contract holds nothing post-refund");
     }
 
-    // ─── E85-4: post-refund round 2 on the same bill (roster stays frozen) ───────
-    function test_e854_round2_post_refund_roster_stays_frozen() public {
+    // ─── E85-4: post-refund round 2 on the same bill (roster REOPENS, #264 fold) ──
+    function test_e854_round2_post_refund_roster_reopens() public {
         _initiate(601);
         _refund0();
 
-        // roster legs stay dead forever on Fast (GOLDEN-DIFF vs V2 LATCH-2 re-open)
-        vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner);
-        bill.addSeat(bob);
-        vm.expectRevert(FastTandaBillV2.SettlementInitiatedAlready.selector);
-        vm.prank(owner);
-        bill.removeSeat(1);
-        assertTrue(bill.settlementInitiated(), "latch never clears (ENGINE-77/81 standing)");
+        // #264 LATCH-2 fold: the ported refund-leg tail clears the Fast latch (V2 parity).
+        // The pre-fold pin (ops permanently dead, "latch never clears") is inverted here:
+        assertFalse(bill.settlementInitiated(), "LATCH-2: refund tail clears the Fast latch");
+        vm.startPrank(owner);
+        bill.addSeat(bob);       // roster reopens between rounds...
+        bill.removeSeat(2);      // ...probe seat retired, 2-seat roster preserved for s1
+        vm.stopPrank();
 
-        // ... but initiate has NO latch gate (sole write L327): round 2 with fresh money
+        // round 2 with fresh money (initiate never had a latch gate — unchanged law)
         vm.warp(121);
         _initiate(400); // s1: unsettled = 400 (s0 expense stays settled), same roster
+        assertTrue(bill.settlementInitiated(), "round 2 re-arms the per-round freeze");
         uint256[] memory p1 = bill.settlementPayouts(1);
         // ENGINE-35 OOB guard doubles as the birth probe: absent s1 would return empty.
         assertEq(p1.length, 2, "s1 dense over same 2 active seats (born)");
@@ -215,6 +216,7 @@ contract Engine85FastPostRefundTest is Test {
         assertEq(token.balanceOf(alice), 200, "s1 push delivered");
         assertEq(token.balanceOf(owner), 601 + 200, "refund + push conservation (owner leg)");
         assertEq(token.balanceOf(address(bill)), 0, "no residue");
+        assertFalse(bill.settlementInitiated(), "push-drained s1 reopens the bill again (fold)");
     }
 
     // ─── E85-5: refund window measures per settlement id, post-refund rounds ─────

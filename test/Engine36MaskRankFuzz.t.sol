@@ -19,10 +19,10 @@ import {Test} from "forge-std/Test.sol";
 ///         Twin API deltas honored: V2 pulls (claimSettlement + claimedMask),
 ///         Fast pushes at execute (settlements() is a 7-tuple there).
 ///         Factory-lineage deploy (lane law: NEVER raw initialize from tests).
-///         Pinned asymmetry: V2's settlementInitiated latch reopens on full drain
-///         (BS-3.2/#185 LATCH-2); the Fast twin has no claim phase and therefore NO
-///         reopen leg anywhere in source - its latch stays raised for the life of the
-///         bill. The F-leg asserts THAT, not a symmetric fantasy.
+///         #264 LATCH-2 fold: the former "no reopen leg in Fast" asymmetry is RESOLVED —
+///         V2 clears the latch on full drain (claim/refund/rescue tails) and Fast now
+///         mirrors the same per-round law on its push-drained execute/refund/rescue tails
+///         (settledAt != 0 == fully drained; no claim phase to wait for).
 contract Engine36MaskRankFuzzTest is Test {
     MockToken token;
     address owner = address(0xA11CE);
@@ -281,10 +281,10 @@ contract Engine36MaskRankFuzzTest is Test {
         }
         // owner funded escrow; bill fully drained at execute (push semantics)
         assertEq(token.balanceOf(address(bill)), 0, "F: bill drained at execute");
-        // Source-truth pin (grep: Fast has ONLY 'settlementInitiated = true', no reset
-        // leg in execute/refund) - the raised latch here is deliberate asymmetry vs the
-        // V2 pull twin's BS-3.2/#185 LATCH-2 reopen, exactly as the @dev header claims.
-        assertTrue(bill.settlementInitiated(), "F: latch stays raised - no reopen leg in Fast");
+        // #264 LATCH-2 fold: the push above drained the whole round in-call, so the ported
+        // execute-tail clears settlementInitiated — Fast mirrors V2's reopen law (the old
+        // "no reopen leg in Fast" asymmetry pin is resolved; see header).
+        assertFalse(bill.settlementInitiated(), "F: LATCH-2 reopen on push-drain (V2 parity)");
     }
 
     /// @dev Post-initiation settlement oracle for the Fast twin (dense-vector invariants A-D).

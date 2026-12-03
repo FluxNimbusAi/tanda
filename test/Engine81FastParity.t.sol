@@ -12,8 +12,14 @@ import {Test} from "forge-std/Test.sol";
 ///         Engine81MultiSettlementInterleave.t.sol). Per the ENGINE-73 disposition,
 ///         cross-twin divergences are documented GOLDEN-DIFFS (pinned current
 ///         behavior), NOT failures; V2 pull-model is canonical.
+///         #264 LATCH-2 FOLD UPDATE: the LATCH axis below (last table row + the
+///         "latch never clears" pins) RESOLVED into parity — Fast ports
+///         _allSettlementsDrained with push semantics and clears settlementInitiated
+///         at the execute/refund/rescue tails, mirroring V2. The remaining axes
+///         (claim route, residue, constants) stay genuine divergences, still pinned.
 ///
-///         DIVERGENCE TABLE (measured against contracts/ at main a96d26f40):
+///         DIVERGENCE TABLE (measured against contracts/ at main a96d26f40; latch row
+///         updated for the #264 fold):
 ///         | axis               | V2 mainline (pull)          | Fast twin (push)             |
 ///         | Settlement fields  | claimedMask present       | ABSENT (7-slot getter)       |
 ///         |                    | (8-slot getter, V2:63)     | (Fast:68-77)                 |
@@ -26,8 +32,9 @@ import {Test} from "forge-std/Test.sol";
 ///         | execute gate       | full confirm (V2:422)     | full confirm (Fast:372) -    |
 ///         |                    |                           | PARITY (card-literal "execute |
 ///         |                    |                           | settles confirmed-only" RED) |
-///         | refund clears latch| yes via _allSettlements-  | NEVER: settlementInitiated   |
-///         |                    | Drained (V2:466/484)      | written true once (Fast:327) |
+///         | latch clears on  | yes via _allSettlements-  | YES (#264 fold): ported      |
+///         | drain            | Drained (claim/refund/    | _allSettlementsDrained at    |
+///         |                    | rescue tails)             | execute/refund/rescue tails  |
 ///         | constants          | WINDOW 1h / HOLD 72h      | WINDOW 60s / HOLD 120s       |
 ///         | no-double-pay gate | claimedMask per seat      | settledAt whole-round        |
 ///         Cells: FP1 two-bill interleave isolation (mirror of V2 golden-1),
@@ -127,21 +134,22 @@ contract Engine81FastParityTest is Test {
     function _claimM(TandaBillV2 b, uint256 i) internal view returns (uint256 v) { (, , , , , v, , ) = b.settlements(i); }
 
     // ─── REDPROOF (measured before pins): naive parity assumes Fast mirrors V2 ──────
-    /// @dev Written FIRST per card law and run against main commit a96d26f40: FAILS with
+    /// @dev Written FIRST per card law and run against main commit a96d26f40: FAILED with
     ///      "GOLDEN-DIFF: Fast latch stays armed" and "GOLDEN-DIFF: Fast has no claim
     ///      route" (raw assertion output in the commit message). After the red capture
-    ///      this cell was INVERTED into the divergence pin below - the pin is the
-    ///      inverted red: same observations, asserted as documented current behavior.
+    ///      this cell was INVERTED into the divergence pin below. #264 LATCH-2 fold:
+    ///      the LATCH half of the pin re-inverted to naive parity (Fast now mirrors V2's
+    ///      drain-clears-freeze law); the claim-route divergence stays pinned.
     function test_f81_divergence_pin_not_naive_parity() public {
         FastTandaBillV2 bill = _fastBill();
         _initiateF(bill, 100);
         _confirmBothF(bill, 0);
         vm.warp(block.timestamp + bill.SETTLEMENT_WINDOW()); // +60s
         bill.executeSettlement(0);
-        // V2-style naive expectation would assert the latch CLEARS after a fully
-        // settled round (V2:418 opens claims; Fast has no claims to drain). PIN:
-        assertTrue(bill.settlementInitiated(), "GOLDEN-DIFF: Fast latch stays armed");
-        // V2-style naive expectation would allow a seat to pull any residue. PIN:
+        // #264 fold: the naive V2-style expectation NOW HOLDS on the latch axis — the push
+        // execute fully drains the round in-call, so the ported tail clears the freeze.
+        assertFalse(bill.settlementInitiated(), "LATCH-2 fold: Fast execute-leg reopen (V2 parity)");
+        // Still a genuine divergence (claim-route axis): no pull phase on Fast. PIN:
         (bool ok, ) = address(bill).call(abi.encodeWithSignature("claimSettlement(uint256)", uint256(0)));
         assertFalse(ok, "GOLDEN-DIFF: Fast has no claim route");
     }
@@ -184,10 +192,10 @@ contract Engine81FastParityTest is Test {
         vm.expectRevert(abi.encodeWithSelector(FastTandaBillV2.AlreadySettled.selector));
         vm.prank(owner); B.refundSettlement(0);    // executed round is terminal
 
-        // LATCH isolation ACROSS BILLS is inverted vs V2: mainline clears a drained
-        // bill (V2:466); Fast NEVER clears either (Fast:327 sole write, ENGINE-77).
-        assertTrue(A.settlementInitiated(), "GOLDEN-DIFF: A latch never clears");
-        assertTrue(B.settlementInitiated(), "GOLDEN-DIFF: B latch never clears");
+        // LATCH isolation ACROSS BILLS, now V2-symmetric after the #264 fold: mainline
+        // clears a drained bill at its last claim; Fast clears at its push-drained execute.
+        assertFalse(A.settlementInitiated(), "LATCH-2 fold: A latch cleared by A's own drain");
+        assertFalse(B.settlementInitiated(), "LATCH-2 fold: B latch cleared by B's own drain");
     }
 
     // ─── FP2: card golden-2 on Fast - push makes "unclaimed share" impossible ──────
@@ -251,6 +259,13 @@ contract Engine81FastParityTest is Test {
         assertTrue(_fullyF(bill, 1), "s1 window intact");
         assertTrue(_refundedF(bill, 0), "s0 refunded");
 
+        // #264 fold, LIVE-ROUND leg: refunding s0 alone must NOT reopen — s1 is still
+        // non-terminal, so _allSettlementsDrained() is false and the per-round freeze
+        // holds (identical law to V2's mixed-drain gate, Engine81MultiSettlementInterleave).
+        assertTrue(bill.settlementInitiated(), "s1 still live -> freeze persists after s0 refund");
+        vm.expectRevert(abi.encodeWithSelector(FastTandaBillV2.SettlementInitiatedAlready.selector));
+        vm.prank(owner); bill.addSeat(address(0xF00D));
+
         vm.expectRevert(abi.encodeWithSelector(FastTandaBillV2.WindowNotElapsed.selector));
         bill.executeSettlement(1);                   // still mid-window post-refund:
         // the s0 refund event did not fast-forward or poison s1's own gate.
@@ -264,11 +279,11 @@ contract Engine81FastParityTest is Test {
         bill.executeSettlement(1);                   // push [200,200]
         assertEq(token.balanceOf(alice), 200, "s1 completes normally after s0 refund");
 
-        // GOLDEN-DIFF pin: refund + full settlement clears V2's latch (V2:484/466);
-        // Fast leaves it armed permanently (no clear site exists - ENGINE-77).
-        assertTrue(bill.settlementInitiated(), "GOLDEN-DIFF: refund never clears Fast latch");
-        vm.expectRevert(abi.encodeWithSelector(FastTandaBillV2.SettlementInitiatedAlready.selector));
-        vm.prank(owner); bill.addSeat(address(0xF00D));
+        // #264 fold, TAIL leg (inverts the GOLDEN-DIFF): refund (s0) + push-drained execute
+        // (s1) makes every round terminal, so the ported tail clears the latch exactly as
+        // V2:654/675 does — the roster reopens, no life-brick.
+        assertFalse(bill.settlementInitiated(), "LATCH-2 fold: refund+execute clears Fast latch (V2 parity)");
+        vm.prank(owner); bill.addSeat(address(0xF00D)); // roster reopened, no revert
 
         assertEq(token.balanceOf(owner) + token.balanceOf(alice), 1001, "F=T 601+400");
         assertEq(token.balanceOf(address(bill)), 0, "escrow unwound across ids");
@@ -328,8 +343,10 @@ contract Engine81FastParityTest is Test {
         assertEq(_confM(m, 1), 0x3, "m s1 conf only s1 ops");
         assertEq(_claimM(m, 1), 0x3, "m s1 claims isolated");
 
-        // DIVERGENCE PINS (not failures - documented deltas):
-        assertTrue(f.settlementInitiated(), "GOLDEN-DIFF: Fast latch armed post-all-terminal");
+        // #264 fold: the latch axis is now PARITY, not divergence — both twins clear
+        // settlementInitiated once every round is terminal (V2 via last claim+refund,
+        // Fast via push-drained execute). The claim-ROUTE divergence pins stay true.
+        assertFalse(f.settlementInitiated(), "LATCH-2 fold: Fast latch cleared by push-drain (V2 parity)");
         assertFalse(m.settlementInitiated(), "V2 LATCH-2 cleared by drains");
         (bool v2HasClaim, ) = address(m).staticcall(abi.encodeWithSignature(
             "claimablePayout(uint256,address)", uint256(0), alice));
