@@ -349,12 +349,15 @@ contract TandaRouterPhase2ATest is Test {
         assertEq(MockERC(token).balanceOf(bob), payB, "bob share");
         assertEq(MockERC(token).balanceOf(carol), payC, "carol share");
         assertEq(MockERC(token).balanceOf(bill), 0, "escrow drained exactly");
-        // A8 post-drain: capped offsets leave only deterministic residuals (payer > payout).
-        uint256 expResid =
-            (aAmt > payA ? aAmt - payA : 0) + (bAmt > payB ? bAmt - payB : 0) + (cAmt > payC ? cAmt - payC : 0);
+        // A8/SC9 post-drain (H2-corrected @ qwen4-max audit): with settled-outflow tracking
+        // sum(pulled) == token.balanceOf(clone) holds EXACTLY — no capped residual is stranded.
+        // The pre-fix recipient-only cap left the over-funded payer a phantom credit while the
+        // balance was already 0 — precisely the refundExpired life-brick this fold removes.
+        // This now mirrors the mid-flight A8 assertion above (same true invariant).
         assertEq(TandaBillV2(payable(bill)).pulled(alice)
             + TandaBillV2(payable(bill)).pulled(bob)
-            + TandaBillV2(payable(bill)).pulled(carol), expResid, "ledger closes per capped rule");
+            + TandaBillV2(payable(bill)).pulled(carol), MockERC(token).balanceOf(bill),
+            "ledger closes on the true A8/SC9 invariant (sum(pulled)==balance)");
     }
 
     function test_virgin_wallet_3leg_usdc_deposit_confirm_payout() public {

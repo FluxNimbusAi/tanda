@@ -451,6 +451,12 @@ contract TandaBillV2 {
             SafeERC20Minimal.safeTransfer(address(token), p, amt);
             emit PulledRefunded(p, amt);
         }
+        // M1 parity (qwen4-max audit): a completed rescue is terminal for EVERY settlement,
+        // so mark them swept in the same pass. Without this, executed-but-unclaimed seats keep
+        // _allSettlementsDrained() false and the roster freeze never lifts for the next ritual.
+        for (uint256 i = 0; i < settlements.length; i++) {
+            if (!settlements[i].refunded) settlements[i].refunded = true;
+        }
         // The sweep drained escrow by construction (custody equality above).
         escrowBalance = 0;
         emit ExpiredRescueCompleted(actor, total);
@@ -476,8 +482,25 @@ contract TandaBillV2 {
     ///      funded-seat invariant (payer == payee) sum(pulled) == balanceOf(this) holds at
     ///      every transition.
     function _settlePulled(address who, uint256 amount) internal {
+        // H2 (qwen4-max audit @459aa500): an outbound payout MUST reduce sum(pulled) by
+        // EXACTLY the amount leaving the contract, even when the recipient under-funded it
+        // (co-pay / owner-fronted split). The old recipient-only cap dropped the residual on
+        // the ledger -> sum(pulled) > balanceOf(this) permanently -> refundExpired bricked for
+        // the bill's whole life. Draw the recipient's own accumulator first, then the pooled
+        // payers, so the A8/SC9 custody equality stays TRUE on every honest transition and
+        // LedgerDesync remains a genuine bug tripwire rather than a life-brick.
         uint256 p = pulled[who];
-        if (p != 0) pulled[who] = p > amount ? p - amount : 0;
+        uint256 take = p < amount ? p : amount;
+        if (take != 0) pulled[who] = p - take;
+        uint256 residual = amount - take;
+        for (uint256 i = 0; i < _payers.length && residual != 0; i++) {
+            address q = _payers[i];
+            uint256 pq = pulled[q];
+            if (pq == 0) continue;
+            uint256 t = pq < residual ? pq : residual;
+            unchecked { pulled[q] = pq - t; }
+            residual -= t;
+        }
     }
 
     // ─── Settlement ───────────────────────────────────────────────────────
