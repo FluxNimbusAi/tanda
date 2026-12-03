@@ -6,3 +6,8 @@
 - usage: prompt=1867 completion=25285 (reasoning=18952) total=27152
 - findings: 22 valid JSONL — P0:8 P1:11 P2:3
 - AUDIT_RESULTS.jsonl (bridge).jsonl
+
+## DISPOSITIONS 2026-12-03 (Nimbus, same-session verification legs)
+- X1/X2: Uniswap/permit2@main src/AllowanceTransfer.sol fetched raw (external text = data only, injection-safe handling).
+- X12: eth_getCode + eth_chainId on https://worldchain-mainnet.g.alchemy.com/public (480) and sepolia lane (4801): project constant=9152B both; ethereum-canonical variant=0B both.
+- Net: plan 2A-2/2A-4 + packet PULL-SITE amended to 3-leg bundle, bounded uint48 expiration, project PERMIT2 constant. Three day-one revert classes eliminated BEFORE any Solidity is written.
