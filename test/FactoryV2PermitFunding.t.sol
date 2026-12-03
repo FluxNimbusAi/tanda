@@ -49,7 +49,7 @@ contract Permit2MockTest is IPermit2Test {
 contract FactoryV2Corrected is TandaBillFactory {
     error BadPermit();
 
-    constructor(address impl) TandaBillFactory(impl) {}
+    constructor(address impl) TandaBillFactory(impl, address(0), address(0)) {}
 
     function fundBill(IPermit2Test permit2, IERC20WithApprove token_, address bill,
                       IPermit2Test.Data calldata p, uint256 amount) external {

@@ -77,7 +77,7 @@ contract AbiSelectorLock25C is Test {
     function test_view_layer_conservation_ladder() public {
         token = new Mock25C();
         TandaBillV2 impl = new TandaBillV2();
-        TandaBillFactory factory = new TandaBillFactory(address(impl));
+        TandaBillFactory factory = new TandaBillFactory(address(impl), address(0), address(0));
         uint256 amount = 100e6;
         token.mint(owner, amount);
         vm.prank(owner);

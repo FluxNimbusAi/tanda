@@ -98,6 +98,26 @@ contract FastTandaBillV2 {
     ///         msg.sender, so W5-era bills keep exact semantics.
     address public factory;
 
+    // ─── Phase 2A (TandaRouter) — APPEND-ONLY storage slots (A5: clone values live in
+    //     storage, never in per-clone immutables; existing slot layout is untouched) ───
+
+    /// @notice Static portal entrypoint this clone is bound to (set by initializeFor, only
+    ///         via the factory, same tx as creation — SC7/SC8). Zero = legacy bill.
+    address public router;
+    /// @notice A10 rescue clock: bill-level MAX_HOLD horizon. Seeded at initialization and
+    ///         refreshed at every initiateSettlement so refundExpired() tracks exactly the
+    ///         lineage refund clock (block.timestamp > expiresAt ⇒ self-rescue is open).
+    uint64 public expiresAt;
+    /// @notice A8/SC3 per-payer pulled accumulator (bill is single-token, so the (payer,
+    ///         token) accumulator ≡ this slot). sum(pulled) == token.balanceOf(this) holds
+    ///         across all state transitions under the funded-seat invariant; refunds return
+    ///         EXACT stored amounts — never a recomputed split (6-dec USDC / 18-dec WLD dust
+    ///         deterministic).
+    mapping(address => uint256) public pulled;
+    /// @notice payer => index + 1 into _payers (enumerable roster for the refundExpired sweep).
+    mapping(address => uint256) private _payerSlot;
+    address[] private _payers;
+
     uint64 public constant SETTLEMENT_WINDOW = 60 seconds; // hold after full confirmation
     uint64 public constant MAX_HOLD = 120 seconds;         // refund escape if never confirmed
     uint256 public constant MAX_SEATS = 256;            // roster cap = uint256 mask width
@@ -116,7 +136,14 @@ contract FastTandaBillV2 {
     event SettlementExecuted(uint256 indexed settlementId, uint256 totalAmount, uint64 settledAt);
     event SettlementRefunded(uint256 indexed settlementId, uint256 amount);
 
-    // ─── Errors ───────────────────────────────────────────────────────────
+    // ─── Phase 2A events (additive; lineage schemas untouched — Engine92 pin holds) ───
+
+    /// @notice refundExpired() returned a payer's EXACT stored pulled amount (A8).
+    event PulledRefunded(address indexed payer, uint256 amount);
+    /// @notice Post-expiry self-rescue sweep completed (A10).
+    event ExpiredRescueCompleted(address indexed triggerer, uint256 total);
+
+    // ─── Errors ────────────────────────────────────────────────────────────
 
     error NotOwner();
     error AlreadyInitialized();
@@ -141,6 +168,16 @@ contract FastTandaBillV2 {
     error TokenTransferFailed();
     error SettlementInitiatedAlready();
 
+    // ─── Phase 2A errors (TandaRouter lane) ───
+
+    error ZeroRouter();               ///< initializeFor with a zero entrypoint bind
+    error NotRouter();                ///< creditRouted: only the bound TandaRouter credits escrow
+    error RoutedFundingExpired();     ///< routed deposits close at expiresAt (rescue lane only)
+    error RefundNotExpired();         ///< refundExpired before block.timestamp > expiresAt
+    error NotFundedParticipant();     ///< direct refundExpired caller holds no pulled credit
+    error SettlementCommitted();      ///< a fully-confirmed open settlement is payout-committed
+    error LedgerDesync();             ///< sum(pulled) != token.balanceOf(this): sweep would not be exact
+
     // ─── Initializer (clone-compatible; replaces constructor) ─────────────
 
     /// @notice Set token + creator + initial roster exactly once. Only the factory calls this
@@ -161,15 +198,50 @@ contract FastTandaBillV2 {
             // forge-lint: disable-next-line(unsafe-typecast)
             emit SeatAdded(seats.length - 1, initialSeats[i], uint64(block.timestamp));
         }
+        // Phase 2A: seed the A10 rescue clock (bill-level MAX_HOLD horizon).
+        // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
+        // forge-lint: disable-next-line(unsafe-typecast)
+        expiresAt = uint64(block.timestamp) + MAX_HOLD;
         emit BillInitialized(address(_token), creator);
     }
 
-    /// @notice Recovers the original sender for factory-forwarded calls: the canonical
-    ///         factory's callBill appends the caller's 20-byte address to calldata.
-    ///         Direct EOA/script calls (msg.sender != factory) fall back to msg.sender,
-    ///         and a forged trailing tail cannot spoof (fallback branch ignores it).
+    /// @notice Phase 2A routed initializer — called by the non-proxy factory ONLY in the same
+    ///         transaction as the clone CREATE (factory.createBillFor; SC8 zero front-run window).
+    ///         Byte-identical lineage behavior (token, owner, roster, factory anchor, rescue
+    ///         clock) plus the static TandaRouter bind. Everything lives in clone storage —
+    ///         EIP-1167 proxies carry no per-clone immutables (A5).
+    function initializeFor(IERC20 _token, address creator, address[] calldata initialSeats, address _router)
+        external
+    {
+        require(!_initialized, AlreadyInitialized());
+        if (_router == address(0)) revert ZeroRouter();
+        _initialized = true;
+        factory = msg.sender; // trusted-forwarder anchor (the deploying factory IS msg.sender here)
+        router = _router;     // static Portal entrypoint bound at creation
+        token = _token;
+        owner = creator;
+        // forge-lint: disable-next-line(unsafe-typecast)
+        expiresAt = uint64(block.timestamp) + MAX_HOLD;
+        for (uint256 i = 0; i < initialSeats.length; i++) {
+            if (seatIdOf[initialSeats[i]] != 0) revert DuplicateSeat(initialSeats[i]);
+            if (seats.length >= MAX_SEATS) revert TooManySeats();
+            // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
+            // forge-lint: disable-next-line(unsafe-typecast)
+            seats.push(Seat({wallet: initialSeats[i], joinedAt: uint64(block.timestamp), active: true}));
+            seatIdOf[initialSeats[i]] = seats.length;
+            // forge-lint: disable-next-line(unsafe-typecast)
+            emit SeatAdded(seats.length - 1, initialSeats[i], uint64(block.timestamp));
+        }
+        emit BillInitialized(address(_token), creator);
+    }
+
+    /// @notice Recovers the original sender for factory/router-forwarded calls: the canonical
+    ///         factory's callBill (and the Phase 2A TandaRouter legs) append the caller's
+    ///         20-byte address to calldata.
+    ///         Direct EOA/script calls (msg.sender != factory && != router) fall back to
+    ///         msg.sender, and a forged trailing tail cannot spoof (fallback branch ignores it).
     function _caller() internal view returns (address forwarded) {
-        if (msg.sender == factory && msg.data.length >= 20) {
+        if ((msg.sender == factory || msg.sender == router) && msg.data.length >= 20) {
             assembly {
                 forwarded := shr(96, calldataload(sub(calldatasize(), 20)))
             }
@@ -256,8 +328,7 @@ contract FastTandaBillV2 {
         // HIGH-2 (XIXI-DESIGN-02, twin closure of TandaBillV2.sol:245): hardened pull —
         // no-return-data tokens no longer DoS funding; false-return reverts typed.
         SafeERC20Funding.safeTransferFrom(address(token), _caller(), address(this), amount);
-        escrowBalance += amount;
-        emit EscrowFunded(_caller(), amount);
+        _creditPulled(_caller(), amount);
     }
 
     // ─── Permit2 single-tap funding (ADR-0010 · W2.5-1; parity with TandaBillV2) ──
@@ -280,8 +351,89 @@ contract FastTandaBillV2 {
         address payer = _caller();
         if (amount > type(uint160).max) revert Permit2AmountTooLarge();
         IPermit2Transfer(PERMIT2).transferFrom(payer, address(this), uint160(amount), address(token));
+        _creditPulled(payer, amount);
+    }
+
+    // ─── Phase 2A: TandaRouter credit + A10 structural self-rescue ──────────────
+
+    /// @notice Records a routed Permit2 pull AFTER the router's SC9 balance-delta proof.
+    ///         Only the bound router may credit: actor := the router's OWN msg.sender (SC4 —
+    ///         the clone-side msg.sender is always the router, so an unverified actor arg
+    ///         would be full member impersonation, F5; the msg.sender == router gate closes
+    ///         that vector because only TandaRouter can pass it).
+    function creditRouted(uint256 amount, address payer) external {
+        if (msg.sender != router) revert NotRouter();
+        if (payer == address(0)) revert ZeroWallet();
+        // forge-lint: disable-next-line(block-timestamp)
+        if (block.timestamp > uint256(expiresAt)) revert RoutedFundingExpired();
+        _creditPulled(payer, amount);
+    }
+
+    /// @notice A10 (Guru catch #2): permissionless post-expiry self-rescue. Once
+    ///         block.timestamp > expiresAt (MAX_HOLD horizon), ANY funded participant invokes
+    ///         this DIRECTLY on the clone — the msg.sender == router gate is bypassed for
+    ///         this post-expiry path only, with zero dependency on TandaRouter — or routed
+    ///         through the (unpausable) router lane. Refunds pay EXACT stored pulled amounts
+    ///         per payer (A8): never a recomputed split, so 6-dec USDC and 18-dec WLD dust
+    ///         return deterministically.
+    /// @dev    CEI: every accumulator zeroes BEFORE its transfer (a reverting/hooked token
+    ///         cannot double-pay). A fully-confirmed open settlement blocks the sweep — that
+    ///         escrow is payout-committed and its claim lane can never be paused either.
+    ///         The custody equality check makes the sweep exact or a typed no-op revert.
+    function refundExpired() external {
+        address actor = _caller();
+        // Router-gate bypass for the post-expiry path: bound router OR a funded participant
+        // calling the clone directly (A10: funds stay unconditionally recoverable even if
+        // TandaRouter is paused, deprecated or gone).
+        if (msg.sender != router && pulled[actor] == 0) revert NotFundedParticipant();
+        // forge-lint: disable-next-line(block-timestamp)
+        require(block.timestamp > uint256(expiresAt), RefundNotExpired());
+        for (uint256 i = 0; i < settlements.length; i++) {
+            Settlement storage st = settlements[i];
+            if (st.settledAt == 0 && !st.refunded && st.fullyConfirmedAt != 0) {
+                revert SettlementCommitted();
+            }
+        }
+        uint256 total;
+        for (uint256 i = 0; i < _payers.length; i++) total += pulled[_payers[i]];
+        // SC9/A8: ledger must reconcile custody exactly — stored amounts are paid, nothing
+        // is re-derived from expenses or split math.
+        if (token.balanceOf(address(this)) != total) revert LedgerDesync();
+        for (uint256 i = 0; i < _payers.length; i++) {
+            address p = _payers[i];
+            uint256 amt = pulled[p];
+            if (amt == 0) continue;
+            pulled[p] = 0; // CEI: clear before the external call
+            SafeERC20Minimal.safeTransfer(token, p, amt);
+            emit PulledRefunded(p, amt);
+        }
+        // The sweep drained escrow by construction (custody equality above).
+        escrowBalance = 0;
+        emit ExpiredRescueCompleted(actor, total);
+    }
+
+    /// @dev Shared credit tail for EVERY fund path (legacy fundEscrow, ADR-0010
+    ///      fundEscrowFromPermit2, routed creditRouted): sum(pulled) keeps pace with
+    ///      token.balanceOf(this) across all state transitions (A8/SC9).
+    function _creditPulled(address payer, uint256 amount) internal {
+        if (_payerSlot[payer] == 0) {
+            _payerSlot[payer] = _payers.length + 1;
+            _payers.push(payer);
+        }
+        pulled[payer] += amount;
         escrowBalance += amount;
         emit EscrowFunded(payer, amount);
+    }
+
+    /// @dev Offsets an outbound settlement payment (claim / push-execute / lineage refund)
+    ///      against the recipient's pulled accumulator, capped at its stored amount: a wallet
+    ///      claiming beyond its own funding leaves the residual on the ledger, and the
+    ///      refundExpired custody equality keeps the rescue sweep honest instead of
+    ///      overpaying. Under the funded-seat invariant (payer == payee) sum(pulled) ==
+    ///      balanceOf(this) holds at every transition.
+    function _settlePulled(address who, uint256 amount) internal {
+        uint256 p = pulled[who];
+        if (p != 0) pulled[who] = p > amount ? p - amount : 0;
     }
 
     // ─── Settlement ───────────────────────────────────────────────────────
@@ -325,6 +477,11 @@ contract FastTandaBillV2 {
         }));
         escrowBalance -= unsettled;
         settlementInitiated = true;
+        // Phase 2A: refresh the A10 rescue clock with this round (tracks the lineage
+        // initiatedAt + MAX_HOLD refund clock so direct-clone refundExpired() opens exactly
+        // when refundSettlement becomes available).
+        // forge-lint: disable-next-line(block-timestamp, unsafe-typecast)
+        expiresAt = uint64(block.timestamp) + MAX_HOLD;
 
         for (uint256 i = 0; i < expenses.length; i++) {
             if (!expenses[i].settled) expenses[i].settled = true;
@@ -378,6 +535,10 @@ contract FastTandaBillV2 {
             if ((s.expectedMask & (1 << i)) != 0) {
                 // USDC (World Chain) has no transfer hooks — all-or-nothing revert protects
                 // partial settlement; per-seat failure is not a concern.
+                // Phase 2A/A8: offset the push against the recipient's pulled accumulator
+                // so sum(pulled) == balanceOf(this) survives execution under the funded-seat
+                // invariant (payer == payee).
+                _settlePulled(seats[i].wallet, s.payouts[idx]);
                 // forge-lint: disable-next-line(calls-loop, require-revert-in-loop)
                 SafeERC20Minimal.safeTransfer(token, seats[i].wallet, s.payouts[idx]);
                 idx++;
@@ -401,6 +562,9 @@ contract FastTandaBillV2 {
         // forge-lint: disable-next-line(block-timestamp)
         require(s.fullyConfirmedAt == 0 && block.timestamp >= uint256(s.initiatedAt) + MAX_HOLD, RefundNotAvailable());
         s.refunded = true;
+        // Phase 2A/A8: offset the lineage refund against the payer ledger so sum(pulled)
+        // keeps reconciling custody after an owner-fronted MAX_HOLD refund.
+        _settlePulled(owner, s.totalAmount);
         // CEI: flag set before external call
         SafeERC20Minimal.safeTransfer(token, owner, s.totalAmount);
         emit SettlementRefunded(settlementId, s.totalAmount);

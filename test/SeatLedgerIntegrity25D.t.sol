@@ -43,7 +43,7 @@ contract SeatLedgerIntegrity25DTest is Test {
     bytes32 constant NUL_C = bytes32(uint256(0xC1C1));
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token = new D25MockToken();
     }
 

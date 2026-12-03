@@ -71,7 +71,7 @@ contract ShortPayPermit2G is IPermit2G {
 contract FactoryV2G is TandaBillFactory {
     error BadPermit();
 
-    constructor(address impl) TandaBillFactory(impl) {}
+    constructor(address impl) TandaBillFactory(impl, address(0), address(0)) {}
 
     function fundBill(IPermit2G permit2, IERC20ApproveG token_, address bill,
                       IPermit2G.Data calldata p, uint256 amount) external {

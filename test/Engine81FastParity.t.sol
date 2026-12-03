@@ -66,8 +66,8 @@ contract Engine81FastParityTest is Test {
     address alice2 = address(0xD1CE);   // rotation target
 
     function setUp() public {
-        fastFactory = new TandaBillFactory(address(new FastTandaBillV2()));
-        mainFactory = new TandaBillFactory(address(new TandaBillV2()));
+        fastFactory = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
+        mainFactory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token = new MockToken81F();
     }
 

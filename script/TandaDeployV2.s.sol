@@ -22,7 +22,7 @@ contract TandaDeployV2 is Script {
 
         vm.startBroadcast();
         TandaBillV2 impl = new TandaBillV2();
-        TandaBillFactory factory = new TandaBillFactory(address(impl));
+        TandaBillFactory factory = new TandaBillFactory(address(impl), address(0), address(0));
         vm.stopBroadcast();
 
         require(address(factory.implementation()) == address(impl), "Impl mismatch");

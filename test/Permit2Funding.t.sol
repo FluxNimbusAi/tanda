@@ -95,7 +95,7 @@ contract Permit2FundingTest is Test {
         assertEq(address(permit2).code.length, 9152, "etch size");
 
         token = new TestToken();
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         address[] memory seats = new address[](2);
         seats[0] = owner;
         seats[1] = seat1;
@@ -348,7 +348,7 @@ contract Permit2FundingTest is Test {
     // ─── Golden 12: Fast twin parity — same function, same constant, same guard ────
 
     function test_FastTwinParity() public {
-        TandaBillFactory fastFactory = new TandaBillFactory(address(new FastTandaBillV2()));
+        TandaBillFactory fastFactory = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
         address[] memory seats = new address[](2);
         seats[0] = owner;
         seats[1] = seat1;

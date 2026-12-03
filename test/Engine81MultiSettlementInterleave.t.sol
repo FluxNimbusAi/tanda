@@ -52,7 +52,7 @@ contract Engine81MultiSettlementInterleaveTest is Test {
     address alice2 = address(0xD1CE);   // rotation target (fresh)
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token = new Engine81MockToken();
     }
 

@@ -18,7 +18,7 @@ import {Test} from "forge-std/Test.sol";
 ///           P3  mainline claim conservation - per-seat claimablePayout pre-claim ==
 ///               post-claim delta == vector slot, contract fully drained.
 ///         Sum invariant on both sides: sum(payouts) == sum(legs), always.
-/// @dev  Factory lineage only (lane law): new TandaBillFactory(address(impl)) then
+/// @dev  Factory lineage only (lane law): new TandaBillFactory(address(impl), address(0), address(0)) then
 ///       vm.prank(creator); factory.createBill(token, roster). The constructor-only
 ///       impl instances here are for VIEW constant reads (SETTLEMENT_WINDOW), never
 ///       for bill lifecycle. Roster = 3 active seats (owner/alice/bob) so confirm
@@ -53,8 +53,8 @@ contract Engine68TwinFuzzConservationTest is Test {
         token = new MockToken();
         implM = new TandaBillV2();
         implF = new FastTandaBillV2();
-        mFactory = new TandaBillFactory(address(implM));
-        fFactory = new TandaBillFactory(address(implF));
+        mFactory = new TandaBillFactory(address(implM), address(0), address(0));
+        fFactory = new TandaBillFactory(address(implF), address(0), address(0));
         token.mint(owner, FUNDED);
         token.mint(alice, FUNDED);
         token.mint(bob, FUNDED);

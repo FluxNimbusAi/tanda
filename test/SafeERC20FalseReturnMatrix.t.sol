@@ -71,7 +71,7 @@ contract SafeERC20FalseReturnMatrixTest is Test {
     bytes internal golden;
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token = new FlipFalseToken();
         harness = new SafeERC20Harness();
         golden = abi.encodeWithSelector(

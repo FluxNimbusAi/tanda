@@ -49,7 +49,7 @@ contract Ugly2SeatGateGoldenTest is Test {
                       bytes32 signalHash);
 
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token = new SeatGateMockToken();
     }
 

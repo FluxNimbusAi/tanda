@@ -61,8 +61,8 @@ contract Engine77FastLatchLifecycleTest is Test {
 
     function setUp() public {
         token = new PlainToken77();
-        fastFactory = new TandaBillFactory(address(new FastTandaBillV2()));
-        mainFactory = new TandaBillFactory(address(new TandaBillV2()));
+        fastFactory = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
+        mainFactory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
         token.mint(owner, 10_000e6);
         token.mint(alice, 10_000e6);
     }

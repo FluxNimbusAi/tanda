@@ -39,7 +39,7 @@ contract Engine1125FastMaskCornerTest is Test {
     function setUp() public {
         token = new MockToken();
         FastTandaBillV2 impl = new FastTandaBillV2(); // constructor-only, never initialized
-        factory = new TandaBillFactory(address(impl));
+        factory = new TandaBillFactory(address(impl), address(0), address(0));
         token.mint(owner, FUNDED);
         token.mint(alice, FUNDED);
         token.mint(bob, FUNDED);

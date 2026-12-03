@@ -97,7 +97,7 @@ abstract contract Base3 is Test {
 
 contract SafeERC20StrandingTest is Base3 {
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
     }
 
     function test_no_return_token_funds_and_claims() public {

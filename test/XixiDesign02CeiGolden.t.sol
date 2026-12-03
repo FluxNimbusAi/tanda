@@ -73,7 +73,7 @@ abstract contract Base3 is Test {
 
 contract CeiReentrancyGoldenTest is Base3 {
     function setUp() public {
-        factory = new TandaBillFactory(address(new TandaBillV2()));
+        factory = new TandaBillFactory(address(new TandaBillV2()), address(0), address(0));
     }
 
     // Q1 PROOF golden (t_f8ade5da re-scope): claimedMask |= bit lands BEFORE the external
