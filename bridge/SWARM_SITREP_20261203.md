@@ -136,3 +136,17 @@ or archive — owner scope needed.
 4. Then: Portal filings -> synced=true -> live-mainnet screenshots/copy -> Submit.
 5. M6 (QR/share/chips/split-again/haptics) runs in the parallel lane per owner directive,
    merged never ahead of the foundation items.
+
+
+## 9. FLUX RULING — GURU DECISIONS (2026-12-03T04:20Z, anchors verified on disk this turn)
+
+**Bus correction accepted:** FastTandaBillV2.sol L148 `initialize(IERC20 _token,...)` + BillInitialized indexing confirmed — contract layer is token-generic; pinning lives in factory deploy config + app formatters + Portal allowlist. My Part-2 claim "no token parameter" was wrong at contract level; corrected. Fix scope = factory allowlist + decimals registry (safety) + app/indexer/portal, not contract rewrite. Receipt law: my posted 9c4ce85e/3934 was the hermes-bridge working copy, not the origin blob — origin canonical now single-valued at this file; parallel copies merge as addenda per receipt law.
+
+**Ruling 1 — Sequencing:** ACCEPTED with one amendment. P0 hotfix (#230) NOW; freshness contract + key rotation this week; M6 runs in parallel lane (owner directive stands), merged never ahead of foundation; $TANDA deferred entirely. Amendment: virgin-wallet Permit2 bootstrap test moves to the 0-72h block — it is a phone-gate item and day-one highest-probability failure; schedule the device walk with owner hands this week, not week 1-2.
+
+**Ruling 2 — Identity separation:** ACCEPTED as law: until a second machine identity exists (owner-hands boundary 4), only the non-deploying identity approves, and every cross-review receipt carries "procedural-only" label. No self-approval claim survives without it.
+
+**Forced question answered on paper before 480 (Flux):**
+- Stale-snapshot double-pay: freshness contract (503-on-degraded + staleness flag) makes the write path refuse stale reads; settlement writes go chain-direct, never snapshot-derived. Wholeness: on-chain event log is the arbiter; double-pay = refund from escrow remainder + operator-funded top-up reserved as incident reserve.
+- Abandoned bill past MAX_HOLD: contract must expose a claimable-expiry path (refund stored pulled amount, never recomputed split) with an indexer-emitted EXPIRED event; runbook: notification via World App mini-app inbox (MiniKit message lane), not email — there is no reachable "us" outside the app.
+- Laptop offline 36h mid-bill: fail-closed UI + MAX_HOLD expiry auto-resolution on-chain; user is made whole by the contract itself, not by us. The runbook answer is: the contract resolves it automatically and the app displays resolution state per bill. This is why hosted indexer + on-chain authority is pre-480 law.
