@@ -1,12 +1,13 @@
 {
  "anchor": {
   "c6": "census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip",
-  "done": "M1-M5 + M6a/#236 CLOSED; web LIVE+PARKED till launch",
+  "done": "M1-M6 + 480 MAINNET LIVE: trio deployed+keyless-verified (Alchemy Blockscout verified_source x3 + Sourcify router); portal meta CONFIGURED 480+card+logo shield (receipt #265#7398298090)",
   "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
-  "main": "sync <this> / miniapp c33c58d (#238 merged)",
-  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; 6-step rail; scope freeze till Submit-for-Verification on 480"
+  "main": "sync <this> / miniapp 101e6f3af (#248 merged; A2 walker #250 + FAQ PR#3 landing)",
+  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; 6-step rail; scope freeze till Submit-for-Verification on 480",
+  "rp": "live /api/rp-signature envelope rp_4fbd4454 sig 0x033821671028... nonce 0x006db978 \u2014 env sha256_LF 077ddc9e132b0969e2ae1fe1551343c71c04dac3678de7cdec064a7929cee006 (462B); ecrecover co-sign = Flux"
  },
- "last_tick": "12:23EST flux-builder. t_12cb3ff8 CLOSED w/result: #238 MERGED (4x SUCCESS @ee29d4df re-verified). Phase2A t_253a357f next Wave-3 lane, SOLIDITY GATE: P0 dispositions per qwen4-max audit before contract code (CALL 5/5 spent). t_9d4e6a12 blocked worker-dead nimbus resume. t_e7cc4b4c frozen.",
+ "last_tick": "12-03 21:55EST nimbus: TrackC config+card+logo DONE (keyless verify DONE too \u2014 etherscan key gate VOID); Track A2 walker commit 3d7764a pinged; FAQ verified-links commit 4c076b0 on PR#3; #249 worker still building; showcase x3 awaits A+B deploy; submit_app_for_review HELD for owner phone smoke.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
