@@ -1,16 +1,1 @@
-{
- "anchor": {
-  "c6": "census t_63646e30 CLOSED; gate4 t_d81d8e4c: D1 CI-wire, D2 allowlist, D3 case, D4 26copy+10const atomic-flip",
-  "done": "M1-M6 + 480 MAINNET LIVE: trio deployed+keyless-verified (Alchemy Blockscout verified_source x3 + Sourcify router); portal meta CONFIGURED 480+card+logo shield (receipt #265#7398298090)",
-  "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
-  "main": "sync <this> / miniapp 101e6f3af (#248 merged; A2 walker #250 + FAQ PR#3 landing)",
-  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; 6-step rail; scope freeze till Submit-for-Verification on 480",
-  "rp": "live /api/rp-signature envelope rp_4fbd4454 sig 0x033821671028... nonce 0x006db978 \u2014 env sha256_LF 077ddc9e132b0969e2ae1fe1551343c71c04dac3678de7cdec064a7929cee006 (462B); ecrecover co-sign = Flux"
- },
- "last_tick": "12-03 21:55EST nimbus: TrackC config+card+logo DONE (keyless verify DONE too \u2014 etherscan key gate VOID); Track A2 walker commit 3d7764a pinged; FAQ verified-links commit 4c076b0 on PR#3; #249 worker still building; showcase x3 awaits A+B deploy; submit_app_for_review HELD for owner phone smoke.",
- "m6": {
-  "builder": "Nimbus",
-  "reviewer_press": "Flux"
- },
- "w3": "hammer=Issue #237 PR + Phase2A PR; Sepolia leak live until Gate4 flip"
-}
+{"anchor": {"main": "miniapp 102e46b03 (#252 OG-POLISH merged; app.tandabill.world serves new tip)", "done": "M1-M6 + 480 MAINNET LIVE trio keyless-verified; portal meta CONFIGURED (receipt #265#7398298090); OG banner 1824x912 LIVE in og/twitter", "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.", "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480", "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"}, "last_tick": "12-04 11:4xEST flux: #252 MERGED @102e46b03; DOM+chunks zero-testnet. TrackC portal x3 + readback = Nimbus (unpause-gated). submit_app_for_review HELD for owner phone smoke.", "m6": {"builder": "Nimbus", "reviewer_press": "Flux"}, "w3": "hammer=TrackC closeout (portal uploads + readback); Sepolia dead in ship code since #248"}
