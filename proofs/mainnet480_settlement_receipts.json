@@ -1,0 +1,67 @@
+{
+ "schema": "m480-receipts/v1",
+ "bills": [
+  {
+   "id": "DF-1",
+   "scene": "Two lunch slices (Swarm-internal 2-seat)",
+   "chain": 480,
+   "bill": "0xc0901cFD785c31DCB7c4f93620f46EAd11910222",
+   "token": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "seats": [
+    "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F",
+    "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b"
+   ],
+   "total": 500000,
+   "amount_each": 250000,
+   "legs": {
+    "create": [
+     "0xe6b7947859b0a8fc9b9f87ef7732a0925da65f7c8feb0a2abddb1f5fe1aa9d7b",
+     38587121
+    ],
+    "addExpense1": [
+     "0x60059b23d385f3968e7365d7a11a3b01528f88213c5e4eaebf6ea7ce256035d3",
+     38587123
+    ],
+    "addExpense2": [
+     "0x480f33993a68ff16d35bf756c01c57e12b4ba9455b06fe19ab280b8a4266684a",
+     38587265
+    ],
+    "fund_A": [
+     "0x27989005d01f78a94ab241d68d06df6f42c6d94432fae20caceec62593f8e6aa",
+     38587268
+    ],
+    "fund_B": [
+     "0x419a3cd15a27d001a49635c291311a540bbf656777fb481a70a360bc1d6a6914",
+     38587291
+    ],
+    "initiate": [
+     "0xab4e75b1092b724d8f23aaf698700aabf0f9f51facbbfe989251933589031249",
+     38587292
+    ],
+    "confirm_A": [
+     "0xca20c8ae09606b03d6fb6affb4b5256affb5789dbf6bc0afe00a67b753752d6e",
+     38587314
+    ],
+    "confirm_B": [
+     "0xbc35d53d9d666d13e6e619681fe59cefb6f1ef885820b850d3ab249ddb17435b",
+     38587316
+    ],
+    "execute": [
+     "0x614bab7e966061056b2f985753558a86f3a7ebc5a2655200fd51ea00406454f8",
+     38589365
+    ],
+    "claim_seatA": [
+     "0xd4829c39ba6967570f0555a76f254c371682363ee8ea397b8434d459216ba987",
+     38589401
+    ],
+    "claim_seatB": [
+     "0x6abbb7c19b137e360a7b8687f970b4f841a90afa9b49551df0694665ff93255a",
+     38589403
+    ]
+   },
+   "escrow_after": 0,
+   "settled_at": 1796514471,
+   "note": "finalize cron raced its own slot; claims re-driven with fresh nonce reads, no double-spend (latch verified: first claim attempt reverted on nonce guard, escrow held 500000 until both claims mined)"
+  }
+ ]
+}
