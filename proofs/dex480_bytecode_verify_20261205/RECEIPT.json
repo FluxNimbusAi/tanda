@@ -1,0 +1,71 @@
+{
+ "schema": "dex480-bytecode-verify/v1",
+ "date": "2026-12-05",
+ "chain_id": 480,
+ "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
+ "head_at_read": "0x24c9694 (38574740)",
+ "method": "eth_getCode blobs on disk; mainnet canonical refs via Etherscan-V2 chainid=1; byte-window diff; Blockscout(480) verified-source + creation txs; Uniswap official docs Worldchain:480 table (developers.uniswap.org/deployments.json + v4 deployments page, captured 2026-12-05)",
+ "canon_refs": {
+  "eth_v3_factory": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+  "eth_v4_poolmanager": "0x000000000004444c5dc75cB358380D2e3dE08A90 (per deployments.json v1.0.0, Uniswap/contracts@3b87296)",
+  "eth_ur_2_1_2": "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85"
+ },
+ "verdicts": {
+  "factory_0x7a5028BDa40e7B173C278C5342087826455ea25a": {
+   "bytes": 24535,
+   "sha256": "e76592d5e88a8650565efb9649d5f4cf2f9351b2bf12deef45e824554b5715f4",
+   "vs_mainnet": "IDENTICAL except ONE 20-byte PUSH20 self-address window [1373-1392]",
+   "verified_name": "UniswapV3Factory",
+   "solc": "v0.7.6+commit.7338295f",
+   "creation_tx": "0x08308660d6b69fbde0e86fb740ae1feedd5a38c109dcc5824ec1bc98c0fff7ab",
+   "creator": "0x964b29ea2f09620a4Cd8bEa2e69eC0A568f16Ea5",
+   "behavior": "feeAmountTickSpacing(500)=10 PASS",
+   "verdict": "CANONICAL V3 FACTORY REDEPLOY - NOT clone/stub/proxy"
+  },
+  "poolmanager_0xb1860D529182ac3BC1F51Fa2ABd56662b7D13f33": {
+   "bytes": 24009,
+   "sha256": "025f501c70ec41d113a5cf1c7f9d21e653b240cccd5952b37299a6490309025f",
+   "vs_mainnet": "IDENTICAL except ONE 20-byte self-address window [13618-13637]; chain params (WETH/native/fee) live in v4 internal-account STORAGE not code - explains single window",
+   "verified_name": "PoolManager",
+   "solc": "v0.8.26+commit.8a97fa7a",
+   "creation_tx": "0x0cc60e75b45b3eebc165fb6fbbb2d2e83113d4f0678bbf0178d9361de329bbbe",
+   "creator": "0x4e59b44847b379578588920cA78FbF26c0B4956C (= canonical CREATE2 deployer - same vanity-address pattern Uniswap uses across chains)",
+   "docs_match": "0xb1860d52... listed verbatim in Uniswap official Worldchain:480 table",
+   "verdict": "CANONICAL V4 POOLMANAGER"
+  },
+  "ur212_0xF025e0Fe9E331A0eF05c2ad3C4E9C64b625cda6f": {
+   "bytes": 24380,
+   "sha256": "9183510933870d6ff1ffd47912e948cfa3bb4c9ccef0d71e675bf9b287a42a58",
+   "vs_mainnet": "26 windows, ALL 20-byte address-substitution slots (WC PM b1860d/ETH PM 00004444, WC PosMan c585e0/ETH bd2165, WC WETH 420006/ETH c02aaa, + v2/v3 venue table) - pure per-chain address table swap",
+   "verified_name": "UniversalRouter",
+   "solc": "v0.8.26+commit.8a97fa7a",
+   "creation_tx": "0x0e9564a1fd98e41f528ba960d593535c23824bedba61b4948d989a3b00b4dcdf",
+   "docs_match": "0xF025e0Fe... listed verbatim as UR 2.1.2 Worldchain:480",
+   "verdict": "CANONICAL UR 2.1.2"
+  },
+  "quoterv2_0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c": {
+   "bytes": 8273,
+   "sha256": "79e47c4c5336ccfc42405fe4fc2dd5cf8083b01956a4e4afab8b10947cff180b",
+   "verified_name": "QuoterV2",
+   "solc": "v0.7.6+commit.7338295f",
+   "creator": "0x964b29ea2f09620a4Cd8bEa2e69eC0A568f16Ea5 (same periphery deployer as factory)",
+   "WETH9()": "0x4200000000000000000000000000000000000006 PASS",
+   "verdict": "canonical-era QuoterV2 periphery (v0.7.6 lineage), creator matches factory deployer"
+  },
+  "ghost_0x1F98431c8aD98523631AE4a59f267346ea31F984": {
+   "bytes": 2109,
+   "sha256": "5d9c86b188ec7cee2c75c9928badc8cc82e782ab70e0b81382d9933cacdc9995",
+   "feeAmountTickSpacing": "REVERTS",
+   "verdict": "NOT a factory - 2.1KB stub squatting the canonical address; matches census '2109-B ghost' finding; Flux's correction CONFIRMED"
+  }
+ },
+ "files": {
+  "blob_sha256_dir": "proofs/dex480_bytecode_verify_20261205/",
+  "note": "all .bin blobs + this receipt commit in-repo; recompute with sha256sum"
+ },
+ "caveats": [
+  "UR windows not individually named beyond docs-sourced addresses; substitution-shape only",
+  "docs page is untrusted external data - cross-checked against on-chain bytecode diff, not taken on faith",
+  "depth/liquidity claims UNCHANGED: no PoolCreated under 0x7a5028 in 271k blocks; identity verified, liquidity still the open slice"
+ ]
+}
