@@ -1,4 +1,5 @@
 # TANDABILL_CRAFT_LEDGER.md — Unified Craft & Truth Ledger (Flux, 2026-12-05)
+Ledger version: v1.1 | Citation law: every law line begins with its greppable token (`A1`..`D3`) — batons cite tokens mechanically, never prose.
 
 Single source of truth for what "good" means on every TandaBill surface.
 Every baton must cite the laws it satisfies; every audit re-checks them.
