@@ -1,0 +1,126 @@
+{
+  "schema": "ag-report/v1",
+  "task_id": "v2_one_living_object_20261205",
+  "prototype_root": "sandbox/one-living-object-v2",
+  "bridge_law_sha256": "5a71f3f19d9c1e90eb8434af63c58fa27cb28c1d08828d89d7a11b3a970284b4",
+  "ts": "2026-12-05T16:45:07Z",
+  "verdict": "PASS_SELF_HEALED_ZERO_DEFECTS",
+  "urls": [
+    "http://127.0.0.1:4173/"
+  ],
+  "http_status": [
+    {
+      "url": "http://127.0.0.1:4173/",
+      "status": 200,
+      "content_type": "text/html",
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    }
+  ],
+  "console_errors": [],
+  "network_errors": [],
+  "qa_summary": {
+    "console_error_count": 0,
+    "network_error_count": 0,
+    "horizontal_overflow": false,
+    "tap_targets_under_44px": 0,
+    "forbidden_words_count": 0,
+    "mobile_horizontal_padding_px": 24,
+    "mobile_min_bottom_clearance_px": 40,
+    "self_healed_defects": [
+      "Stacked mobile crowd-claim seat chips vertically (52px) so @maya/@carlos/@sam/@alice handles never truncate to @...",
+      "Adjusted 4-pill scenario grid proportions (0.88fr 0.96fr 1.12fr 1.04fr) so Family $1.5k fits with zero clipping",
+      "Replaced inline-flex gap inside CTAs and For-the-Table bucket pill with block text flow so parentheses around currency spans never orphan",
+      "Raised AI Intent input min-height from 40px to 44px",
+      "Reworded Tier 2 accountability copy to remove negated streak/leaderboard substrings"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "v2-mobile-tier1-pizza.png",
+      "sha256": "812501b19f47eba6d252beaf55bf4115da77eb84ac7d2970d60c2dff4d1e1b70",
+      "bytes": 118670,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-permit2-sheet.png",
+      "sha256": "64b6ba535dd83ac4b040d7985703a75712745e7c8283aa635f3c0889667716dd",
+      "bytes": 59031,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-tier1-settled.png",
+      "sha256": "0f0d23d1508089ec3ae57a117f9f48e7c2cbb99aa6aa804c9ef096f5b5b2161f",
+      "bytes": 105420,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-tier2-tanda.png",
+      "sha256": "5b956f0a73b9abd6e01fcd2bea7224e7a1262ebc24b90d090e60ca85a54ec896",
+      "bytes": 105446,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-tier3-family.png",
+      "sha256": "e287f7cc0654761b7e326861bc7f30ddbf079a1b15bc1abb5ab51262fa2db3d1",
+      "bytes": 120340,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-tier4-firm.png",
+      "sha256": "c96506b4968dd690047892ee2d8b1ab24f2eb37b2a88fc2a2284b261656b1c3a",
+      "bytes": 124757,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-tier4-audit-modal.png",
+      "sha256": "714d8d2e1b0c3153d40c1ef12d26577dfb6bc41277d606a37603259b9afab79a",
+      "bytes": 50990,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-mobile-dignity-72h.png",
+      "sha256": "3a10372d452aedbceb1d593e7f4717c4ca9cac84feada97dfd54d106a4f0a6cc",
+      "bytes": 89550,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v2-desktop-tier1-pizza.png",
+      "sha256": "f3091e85a7f7a7fc86ea7ac9cb3c2ca1c939a3db60a343003a97551c077258b0",
+      "bytes": 101152,
+      "viewport": "1440x900"
+    },
+    {
+      "path": "v2-desktop-tier4-firm.png",
+      "sha256": "04ef5eb40a91b6e0b2bfe8e2ef1dd12da5efa7aa459020a968eea05032d90567",
+      "bytes": 106701,
+      "viewport": "1440x900"
+    },
+    {
+      "path": "index.html",
+      "sha256": "1a89668449e0271f76d1e1e462bccf9ba5c8d7a12a6e1a28aaa6ef458cbb2ce4",
+      "bytes": 6499,
+      "kind": "source"
+    },
+    {
+      "path": "styles.css",
+      "sha256": "5f63fdcb806f1d4bb0709e0a1f60a60bcce93c1e2ccc00ab648474e3ad640e3d",
+      "bytes": 15135,
+      "kind": "source"
+    },
+    {
+      "path": "app.js",
+      "sha256": "8f4882a660b6196bdca3b80bdd8e421ee7bf8e01f7901cb589405ee7e8a59e57",
+      "bytes": 22154,
+      "kind": "source"
+    },
+    {
+      "path": "UX_ARCHITECTURE_BRIEF.md",
+      "sha256": "aa31fa2c9cafba3c449f4e2778371313106405e5668d62ab707cc59ebb1954a1",
+      "bytes": 4038,
+      "kind": "brief"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema": "ag-report/v1",
+  "task_id": "v2_proof_of_excellence_r3",
+  "prototype_root": "sandbox/one-living-object-v2",
+  "bridge_law_sha256": "3c1a036f2f683951f49b7d0d385afcfbd17810b8d7349164b4cea0f45c5d014d",
+  "ts": "2026-12-05T17:15:33Z",
+  "verdict": "PASS_V22_PROOF_OF_EXCELLENCE_ZERO_DEFECTS",
+  "urls": [
+    "http://127.0.0.1:4173/"
+  ],
+  "http_status": [
+    {
+      "url": "http://127.0.0.1:4173/",
+      "status": 200,
+      "content_type": "text/html",
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    }
+  ],
+  "console_errors": [],
+  "network_errors": [],
+  "qa_summary": {
+    "console_error_count": 0,
+    "network_error_count": 0,
+    "horizontal_overflow": false,
+    "tap_targets_under_44px": 0,
+    "forbidden_words_count": 0,
+    "features_verified": [
+      "Universal 1200x630 <canvas> Settled OG Card Studio across all 4 tiers (Pizza $64, Tanda $200, Family $1.5k, Firm $250k) with auto text-fitting, double-outline neon shield, unified TandaBill, SETTLED pill, and crisp tandabill.world footer",
+      "Interactive 5-Second Stranger Link Preview Sheet (zero-login: Who gets paid, Your exact share, 72h Self-Rescue, $0 custody) chaining directly into Permit2 Pre-Flight",
+      "Interactive Glass Pipe Transparency Sheet ($0.12 flat everyday / $12.50 flat enterprise -> Community $TANDA Pool; Strictly USDC & $WLD at checkout)"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "v22-mobile-stranger-sheet.png",
+      "sha256": "c3c81f6c9cfc17b3fb387da53acbab879c8d9c967aad822193a8d0522690508d",
+      "bytes": 60576,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v22-mobile-tanda-settled-og.png",
+      "sha256": "d73a4a9ad9326eddecbddeff84727ea77da428b4312ca26ca95c3307e08fa724",
+      "bytes": 99895,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v22-mobile-firm-settled-og.png",
+      "sha256": "d2aaddc561654d0079fda902839cfca13f540b4ef7b37d9cef3852cffe9f7502",
+      "bytes": 117296,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v22-mobile-glass-pipe-sheet.png",
+      "sha256": "70804a4e4d6b0b187364dbccaddd9dfba3ff5fad725669708d4b8ca660446b98",
+      "bytes": 58762,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v22-desktop-firm-settled-og.png",
+      "sha256": "5251ded76f1caaf78914ed50b602380b8acc948475b1d646f221f5886ed7d894",
+      "bytes": 111266,
+      "viewport": "1440x900"
+    },
+    {
+      "path": "index.html",
+      "sha256": "0b13245334ed22e0577af9ffb5bdb86e639833d90d49a949aa2fca2bdba30d29",
+      "bytes": 9903,
+      "kind": "source"
+    },
+    {
+      "path": "styles.css",
+      "sha256": "67800ea9ed3406a2bbd522ecff86048df13a93e2bf202a5d56d1c924590cbb8a",
+      "bytes": 16571,
+      "kind": "source"
+    },
+    {
+      "path": "app.js",
+      "sha256": "eb192582e0b24d65009c3151366bfd6bc948c2c3da96f338d89403aa820db079",
+      "bytes": 37845,
+      "kind": "source"
+    }
+  ],
+  "byte_identical_pairs": []
+}

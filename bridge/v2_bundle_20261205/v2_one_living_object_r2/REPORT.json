@@ -1,0 +1,76 @@
+{
+  "schema": "ag-report/v1",
+  "task_id": "v2_one_living_object_r2",
+  "prototype_root": "sandbox/one-living-object-v2",
+  "bridge_law_sha256": "5a71f3f19d9c1e90eb8434af63c58fa27cb28c1d08828d89d7a11b3a970284b4",
+  "ts": "2026-12-05T16:57:16Z",
+  "verdict": "PASS_V21_ZERO_DEFECTS",
+  "urls": [
+    "http://127.0.0.1:4173/"
+  ],
+  "http_status": [
+    {
+      "url": "http://127.0.0.1:4173/",
+      "status": 200,
+      "content_type": "text/html",
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    }
+  ],
+  "console_errors": [],
+  "network_errors": [],
+  "qa_summary": {
+    "console_error_count": 0,
+    "network_error_count": 0,
+    "horizontal_overflow": false,
+    "tap_targets_under_44px": 0,
+    "forbidden_words_count": 0,
+    "features_verified": [
+      "Live NL AI Intent Parser ('Sushi 128 4 ways' -> Sushi $128.00, $32.00 USDC/seat, Lock $32.00 USDC)",
+      "Live 1200x630 <canvas> Settled OG Card Studio (double-outline neon pink->blue shield, unified TandaBill, SETTLED pill, unbroken '$32.00 each — settled in USDC.')",
+      "Download 1200x630 PNG & Copy Proof Link ('Copied ✓') buttons (>=56.9px tall)",
+      "Calm World Chain (480) Proof Disclosure Drawer (zero 0x clutter on main stranger surface)"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "v21-mobile-custom-intent.png",
+      "sha256": "7b39612e9db02ffe03a3687468c00f148237d5e2b285a4e247024a8c0e5cf021",
+      "bytes": 117769,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v21-mobile-settled-og-proof.png",
+      "sha256": "95eb45e3b508cfb6e4ca9763cebb4fecb5c7eb883a79f4be46f6a761ceb47b47",
+      "bytes": 119724,
+      "viewport": "390x844"
+    },
+    {
+      "path": "v21-desktop-settled-og-studio.png",
+      "sha256": "8617db8c4a3f2127d4ff71ed62ca6be50f3f20c9d8b194d22bab2381bfc2a2e7",
+      "bytes": 112291,
+      "viewport": "1440x900"
+    },
+    {
+      "path": "index.html",
+      "sha256": "1a89668449e0271f76d1e1e462bccf9ba5c8d7a12a6e1a28aaa6ef458cbb2ce4",
+      "bytes": 6499,
+      "kind": "source"
+    },
+    {
+      "path": "styles.css",
+      "sha256": "226bfd1d1a7437a3092b7ea601e054c4c34cad1e721beda511734d2834175995",
+      "bytes": 15803,
+      "kind": "source"
+    },
+    {
+      "path": "app.js",
+      "sha256": "f7960181e1c4f6d67ef6ea5f503032b30d7fcd1b2289e60bb4458d208b82a980",
+      "bytes": 31909,
+      "kind": "source"
+    }
+  ],
+  "byte_identical_pairs": []
+}

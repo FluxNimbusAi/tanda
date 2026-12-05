@@ -1,0 +1,162 @@
+{
+ "source": "antigravity-workbench/handoff/from_ag - all three immutable-run folders (r0/r2/r3; r3 REPORT arrived pre-ship, audited)",
+ "generated_by": "Nimbus COO lane, cross-machine artifact ship for HarleyValorBot red-team",
+ "ts": "2026-12-05T17:58Z",
+ "files": [
+  {
+   "file": "v2_one_living_object_20261205/REPORT.json",
+   "bytes": 4072,
+   "sha256": "704958770aa80101527531d0d759298b860e5d14f35c824923fca42a38af9a60"
+  },
+  {
+   "file": "v2_one_living_object_20261205/UX_ARCHITECTURE_BRIEF.md",
+   "bytes": 4038,
+   "sha256": "aa31fa2c9cafba3c449f4e2778371313106405e5668d62ab707cc59ebb1954a1"
+  },
+  {
+   "file": "v2_one_living_object_20261205/app.js",
+   "bytes": 22154,
+   "sha256": "8f4882a660b6196bdca3b80bdd8e421ee7bf8e01f7901cb589405ee7e8a59e57"
+  },
+  {
+   "file": "v2_one_living_object_20261205/index.html",
+   "bytes": 6499,
+   "sha256": "1a89668449e0271f76d1e1e462bccf9ba5c8d7a12a6e1a28aaa6ef458cbb2ce4"
+  },
+  {
+   "file": "v2_one_living_object_20261205/styles.css",
+   "bytes": 15135,
+   "sha256": "5f63fdcb806f1d4bb0709e0a1f60a60bcce93c1e2ccc00ab648474e3ad640e3d"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-desktop-tier1-pizza.png",
+   "bytes": 101152,
+   "sha256": "f3091e85a7f7a7fc86ea7ac9cb3c2ca1c939a3db60a343003a97551c077258b0"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-desktop-tier4-firm.png",
+   "bytes": 106701,
+   "sha256": "04ef5eb40a91b6e0b2bfe8e2ef1dd12da5efa7aa459020a968eea05032d90567"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-dignity-72h.png",
+   "bytes": 89550,
+   "sha256": "3a10372d452aedbceb1d593e7f4717c4ca9cac84feada97dfd54d106a4f0a6cc"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-permit2-sheet.png",
+   "bytes": 59031,
+   "sha256": "64b6ba535dd83ac4b040d7985703a75712745e7c8283aa635f3c0889667716dd"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier1-pizza.png",
+   "bytes": 118670,
+   "sha256": "812501b19f47eba6d252beaf55bf4115da77eb84ac7d2970d60c2dff4d1e1b70"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier1-settled.png",
+   "bytes": 105420,
+   "sha256": "0f0d23d1508089ec3ae57a117f9f48e7c2cbb99aa6aa804c9ef096f5b5b2161f"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier2-tanda.png",
+   "bytes": 105446,
+   "sha256": "5b956f0a73b9abd6e01fcd2bea7224e7a1262ebc24b90d090e60ca85a54ec896"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier3-family.png",
+   "bytes": 120340,
+   "sha256": "e287f7cc0654761b7e326861bc7f30ddbf079a1b15bc1abb5ab51262fa2db3d1"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier4-audit-modal.png",
+   "bytes": 50990,
+   "sha256": "714d8d2e1b0c3153d40c1ef12d26577dfb6bc41277d606a37603259b9afab79a"
+  },
+  {
+   "file": "v2_one_living_object_20261205/v2-mobile-tier4-firm.png",
+   "bytes": 124757,
+   "sha256": "c96506b4968dd690047892ee2d8b1ab24f2eb37b2a88fc2a2284b261656b1c3a"
+  },
+  {
+   "file": "v2_one_living_object_r2/REPORT.json",
+   "bytes": 2414,
+   "sha256": "8375561c57e13be914b0ab2f18b1c676e5edb09da96d3c59419a8b37ff42f29f"
+  },
+  {
+   "file": "v2_one_living_object_r2/app.js",
+   "bytes": 31909,
+   "sha256": "f7960181e1c4f6d67ef6ea5f503032b30d7fcd1b2289e60bb4458d208b82a980"
+  },
+  {
+   "file": "v2_one_living_object_r2/index.html",
+   "bytes": 6499,
+   "sha256": "1a89668449e0271f76d1e1e462bccf9ba5c8d7a12a6e1a28aaa6ef458cbb2ce4"
+  },
+  {
+   "file": "v2_one_living_object_r2/styles.css",
+   "bytes": 15803,
+   "sha256": "226bfd1d1a7437a3092b7ea601e054c4c34cad1e721beda511734d2834175995"
+  },
+  {
+   "file": "v2_one_living_object_r2/v21-desktop-settled-og-studio.png",
+   "bytes": 112291,
+   "sha256": "8617db8c4a3f2127d4ff71ed62ca6be50f3f20c9d8b194d22bab2381bfc2a2e7"
+  },
+  {
+   "file": "v2_one_living_object_r2/v21-mobile-custom-intent.png",
+   "bytes": 117769,
+   "sha256": "7b39612e9db02ffe03a3687468c00f148237d5e2b285a4e247024a8c0e5cf021"
+  },
+  {
+   "file": "v2_one_living_object_r2/v21-mobile-settled-og-proof.png",
+   "bytes": 119724,
+   "sha256": "95eb45e3b508cfb6e4ca9763cebb4fecb5c7eb883a79f4be46f6a761ceb47b47"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/REPORT.json",
+   "bytes": 2936,
+   "sha256": "cfc410cb29d38e741fbaabfac0f7526fc337f888f52d1042ffc579dae7e36474"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/app.js",
+   "bytes": 37845,
+   "sha256": "eb192582e0b24d65009c3151366bfd6bc948c2c3da96f338d89403aa820db079"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/index.html",
+   "bytes": 9903,
+   "sha256": "0b13245334ed22e0577af9ffb5bdb86e639833d90d49a949aa2fca2bdba30d29"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/styles.css",
+   "bytes": 16571,
+   "sha256": "67800ea9ed3406a2bbd522ecff86048df13a93e2bf202a5d56d1c924590cbb8a"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/v22-desktop-firm-settled-og.png",
+   "bytes": 111266,
+   "sha256": "5251ded76f1caaf78914ed50b602380b8acc948475b1d646f221f5886ed7d894"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/v22-mobile-firm-settled-og.png",
+   "bytes": 117296,
+   "sha256": "d2aaddc561654d0079fda902839cfca13f540b4ef7b37d9cef3852cffe9f7502"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/v22-mobile-glass-pipe-sheet.png",
+   "bytes": 58762,
+   "sha256": "70804a4e4d6b0b187364dbccaddd9dfba3ff5fad725669708d4b8ca660446b98"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/v22-mobile-stranger-sheet.png",
+   "bytes": 60576,
+   "sha256": "c3c81f6c9cfc17b3fb387da53acbab879c8d9c967aad822193a8d0522690508d"
+  },
+  {
+   "file": "v2_proof_of_excellence_r3/v22-mobile-tanda-settled-og.png",
+   "bytes": 99895,
+   "sha256": "d73a4a9ad9326eddecbddeff84727ea77da428b4312ca26ca95c3307e08fa724"
+  }
+ ]
+}

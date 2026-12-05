@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TandaBill — One Living Object</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient-aura" aria-hidden="true"></div>
+
+  <main class="stage">
+    <div class="living-shell">
+      <!-- Top Minimal Brand Bar (Zero footer, zero sidebar, zero hamburger) -->
+      <header class="brand-bar">
+        <div class="brand-lockup" aria-label="TandaBill">
+          <svg class="shield-mark" width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="tbShieldRim" x1="2" y1="2" x2="30" y2="34" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff3e7f"/>
+                <stop offset="100%" stop-color="#3ec8ff"/>
+              </linearGradient>
+              <linearGradient id="tbShieldFill" x1="4" y1="4" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="rgba(255, 62, 127, 0.14)"/>
+                <stop offset="100%" stop-color="rgba(62, 200, 255, 0.12)"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 2.5L28.5 7.4V17.4C28.5 25.1 23.1 31.1 16 33.5C8.9 31.1 3.5 25.1 3.5 17.4V7.4L16 2.5Z"
+                  fill="url(#tbShieldFill)" stroke="url(#tbShieldRim)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 7L24.5 10.4V17.2C24.5 22.6 20.8 27 16 28.9C11.2 27 7.5 22.6 7.5 17.2V10.4L16 7Z"
+                  stroke="rgba(255,255,255,0.18)" stroke-width="1.1" stroke-linejoin="round"/>
+          </svg>
+          <span class="wordmark">TandaBill</span>
+        </div>
+
+        <button id="dignityToggle" class="dignity-toggle" type="button" aria-pressed="false">
+          <span class="dignity-dot" aria-hidden="true"></span>
+          <span id="dignityToggleLabel">72h Timeout</span>
+        </button>
+      </header>
+
+      <!-- Unified AI Intent Bar + Scenario Pills -->
+      <section class="intent-section" aria-label="AI Intent Bar">
+        <label class="sr-only" for="intentInput">Drop a receipt, paste a chat, or describe the deal</label>
+        <div class="intent-bar">
+          <span class="intent-spark" aria-hidden="true">✦</span>
+          <input
+            id="intentInput"
+            class="intent-input"
+            type="text"
+            placeholder="Drop a receipt, paste a chat, or describe the deal"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button id="intentParseBtn" class="intent-go" type="button" aria-label="Adapt card to deal">Adapt</button>
+        </div>
+
+        <div class="scenario-row" role="tablist" aria-label="Deal scales">
+          <button class="scenario-pill is-active" type="button" role="tab" aria-selected="true" data-tier="pizza">Pizza&nbsp;$64</button>
+          <button class="scenario-pill" type="button" role="tab" aria-selected="false" data-tier="tanda">Tanda&nbsp;$200</button>
+          <button class="scenario-pill" type="button" role="tab" aria-selected="false" data-tier="family">Family&nbsp;$1.5k</button>
+          <button class="scenario-pill" type="button" role="tab" aria-selected="false" data-tier="firm">Firm&nbsp;$250k</button>
+        </div>
+      </section>
+
+      <!-- THE ONE LIVING OBJECT CARD -->
+      <article id="livingCard" class="living-card" aria-live="polite"></article>
+    </div>
+  </main>
+
+  <!-- Plain-English Permit2 Pre-Flight Sheet -->
+  <div id="permitSheetBackdrop" class="modal-backdrop" hidden>
+    <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="permitSheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <span class="eyebrow">EXACT-AMOUNT PRE-FLIGHT</span>
+        <button id="closePermitBtn" class="icon-close" type="button" aria-label="Close pre-flight">✕</button>
+      </div>
+      <h2 id="permitSheetTitle" class="sheet-title">Review before confirming</h2>
+      <p id="permitRuleText" class="sheet-lead"></p>
+
+      <div class="sheet-detail-box">
+        <div class="detail-row">
+          <span class="detail-label">Locked amount</span>
+          <span id="permitAmountVal" class="detail-val"></span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Permission window</span>
+          <span class="detail-val">Expires in 5&nbsp;minutes</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Who claims payout</span>
+          <span id="permitClaimerVal" class="detail-val"></span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">72h self-rescue</span>
+          <span class="detail-val">100% pull-back in 1&nbsp;tap</span>
+        </div>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="confirmPermitBtn" class="cta-primary" type="button"></button>
+        <button id="cancelPermitBtn" class="cta-secondary" type="button">Cancel</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 1-Click Controller Audit Packet Modal (Tier 4) -->
+  <div id="auditModalBackdrop" class="modal-backdrop" hidden>
+    <section class="sheet-card audit-modal" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+      <div class="sheet-head">
+        <span class="eyebrow">CONTROLLER AUDIT PACKET</span>
+        <button id="closeAuditBtn" class="icon-close" type="button" aria-label="Close audit packet">✕</button>
+      </div>
+      <h2 id="auditModalTitle" class="sheet-title">Invoice #4812 · Verified Trail</h2>
+      <p class="sheet-lead">World Chain Mainnet (480) proof trail packaged for finance &amp; audit teams.</p>
+
+      <div class="audit-tabs" role="tablist" aria-label="Audit export format">
+        <button class="audit-tab is-active" type="button" role="tab" aria-selected="true" data-format="pdf">PDF Summary</button>
+        <button class="audit-tab" type="button" role="tab" aria-selected="false" data-format="csv">CSV Ledger</button>
+        <button class="audit-tab" type="button" role="tab" aria-selected="false" data-format="json">JSON Proof</button>
+      </div>
+
+      <pre id="auditPreview" class="audit-preview"></pre>
+
+      <div class="sheet-actions">
+        <button id="doneAuditBtn" class="cta-primary" type="button">Done</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 5-Second Stranger Link Preview Sheet -->
+  <div id="strangerSheetBackdrop" class="modal-backdrop" hidden>
+    <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="strangerSheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <span class="eyebrow">5-SECOND STRANGER LINK · ZERO LOGIN</span>
+        <button id="closeStrangerBtn" class="icon-close" type="button" aria-label="Close stranger preview">✕</button>
+      </div>
+      <h2 id="strangerSheetTitle" class="sheet-title">No account needed to verify</h2>
+      <p class="sheet-lead">A skeptical friend tapping your shared link sees these three facts in 5 seconds:</p>
+
+      <div class="sheet-detail-box">
+        <div class="detail-row">
+          <span class="detail-label">Who gets paid</span>
+          <span id="strangerWhoVal" class="detail-val"></span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Your exact share</span>
+          <span id="strangerShareVal" class="detail-val"></span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">72h self-rescue</span>
+          <span class="detail-val">100% pull-back in 1&nbsp;tap</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Custody held by us</span>
+          <span class="detail-val">$0 (isolated bill contract)</span>
+        </div>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="strangerLockBtn" class="cta-primary" type="button"></button>
+        <button id="cancelStrangerBtn" class="cta-secondary" type="button">Back to split</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Glass Pipe Transparency Sheet -->
+  <div id="glassPipeBackdrop" class="modal-backdrop" hidden>
+    <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="glassPipeTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <span class="eyebrow">GLASS PIPE TRANSPARENCY</span>
+        <button id="closeGlassPipeBtn" class="icon-close" type="button" aria-label="Close Glass Pipe details">✕</button>
+      </div>
+      <h2 id="glassPipeTitle" class="sheet-title">100% routed to the Community $TANDA Pool</h2>
+      <p id="glassPipeLead" class="sheet-lead"></p>
+
+      <div class="sheet-detail-box">
+        <div class="detail-row">
+          <span class="detail-label">This deal's flat fee</span>
+          <span id="glassPipeFeeVal" class="detail-val"></span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Everyday split rate</span>
+          <span class="detail-val">$0.12 flat</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Enterprise milestone rate</span>
+          <span class="detail-val">$12.50 flat</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Checkout currency rule</span>
+          <span class="detail-val">Strictly USDC &amp; $WLD</span>
+        </div>
+      </div>
+
+      <p class="money-rule-note">$TANDA is community appreciation, never money at checkout. Bill settlement stays strictly USDC &amp; $WLD.</p>
+
+      <div class="sheet-actions">
+        <button id="doneGlassPipeBtn" class="cta-primary" type="button">Done</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
