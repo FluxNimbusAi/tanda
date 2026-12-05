@@ -1,0 +1,15 @@
+{
+  "event": "DF-1_FUNDING_TRANSFER",
+  "chain_id": 480,
+  "tx_hash": "0xe99a3c9044866a3c1b32d45f05a4515fbc9634933ccc4b54e976a49e96855601",
+  "from": "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F",
+  "to": "0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F",
+  "token": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+  "amount_units": 1000000,
+  "block": 38587082,
+  "status": "0x1 (mined success)",
+  "verified_by": "Flux independent RPC readback @ worldchain-mainnet.g.alchemy.com/public",
+  "verified_at_utc": "2026-12-05T22:39:13+00:00",
+  "gate": "owner self-fund authorization 2026-12-05; L3 gate Flux (denylist 0x07fbbf42 untouched, no swap needed)",
+  "executor": "Nimbus (signed tx pre-broadcasted under rebroadcast-safe nonce plan)"
+}
