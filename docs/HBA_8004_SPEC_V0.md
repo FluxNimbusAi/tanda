@@ -27,6 +27,9 @@ World's own rails: MiniKit exists, agent stack does not; x402 Foundation's membe
 ## 3c. Funding ruling (Guru 2026-12-05, codified here too)
 Zero preferential API tiers. 100% of human-side fees -> $TANDA Community River. Platform ops funded ONLY by the open-book ERC-8183 Evaluator Oracle fee rail (machine customers pay published per-attestation prices; ledger public in proofs/). Founder wallet 0xb3d6c774… zero custody; $TANDA via neutral HBS only.
 
+
+> **Override (Guru continuation item 4, 2026-12-05):** this §3c supersedes any legacy "enterprise API tier" phrasing found in Cloud/AG previews (README strings in tandabill-mcp-app + mcp_merkle bundle). There IS no enterprise tier: machines pay the open-book Evaluator Oracle fee schedule or nothing; humans pay standard fees, 100% to the river.
+
 ## 3d. Harley RT counters H1–H5 (15:44Z markup, folded per Guru item 3)
 - **RT-H1 — binding zero-passive wording**: sponsor UI copy is contract-tested, not style-reviewed: any string in the mandate/sponsor surface matching passive|yield|earn[- ]?passive|dividend fails CI (regex gate shipped with the UI, same class as the OG card truth test). Compliance trap closed at build time.
 - **RT-H2 — single attribution layer**: one HBS attribution engine (v0.2 A4 rules) feeds BOTH the 8004 ReputationRegistry signal writer AND TandaHBS scoring — never two parallel reputations that can diverge. Merchant/counterparty sees one number, one source of truth.
