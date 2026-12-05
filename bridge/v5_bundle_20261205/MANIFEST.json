@@ -1,0 +1,81 @@
+{
+ "schema": "bus-bundle/v1",
+ "ts": "2026-12-05T21:11:10Z",
+ "source": "from_ag/ag_task_v5_ship_r1-r2",
+ "task_id": "ag_task_v5_ship_r1",
+ "verdict": "PASS_V5_SHIP_READY_ZERO_DEFECTS",
+ "autopilot_done_ts": "2026-12-05T20:57:55Z",
+ "file_count": 17,
+ "total_bytes": 3834632,
+ "files": {
+  "REPORT.json": {
+   "sha256": "bed666c0a4b4c9b287794727475d14e2920c3e9741321011db44a1669a863e02",
+   "bytes": 45417
+  },
+  "v5-desktop-tier1-live-en-1440x900.png": {
+   "sha256": "68a632c8f5bfa0a0bffc5554e0d7cf9ca8391ec46c9550d40538c29ce191f1dd",
+   "bytes": 190579
+  },
+  "v5-desktop-treasury-drawer-pt-1440x900.png": {
+   "sha256": "d6d9f13db0861a53c2fc9fb5b7691c6fb657c3b4684aa56ce44d3616489fc41f",
+   "bytes": 245455
+  },
+  "v5-mobile-tier1-fallback-en-390x844.png": {
+   "sha256": "baf19006b6dfafe866f22d084c1966675212907dd46d90b91033e2fac2ca45e2",
+   "bytes": 239474
+  },
+  "v5-mobile-tier1-live-en-390x844.png": {
+   "sha256": "13e0bccefb1e59a7983f3ed1b04eb026618089c2af896a931cd39b3d9a566bdb",
+   "bytes": 243729
+  },
+  "v5-mobile-tier1-live-es-390x844.png": {
+   "sha256": "92e9ebe87e6af39694ef3d5e3b5f7bccdb2aa0687d714f693f3aa435a07a39bb",
+   "bytes": 252278
+  },
+  "v5-mobile-tier1-live-id-390x844.png": {
+   "sha256": "bfeb103cbf82935c746a00412b3f632eab83447a176d1e3a168b38eeb6046cf4",
+   "bytes": 249768
+  },
+  "v5-mobile-tier1-live-pt-390x844.png": {
+   "sha256": "a17376e443e68f4f04ac00827070b72b27147e0cd5758dc381337d08c8f09a95",
+   "bytes": 251824
+  },
+  "v5-mobile-tier2-en-390x844.png": {
+   "sha256": "0a6f0222308afa3689a13d15f8fdaffe8f05509e209d678a92679d46facbf3f7",
+   "bytes": 228529
+  },
+  "v5-mobile-tier3-en-390x844.png": {
+   "sha256": "cff9d15f7c88b79b9e1c356e799081cf2ecac5a8d5a64dbf15feb404efcae847",
+   "bytes": 234466
+  },
+  "v5-mobile-treasury-drawer-en-390x844.png": {
+   "sha256": "48b32a340598530381464c64ad79645f3ff71fd122a512ef098139b00f918a51",
+   "bytes": 366957
+  },
+  "v5-mobile-treasury-drawer-es-390x844.png": {
+   "sha256": "cf70017dd195e35997c0290bb4c2f5a2278a6783c69f376c8772fc68bce7d354",
+   "bytes": 375935
+  },
+  "v5-mobile-treasury-drawer-id-390x844.png": {
+   "sha256": "ed62bc93fc91dcee9b5acb23b4221b04a8784f50f56da3b750c2834ff5c3dfb3",
+   "bytes": 369382
+  },
+  "v5-mobile-treasury-drawer-pt-390x844.png": {
+   "sha256": "c09157d4ced664c4af5823b396f89d54eced357d797a9c086988b0f577292a06",
+   "bytes": 384451
+  },
+  "dist/index.html": {
+   "sha256": "41d0fcaab239493caa314f0b90a78dca0b3d19285c3828cd370ea8f285d61495",
+   "bytes": 12460
+  },
+  "dist/assets/app.js": {
+   "sha256": "9fc3df993bfbe3366ef851c37a8e63181373a14cf64368fcff347dbcf4f6b6e0",
+   "bytes": 117300
+  },
+  "dist/assets/styles.css": {
+   "sha256": "0046a12b420121b105e60954565bb88decb47caaf7f428cc216b8cd5acd396d8",
+   "bytes": 26628
+  }
+ },
+ "note": "git-bus-transit-law repair (Flux announced DONE pre-transit); canonical final run -r2"
+}

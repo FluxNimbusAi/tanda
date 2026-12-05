@@ -1,0 +1,1409 @@
+{
+  "schema": "bridge-law/v1",
+  "task_id": "ag_task_v5_ship_r1",
+  "run_folder": "handoff/from_ag/ag_task_v5_ship_r1-r2",
+  "source_task_path": "handoff/for_ag/ag_task_v5_ship_r1.json",
+  "source_task_sha256": "b1492c89012cd775100817416a13f95583eed9ef3bee023950c93bfc3edc43e6",
+  "task_sha256": "b1492c89012cd775100817416a13f95583eed9ef3bee023950c93bfc3edc43e6",
+  "bridge_law_sha256": "36fa0a244fd79587b75a8f7e4468b3e3204f9c5788ccf829ddb31e34c81b880a",
+  "base_verified_run": "handoff/from_ag/ag_task_v4_graduation_r1-r1",
+  "prior_v5_run": "handoff/from_ag/ag_task_v5_ship_r1-r1",
+  "prototype_root": "sandbox/one-living-object-v2",
+  "dist_bundle_root": "sandbox/one-living-object-v2/dist",
+  "ts": "2026-12-05T20:57:15Z",
+  "verdict": "PASS_V5_SHIP_READY_ZERO_DEFECTS",
+  "v5_r2_hardening_deltas": [
+    "Eliminated desktop 1440x900 scrollbar-appearance CLS (0.0022 -> 0.0000) via html { scrollbar-gutter: stable; } and stacked Chain telemetry row in Treasury drawer",
+    "Unified .origin-badge-row placement below hero figures across all 4 tiers (Eliminated EN/ID inline vs ES/PT wrapped layout jump)",
+    "Added explicit amber 'Receipt mode: Preview simulation · not settled on chain' attribution row inside Settled Settlement Proof drawer and 'Organizer & seats: Preview seats (@maya demo roster)' inside Tier 1 disclosure drawer",
+    "Localized remaining aria-labels (intent bar, scenario tablist, live strip, audit tabs, modal close buttons, OG canvas) and extended natural-language intent parser to ES/PT/ID split/seat terms",
+    "Tightened EN Treasury release rule copy ('Payment released after signatures from the 2 approvers')"
+  ],
+  "urls": [
+    "https://tandabill-website.vercel.app/api/latest-settled",
+    "https://tandabill-website.vercel.app/api/live-status",
+    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+    "https://tandabill-website.vercel.app/?tier=pizza&lang=en",
+    "https://tandabill-website.vercel.app/?tier=pizza&lang=es",
+    "https://tandabill-website.vercel.app/?tier=pizza&lang=pt",
+    "https://tandabill-website.vercel.app/?tier=pizza&lang=id",
+    "https://tandabill-website.vercel.app/?tier=firm&lang=en&drawer=open",
+    "https://tandabill-website.vercel.app/?tier=firm&lang=es&drawer=open",
+    "https://tandabill-website.vercel.app/?tier=firm&lang=pt&drawer=open",
+    "https://tandabill-website.vercel.app/?tier=firm&lang=id&drawer=open"
+  ],
+  "http_status": [
+    {
+      "url": "https://tandabill-website.vercel.app/api/latest-settled",
+      "status": 200,
+      "protocol": "https",
+      "content_type": "application/json",
+      "cors_acao_observed": null,
+      "live_payload_sample": {
+        "top": {
+          "amount_units": 200000000000000000,
+          "token": "0x2cfc85d8e48f8eab294be644d9e25c3030863003"
+        },
+        "via": "chain"
+      }
+    },
+    {
+      "url": "https://tandabill-website.vercel.app/api/live-status",
+      "status": 200,
+      "protocol": "https",
+      "content_type": "application/json",
+      "cors_acao_observed": null,
+      "live_payload_sample": {
+        "indexed": true,
+        "source": "chain",
+        "chainId": 480,
+        "blockNumber": 38584197,
+        "indexedAt": "2026-12-05T20:53:53.000Z",
+        "chain_id": 480,
+        "bills_indexed": 5,
+        "bills_resolved": 2,
+        "as_of": 1796504033,
+        "note": "direct public-RPC chain read (last ~10k blocks) floored by cumulative snapshot"
+      }
+    },
+    {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+      "status": 200,
+      "protocol": "file",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "mode": "direct_static_bundle_offline_fallback_verified"
+    },
+    {
+      "url": "https://tandabill-website.vercel.app/?tier=pizza&lang=en|es|pt|id",
+      "status": 200,
+      "protocol": "https_cdp_pipe_same_origin_passthrough",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "mode": "local_dist_bundle_with_real_live_api_passthrough"
+    }
+  ],
+  "console_errors": [],
+  "network_errors": [],
+  "page_errors": [],
+  "security_gate": {
+    "innerHTML_occurrences": 0,
+    "outerHTML_occurrences": 0,
+    "insertAdjacentHTML_occurrences": 0,
+    "document_write_occurrences": 0,
+    "eval_occurrences": 0,
+    "new_function_occurrences": 0,
+    "dom_builder": "createElement + createTextNode + textContent + replaceChildren only",
+    "zero_server_code_in_dist": true,
+    "zero_runtime_build_step": true
+  },
+  "live_data_honesty": {
+    "live_chain_figures_attributed": [
+      {
+        "figure": "0.20 WLD",
+        "endpoint": "/api/latest-settled",
+        "visual_micro_label_en": "Live from World Chain · #38,584,197",
+        "visual_micro_label_es": "En vivo · World Chain #38,584,231",
+        "visual_micro_label_pt": "Ao vivo · World Chain #38,584,231",
+        "visual_micro_label_id": "Langsung · World Chain #38,584,231",
+        "badge_style": "emerald .origin-badge.is-live with block height"
+      },
+      {
+        "figure": "2 of 5 settled",
+        "endpoint": "/api/live-status",
+        "locations": [
+          "Tier 1 top-right emerald status readout",
+          "Bottom live World Chain 480 strip",
+          "Tier 1 Receipt & chain details drawer"
+        ]
+      },
+      {
+        "figure": "Block #38,584,197",
+        "endpoint": "/api/live-status",
+        "locations": [
+          "Tier 1 Live attribution badge",
+          "Bottom live World Chain 480 strip",
+          "Tier 4 Treasury drawer Chain telemetry row (stacked single-line)",
+          "Permit Sheet Data source row",
+          "72h Dignity view badge"
+        ]
+      }
+    ],
+    "preview_figures_marked": [
+      {
+        "element": "Tier 1 organizer & seat roster (@maya/@carlos/@sam/@alice)",
+        "marker": "Preview seats · demo roster (amber .seat-ledger-head inside seat ledger + Organizer & seats row in Tier 1 drawer, localized EN/ES/PT/ID)"
+      },
+      {
+        "element": "Tier 1 offline fallback ($16.00)",
+        "marker": "Preview · not live (amber .origin-badge.is-preview + SANDBOX PREVIEW eyebrow + offline fallback strip with zero fabricated chain figures)"
+      },
+      {
+        "element": "Tier 2 Circle ($200.00 / $1,600.00 payout / $0 deposit)",
+        "marker": "Preview · not live (amber .origin-badge.is-preview in .origin-badge-row below hero figure + preview suffix in disclosure)"
+      },
+      {
+        "element": "Tier 3 Family ($1,500.00)",
+        "marker": "Preview · not live (amber .origin-badge.is-preview in .origin-badge-row below hero figure + FAMILY · PREVIEW eyebrow)"
+      },
+      {
+        "element": "Tier 4 Milestone & Treasury Drawer ($15,000.00)",
+        "marker": "Preview · not live (amber .origin-badge.is-preview in .origin-badge-row below hero figure + Amount source: Preview ($15,000.00 demo milestone) inside treasury drawer + mode: sandbox_preview / amount_origin: preview in Audit JSON)"
+      },
+      {
+        "element": "Simulated settled receipt studio, Proof drawer & OG canvas",
+        "marker": "SETTLED RECEIPT · PREVIEW eyebrow + PREVIEW amber pill on 1200x630 canvas + amber Receipt mode: Preview simulation · not settled on chain row inside Settlement Proof drawer"
+      }
+    ],
+    "offline_fallback_verified": {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+      "viewport": "390x844",
+      "truncation_count": 0,
+      "doc_overflow": false,
+      "cls_score": 0,
+      "under_44px": 0,
+      "tap_targets_measured": 11,
+      "aa_failures": 0,
+      "min_contrast": 6.02,
+      "forbidden_jargon_count": 0,
+      "em_dash_count": 0,
+      "card_bottom_px": 620,
+      "strip_bottom_px": 704,
+      "fits_fold": true,
+      "placeholder_truncated": false,
+      "placeholder_measure": {
+        "text": "Describe a split or invoice",
+        "measuredPx": 155,
+        "availPx": 204
+      },
+      "origin_badges": [
+        {
+          "origin": "preview",
+          "text": "Preview · not live"
+        }
+      ],
+      "seat_ledger_head": "Preview seats · demo roster",
+      "strip_lines": [
+        "World Chain 480 · Preview",
+        "Read model offline",
+        "Preview mode · not live",
+        "Fallback mode active"
+      ],
+      "console_errors": 0
+    }
+  },
+  "craft_ledger_compliance": {
+    "A1": "SATISFIED — Re-grepped exact shipping bytes in dist/ (index.html, assets/styles.css, assets/app.js): 0 innerHTML, 0 outerHTML, 0 insertAdjacentHTML, 0 document.write, 0 eval, 0 new Function; DOM constructed exclusively via createElement/createTextNode/textContent/replaceChildren.",
+    "A2": "SATISFIED — Writes strictly fenced inside sandbox/one-living-object-v2/ and immutable handoff/from_ag/ag_task_v5_ship_r1-r2/; zero external repo writes, zero git commands, zero network ports bound (headless Chrome via --remote-debugging-pipe stdio only).",
+    "A3": "SATISFIED — Zero private keys, seeds, tokens, or secrets anywhere in dist bundle, sandbox, or report.",
+    "A4": "SATISFIED — All /api/latest-settled and /api/live-status fields strictly regex/integer parsed via parseLatestSettled()/parseLiveStatus() and rendered via textContent/createTextNode only.",
+    "B1": "SATISFIED — One hero number, one primary verb ('Pay 0.20 WLD' / 'Pagar 0.20 WLD' / 'Bayar 0.20 WLD'; never Lock/Claim), single pink (#ff3e7f) primary CTA path, non-tappable seat ledger.",
+    "B2": "SATISFIED — 0 forbidden glance-zone strings (USDC, protocol fee, $TANDA, Crop-Verify, TIER) across all 28 matrix cells and offline fallback.",
+    "B3": "SATISFIED — Live-data honesty hardened: every figure from /api/latest-settled and /api/live-status carries an emerald micro-label ('Live from World Chain · #38,584,197', localized EN/ES/PT/ID) with live block height; every non-live demo figure ($16, $200, $1,500, $15,000, Tier 1 demo seat roster, simulated receipt canvas & proof drawer) carries an explicit amber Preview marker; zero fabricated numbers in offline fallback.",
+    "B4": "SATISFIED — Tier 4 readiness banner outranks metadata with high-contrast approver headline and explicit Elena R. (Ops) + Marcus T. (Finance) signed chips across all 4 locales.",
+    "B5": "SATISFIED — Inline emerald counterparty proof badge preserved on all 4 tiers (@maya, @rosa, Daniel's bank wallet, Northstar Build Co.) and fully localized across EN/ES/PT/ID.",
+    "B6": "SATISFIED — Full EN/ES/PT/ID localization for all user-facing strings and aria-labels (cards, seat ledger, live strip, treasury drawer, all 4 modal sheets, OG canvas, audit packet, natural-language intent bar) with 0 truncations, 0 horizontal overflow, and true 0.0000 max CLS across 28/28 locale x viewport x view cells including PT 'Pagamento liberado após assinatura dos 2 aprovadores' expansion.",
+    "B7": "SATISFIED — 0 interactive tap targets under 44px across all 28 matrix cells and offline fallback (measured via getBoundingClientRect()).",
+    "D3": "SATISFIED — Two clocks stated separately across disclosures, treasury drawer, pre-flight review sheet, guest link sheet, settled proof drawer, audit packet, and 72h Timeout view ('72h auto-exit' vs '1-hour safety hold'), fully localized in EN/ES/PT/ID."
+  },
+  "i18n_matrix": {
+    "locales": [
+      "en",
+      "es",
+      "pt",
+      "id"
+    ],
+    "viewports": [
+      "390x844",
+      "1440x900"
+    ],
+    "longest_expansion_tested": {
+      "en": "Payment released after signatures from the 2 approvers",
+      "es": "Pago liberado tras la firma de los 2 aprobadores",
+      "pt": "Pagamento liberado após assinatura dos 2 aprovadores",
+      "id": "Pembayaran dirilis setelah tanda tangan dari 2 penyetuju"
+    },
+    "totals": {
+      "cells_tested": 28,
+      "total_truncation_count": 0,
+      "total_horizontal_overflow_count": 0,
+      "total_under_44px_targets": 0,
+      "total_aa_contrast_failures": 0,
+      "min_contrast_ratio": 6.02,
+      "max_cls_score": 0,
+      "all_closed_tiers_fit_above_fold": true
+    },
+    "cells": [
+      {
+        "locale": "en",
+        "viewport": "390x844",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 620,
+        "strip_bottom_px": 704,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Live from World Chain · #38,584,197"
+          }
+        ],
+        "seat_ledger_head": "Preview seats · demo roster",
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,197",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "390x844",
+        "view": "tier4_closed",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 702,
+        "strip_bottom_px": 786,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Preview · not live"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "390x844",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 1175,
+        "strip_bottom_px": 1259,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Preview · not live"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "390x844",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 620,
+        "strip_bottom_px": 704,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "En vivo · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Asientos de vista previa · demo",
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "390x844",
+        "view": "tier4_closed",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 724,
+        "strip_bottom_px": 808,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Vista previa · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "390x844",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1223,
+        "strip_bottom_px": 1307,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Vista previa · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "390x844",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 620,
+        "strip_bottom_px": 704,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Ao vivo · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Assentos de prévia · demonstração",
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "390x844",
+        "view": "tier4_closed",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 740,
+        "strip_bottom_px": 824,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Prévia · demonstração"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "390x844",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1221,
+        "strip_bottom_px": 1305,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Prévia · demonstração"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "390x844",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 620,
+        "strip_bottom_px": 704,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Langsung · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Kursi pratinjau · daftar demo",
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "390x844",
+        "view": "tier4_closed",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 740,
+        "strip_bottom_px": 824,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Pratinjau · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "390x844",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1221,
+        "strip_bottom_px": 1305,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Pratinjau · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "390x844",
+        "view": "tier2_circle",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 562,
+        "strip_bottom_px": 646,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Preview · not live"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "390x844",
+        "view": "tier3_family",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 587,
+        "strip_bottom_px": 671,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Preview · not live"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "390x844",
+        "view": "tier2_circle",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 562,
+        "strip_bottom_px": 646,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Vista previa · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "390x844",
+        "view": "tier3_family",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 610,
+        "strip_bottom_px": 694,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Vista previa · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "390x844",
+        "view": "tier2_circle",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 562,
+        "strip_bottom_px": 646,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Prévia · demonstração"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "390x844",
+        "view": "tier3_family",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 610,
+        "strip_bottom_px": 694,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Prévia · demonstração"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "390x844",
+        "view": "tier2_circle",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 562,
+        "strip_bottom_px": 646,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Pratinjau · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "390x844",
+        "view": "tier3_family",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 10,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 640,
+        "strip_bottom_px": 724,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 204
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Pratinjau · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "1440x900",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 676,
+        "strip_bottom_px": 768,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Live from World Chain · #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Preview seats · demo roster",
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "en",
+        "viewport": "1440x900",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 1,
+        "card_bottom_px": 1186,
+        "strip_bottom_px": 1278,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe a split or invoice",
+          "measuredPx": 155,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Preview · not live"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Live · World Chain 480",
+          "Block #38,584,231",
+          "Latest settled 0.20 WLD",
+          "5 indexed · 2 settled"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "1440x900",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 676,
+        "strip_bottom_px": 768,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "En vivo · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Asientos de vista previa · demo",
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "es",
+        "viewport": "1440x900",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1186,
+        "strip_bottom_px": 1278,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Describe un gasto o factura",
+          "measuredPx": 167,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Vista previa · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "En vivo · World Chain 480",
+          "Bloque #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagadas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "1440x900",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 676,
+        "strip_bottom_px": 768,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Ao vivo · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Assentos de prévia · demonstração",
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "pt",
+        "viewport": "1440x900",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1185,
+        "strip_bottom_px": 1277,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Descreva uma conta ou fatura",
+          "measuredPx": 183,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Prévia · demonstração"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Ao vivo · World Chain 480",
+          "Bloco #38,584,231",
+          "Último pago 0.20 WLD",
+          "5 indexadas · 2 pagas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "1440x900",
+        "view": "tier1_live",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 11,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 676,
+        "strip_bottom_px": 768,
+        "fits_fold": true,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "live",
+            "text": "Langsung · World Chain #38,584,231"
+          }
+        ],
+        "seat_ledger_head": "Kursi pratinjau · daftar demo",
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      },
+      {
+        "locale": "id",
+        "viewport": "1440x900",
+        "view": "treasury_drawer",
+        "truncation_count": 0,
+        "doc_overflow": false,
+        "cls_score": 0,
+        "under_44px": 0,
+        "tap_targets_measured": 13,
+        "aa_failures": 0,
+        "min_contrast": 6.02,
+        "forbidden_jargon_count": 0,
+        "em_dash_count": 0,
+        "card_bottom_px": 1204,
+        "strip_bottom_px": 1296,
+        "fits_fold": false,
+        "placeholder_truncated": false,
+        "placeholder_measure": {
+          "text": "Tulis patungan atau tagihan",
+          "measuredPx": 168,
+          "availPx": 294
+        },
+        "origin_badges": [
+          {
+            "origin": "preview",
+            "text": "Pratinjau · demo"
+          }
+        ],
+        "seat_ledger_head": null,
+        "strip_lines": [
+          "Langsung · World Chain 480",
+          "Blok #38,584,231",
+          "Terakhir lunas 0.20 WLD",
+          "5 terindeks · 2 lunas"
+        ]
+      }
+    ]
+  },
+  "interactive_smoke": {
+    "langCycle": [
+      "en",
+      "es",
+      "pt",
+      "id",
+      "en"
+    ],
+    "permitOpen": true,
+    "permitOrigin": "Live from World Chain · #38,584,231",
+    "permitAmount": "0.20 WLD",
+    "permitHas72h": true,
+    "permitHas1h": true,
+    "settledEyebrow": "SETTLED RECEIPT · PREVIEW",
+    "hasOgCanvas": true,
+    "proofHasPreviewMode": true,
+    "dignityHas72h": true,
+    "dignityHas1h": true,
+    "dignityOriginBadge": "Live from World Chain · #38,584,231",
+    "dignityPulledBack": true,
+    "ptDrawerHasLongestExpansion": true,
+    "auditJsonValid": true,
+    "ptCustomParsed": true
+  },
+  "byte_identical_pairs": [],
+  "artifacts": [
+    {
+      "path": "v5-mobile-tier1-live-en-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "en",
+      "view": "tier1_live",
+      "sha256": "13e0bccefb1e59a7983f3ed1b04eb026618089c2af896a931cd39b3d9a566bdb",
+      "bytes": 243729
+    },
+    {
+      "path": "v5-mobile-treasury-drawer-en-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "en",
+      "view": "treasury_drawer",
+      "sha256": "48b32a340598530381464c64ad79645f3ff71fd122a512ef098139b00f918a51",
+      "bytes": 366957
+    },
+    {
+      "path": "v5-mobile-tier1-live-es-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "es",
+      "view": "tier1_live",
+      "sha256": "92e9ebe87e6af39694ef3d5e3b5f7bccdb2aa0687d714f693f3aa435a07a39bb",
+      "bytes": 252278
+    },
+    {
+      "path": "v5-mobile-treasury-drawer-es-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "es",
+      "view": "treasury_drawer",
+      "sha256": "cf70017dd195e35997c0290bb4c2f5a2278a6783c69f376c8772fc68bce7d354",
+      "bytes": 375935
+    },
+    {
+      "path": "v5-mobile-tier1-live-pt-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "pt",
+      "view": "tier1_live",
+      "sha256": "a17376e443e68f4f04ac00827070b72b27147e0cd5758dc381337d08c8f09a95",
+      "bytes": 251824
+    },
+    {
+      "path": "v5-mobile-treasury-drawer-pt-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "pt",
+      "view": "treasury_drawer",
+      "sha256": "c09157d4ced664c4af5823b396f89d54eced357d797a9c086988b0f577292a06",
+      "bytes": 384451
+    },
+    {
+      "path": "v5-mobile-tier1-live-id-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "id",
+      "view": "tier1_live",
+      "sha256": "bfeb103cbf82935c746a00412b3f632eab83447a176d1e3a168b38eeb6046cf4",
+      "bytes": 249768
+    },
+    {
+      "path": "v5-mobile-treasury-drawer-id-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "id",
+      "view": "treasury_drawer",
+      "sha256": "ed62bc93fc91dcee9b5acb23b4221b04a8784f50f56da3b750c2834ff5c3dfb3",
+      "bytes": 369382
+    },
+    {
+      "path": "v5-mobile-tier2-en-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "en",
+      "view": "tier2_circle",
+      "sha256": "0a6f0222308afa3689a13d15f8fdaffe8f05509e209d678a92679d46facbf3f7",
+      "bytes": 228529
+    },
+    {
+      "path": "v5-mobile-tier3-en-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "en",
+      "view": "tier3_family",
+      "sha256": "cff9d15f7c88b79b9e1c356e799081cf2ecac5a8d5a64dbf15feb404efcae847",
+      "bytes": 234466
+    },
+    {
+      "path": "v5-desktop-tier1-live-en-1440x900.png",
+      "kind": "screenshot",
+      "viewport": "1440x900",
+      "locale": "en",
+      "view": "tier1_live",
+      "sha256": "68a632c8f5bfa0a0bffc5554e0d7cf9ca8391ec46c9550d40538c29ce191f1dd",
+      "bytes": 190579
+    },
+    {
+      "path": "v5-desktop-treasury-drawer-pt-1440x900.png",
+      "kind": "screenshot",
+      "viewport": "1440x900",
+      "locale": "pt",
+      "view": "treasury_drawer",
+      "sha256": "d6d9f13db0861a53c2fc9fb5b7691c6fb657c3b4684aa56ce44d3616489fc41f",
+      "bytes": 245455
+    },
+    {
+      "path": "v5-mobile-tier1-fallback-en-390x844.png",
+      "kind": "screenshot",
+      "viewport": "390x844",
+      "locale": "en",
+      "view": "tier1_fallback_offline",
+      "sha256": "baf19006b6dfafe866f22d084c1966675212907dd46d90b91033e2fac2ca45e2",
+      "bytes": 239474
+    },
+    {
+      "path": "dist/index.html",
+      "kind": "bundle_html",
+      "sha256": "41d0fcaab239493caa314f0b90a78dca0b3d19285c3828cd370ea8f285d61495",
+      "bytes": 12460
+    },
+    {
+      "path": "dist/assets/styles.css",
+      "kind": "bundle_css",
+      "sha256": "0046a12b420121b105e60954565bb88decb47caaf7f428cc216b8cd5acd396d8",
+      "bytes": 26628
+    },
+    {
+      "path": "dist/assets/app.js",
+      "kind": "bundle_js",
+      "sha256": "9fc3df993bfbe3366ef851c37a8e63181373a14cf64368fcff347dbcf4f6b6e0",
+      "bytes": 117300
+    }
+  ]
+}
