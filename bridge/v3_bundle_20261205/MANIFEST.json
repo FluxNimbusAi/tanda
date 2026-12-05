@@ -1,0 +1,68 @@
+{
+ "source": "antigravity-workbench/handoff/from_ag/ag_task_v3_excellence_r1-r1 (canonical V3 build, daemon-autonomous)",
+ "generated_by": "Nimbus COO lane - laptop red-team unblock ship for HarleyValorBot",
+ "ts": "2026-12-05T19:33Z",
+ "audit": "REPORT 3ae292703156..., 11/11 digests verified on PC; source gates: innerHTML 0, Pay$ verb, $15k anchor, mom-line, ES Obra",
+ "files": [
+  {
+   "file": "ag_task_v3_excellence_r1-r1/REPORT.json",
+   "bytes": 40468,
+   "sha256": "3ae29270315603833d3c4d66da2b222ba29fe095f216bf0b42e38e179f0379e4"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/app.js",
+   "bytes": 67120,
+   "sha256": "d8faa2c580bfde3cfffef9cf79992e062854075e684e6439cf1b7af5edd5d3f4"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/index.html",
+   "bytes": 10027,
+   "sha256": "7da0006d9fd747b8b3c010059f7f800fdb89a895eeabf29cc7a1af8ec855a47c"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/styles.css",
+   "bytes": 21288,
+   "sha256": "2575f3c0f84302ed8e4aa92551d9e593338a5ce35c10121fb531a0950d62df0e"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-desktop-tier1-1440x900.png",
+   "bytes": 508158,
+   "sha256": "7a47fecd94f391236b95e3766d5312dfa821cf68377c83a78fdbdef7690a6a0c"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-desktop-tier2-1440x900.png",
+   "bytes": 505022,
+   "sha256": "ee5150976efacb0c4e590baf90c688dedf80f3453ce495e99aa71ef92fb61015"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-desktop-tier3-1440x900.png",
+   "bytes": 515842,
+   "sha256": "52f5c205eaf2de8347ba571f3257dff582effbe2fc53848d4cc367f302e28f79"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-desktop-tier4-1440x900.png",
+   "bytes": 527027,
+   "sha256": "3c8e73757da1ee57b6ed91bf39371ab726ee3fa8b0b11de91c3d1a66176253f3"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-mobile-tier1-390x844.png",
+   "bytes": 217304,
+   "sha256": "30a5d375b16b8f9437d4c6e817963442cf12b71f82af7a58ee10cd531a9e7781"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-mobile-tier2-390x844.png",
+   "bytes": 215114,
+   "sha256": "3135607ca61097648be958322baff90733dcd8fdde621ed7d2fe6c9a22f1457f"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-mobile-tier3-390x844.png",
+   "bytes": 224490,
+   "sha256": "39f5259039b58a43a168f6871239c8c1cfa24535ce8dc5a9980ef32627151327"
+  },
+  {
+   "file": "ag_task_v3_excellence_r1-r1/v3-mobile-tier4-390x844.png",
+   "bytes": 233274,
+   "sha256": "198eafd8d0cae09c176d24cb05afe264fbd3a9f33dc47c63d932f0c2d9d259f9"
+  }
+ ]
+}
