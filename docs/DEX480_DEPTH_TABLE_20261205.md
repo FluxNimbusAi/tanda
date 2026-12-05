@@ -21,7 +21,7 @@ USDC leg; pool prices agree with oracles to 0.2%.
 | 0xc19bc89a | WLD/USDC | 0.30% | 309 | $0.1842 | $1,043 | $5,324 |
 | 0x610e319b | WLD/USDC | 1.00% | 259 | $0.1852 | $500 | $2,552 |
 | 0x5f835420 | WETH/USDC | 0.05% | 286 | $1,306.06 | $91 | $465 |
-| 0x90dd64d8..0xd5a3091f | WLD/unknown tokens | 1%/0.3% | 150..25 | unpriced (token identity pending) | - | - |
+| 0x90dd64d8..0xd5a3091f | WLD/{HUB2,ORO,ORB,SUSHI,GEMS,FUTX} | 1%/0.3% | 150..25 | long tail — symbols read live, decimals() non-standard, out-of-scope for TandaBill legs | - | - |
 => aggregate WLD/USDC market depth ~ $1.5k at 1% impact, ~ $7.9k at 5%. Six-figure chain-wide
    figures are activity, not head-band depth.
 
@@ -43,5 +43,5 @@ migration swap pool set; the census pools above are the same emitting venues (30
 - Sandwich surface = batch legs only (FCFS 2-s blocks, no public pending mempool);
   cluster-net accrual per Flux ruling kills wash loops at ledger layer.
 
-Receipts: blobs+JSON in proofs/dex480_bytecode_verify_20261205/; oracles+pools raw:
+Schema v2 folded: RECEIPT.json now carries tree_sha256 (repo-scope commit-tree b4210d368c62260184dce0aac28033755d4032be of 07b832b78). Receipts: blobs+JSON in proofs/dex480_bytecode_verify_20261205/; oracles+pools raw:
 proofs/dex480_bytecode_verify_20261205/depth_oracle_v3.json (tree hash in commit trailer).

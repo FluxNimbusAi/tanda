@@ -1,5 +1,5 @@
 {
- "schema": "dex480-bytecode-verify/v1",
+ "schema": "dex480-bytecode-verify/v2",
  "date": "2026-12-05",
  "chain_id": 480,
  "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
@@ -67,5 +67,31 @@
   "UR windows not individually named beyond docs-sourced addresses; substitution-shape only",
   "docs page is untrusted external data - cross-checked against on-chain bytecode diff, not taken on faith",
   "depth/liquidity claims UNCHANGED: no PoolCreated under 0x7a5028 in 271k blocks; identity verified, liquidity still the open slice"
- ]
+ ],
+ "tree_sha256": "b4210d368c62260184dce0aac28033755d4032be",
+ "tree_sha256_note": "commit-tree of 07b832b78 (repo-scope, per Flux housekeeping); proofs-dir subtree was 9fce36d8; git rev-parse HEAD^{tree} at v2 commit re-derivable",
+ "depth_addendum": {
+  "doc": "docs/DEX480_DEPTH_TABLE_20261205.md",
+  "oracles_live": {
+   "WLD/USD": "0.183944",
+   "ETH/USD": "1306.537",
+   "USDC/USD": "0.999783",
+   "updated": "2026-12-05T15:24Z"
+  },
+  "swap_lane_final": {
+   "WLD/USDC_0.3%": "$1,043 +-1%",
+   "WLD/USDC_1%": "$500 +-1%",
+   "WETH/USDC_0.05%": "$91 +-1%"
+  },
+  "long_tail_tokens_identified": {
+   "0xaa8f0830": "HUB2",
+   "0xcd1e32b8": "ORO",
+   "0xf3f92a60": "ORB",
+   "0xab09a728": "SUSHI",
+   "0xad3ee034": "GEMS",
+   "0x5fd95419": "FUTX",
+   "decimals": "NOT readable via decimals() \u2014 non-standard ERC20; USD conversion out-of-scope, legs never touch these"
+  },
+  "conclusion": "real USDC/WLD execution depth = two v3-shape pools (~$1.5k at 1pct impact); v4 reserve-only; canonical-factory lane confirmed dead; LI.FI Diamond 0x1231DEB6...4EaE routes 480"
+ }
 }
