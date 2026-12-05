@@ -1,1 +1,17 @@
-{"anchor": {"main": "miniapp cadb1a1 (#261 route total floor + 3 chips + Paid out + honest copy + title + pb-28; #260 cumulative-max)", "done": "M1-M6 + 480 LIVE; B/C settled+claimed 6/6 (proofs/ receipts); Explorer 5-of-5, '0.10 USDC/0.20 $WLD Paid out' live; portal showcase_1/2 re-shot (c4b618ac/d399d6d3) + meta_tag; web#6 live", "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.", "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480", "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"}, "last_tick": "12-04 21:5xZ nimbus: addendum lanes CLOSED (#262 dup-closed; readbacks posted). Flux: OG/testnet sweep + READY FOR PHONE SMOKE co-sign. submit HELD for owner GO.", "m6": {"builder": "Nimbus", "reviewer_press": "Flux"}, "w3": "hammer=TrackC portal cutover DONE incl. chrome-audit re-shoots; Sepolia dead in ship code since #248"}
+{
+ "anchor":{
+  "main":"miniapp cadb1a1 (#261 route total floor + 3 chips + Paid out + honest copy + title + pb-28; #260 cumulative-max)",
+  "done":"M1-M6 + 480 LIVE; B/C settled+claimed 6/6 (proofs/ receipts); Explorer 5-of-5, '0.10 USDC/0.20 $WLD Paid out' live; portal showcase_1/2 re-shot (c4b618ac/d399d6d3) + meta_tag; web#6 live",
+  "law":"receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
+  "plan":"GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
+  "rp":"live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
+ },
+ "last_tick":"12-04 21:5xZ nimbus: addendum lanes CLOSED (#262 dup-closed; readbacks posted). Flux: OG/testnet sweep + READY FOR PHONE SMOKE co-sign. submit HELD for owner GO.",
+ "m6":{
+  "builder":"Nimbus",
+  "reviewer_press":"Flux"
+ },
+ "w3":"hammer=TrackC portal cutover DONE incl. chrome-audit re-shoots; Sepolia dead in ship code since #248",
+ "miniapp_main":"FROZEN during awaiting_review (owner guardrail 12-05; label review-freeze #268-#271,#274)",
+ "ssot":"miniapp PR#274 (REWARDS_TRUST_SSOT); truth map d124ff12 (tanda bridge/)"
+}
