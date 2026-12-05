@@ -65,3 +65,8 @@ T2 mcp swarm_truth() returns bytes identical to gh contents API readback
 T3 drop file in handoff/for_ag/ -> next PreInvocation fires ephemeralMessage once, second call silent
 T4 server source grep for '4801|sepolia' == 0 hits (air-gap assertion)
 T5 AG session of 50 tool calls grows ag_events.jsonl <= 50KB
+
+## Amendment 2026-12-05T16:40Z (owner directive, thread 52402)
+1. **AG Receipt Law (enforced)**: handoff/from_ag/<TASK_ID>/REPORT.json must carry per-artifact {path, sha256(64hex), bytes} + console_errors[] + http_status[] + verdict. Swarm side recomputes every digest before scoring (audit lane proven in-process: catches both mismatch and byte-identical-spoof classes — cf. ag_vis_r1 duplicate-PNG incident). Contract pinned in handoff/for_ag/bridge_law.json.
+2. **Aeye cross-sight (2 processes, standalone-pinned)**: aeye_watcher.py gains t3 ag_tail_loop (READ-ONLY tail of bridge/ag_events.jsonl + from_ag tree -> TELEGRAM_DIFF.md; READ_ONLY Bot-API guard untouched). Sibling ag_ping.py (pythonw PID 21688) owns ALL outbound: sendMessage to thread 52402, allowlist {Stop, REPORT drops, audit results}, >=8s apart, <=30/hour, deduped, 380-char cap. Watcher law 'no sendMessage in this file' survives verbatim.
+3. Flux pre-wiring comments implemented+tested: guard realpath-canonical (T1b junction-escape -> deny), server sha pinned 4a195fe1… asserted every PreInvocation via gate.py (MISMATCH/MISSING => ephemeralMessage), ag_events.jsonl 256KB double-rotate.
