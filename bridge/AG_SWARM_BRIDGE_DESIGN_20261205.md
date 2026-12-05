@@ -70,3 +70,10 @@ T5 AG session of 50 tool calls grows ag_events.jsonl <= 50KB
 1. **AG Receipt Law (enforced)**: handoff/from_ag/<TASK_ID>/REPORT.json must carry per-artifact {path, sha256(64hex), bytes} + console_errors[] + http_status[] + verdict. Swarm side recomputes every digest before scoring (audit lane proven in-process: catches both mismatch and byte-identical-spoof classes — cf. ag_vis_r1 duplicate-PNG incident). Contract pinned in handoff/for_ag/bridge_law.json.
 2. **Aeye cross-sight (2 processes, standalone-pinned)**: aeye_watcher.py gains t3 ag_tail_loop (READ-ONLY tail of bridge/ag_events.jsonl + from_ag tree -> TELEGRAM_DIFF.md; READ_ONLY Bot-API guard untouched). Sibling ag_ping.py (pythonw PID 21688) owns ALL outbound: sendMessage to thread 52402, allowlist {Stop, REPORT drops, audit results}, >=8s apart, <=30/hour, deduped, 380-char cap. Watcher law 'no sendMessage in this file' survives verbatim.
 3. Flux pre-wiring comments implemented+tested: guard realpath-canonical (T1b junction-escape -> deny), server sha pinned 4a195fe1… asserted every PreInvocation via gate.py (MISMATCH/MISSING => ephemeralMessage), ag_events.jsonl 256KB double-rotate.
+
+
+## Amendment 3 — Unified Truth Habits (Guru ruling 2026-12-05T17:15Z, ratified by Flux)
+1. **Single Active Baton** — exactly one task JSON in `for_ag/`; superseded drops go to `_archive/` first.
+2. **Immutable Run Folders** — each pass = new `from_ag/<task_id>-rN/REPORT.json`; prior reports never overwritten (explains 1ff1b286 vs 833bee07: Turn-2 overwrite, now structurally impossible).
+3. **Unified Craft Disposition** — every brand catch gets an explicit `fold-into-PR:<n>` or `craft-card:<id>` in the next task; ledger at `for_ag/bridge_law.json:dispositions_open` (shield/nbsp/footer all FOLDED @ main 3e86163; vis2 BLOCKED-AUTH).
+Bridge law file sha after amendment: 3c1a036f2f683951… (full in lane).
