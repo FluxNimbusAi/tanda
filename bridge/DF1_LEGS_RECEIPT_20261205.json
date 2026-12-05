@@ -1,0 +1,81 @@
+{
+ "schema": "df1-legs/v1",
+ "ts": "2026-12-05T22:42:52Z",
+ "bill": "0xc0901cFD785c31DCB7c4f93620f46EAd11910222",
+ "token": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+ "seats": [
+  "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F",
+  "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b"
+ ],
+ "amount_each": 250000,
+ "legs": {
+  "create": {
+   "tx": "0xe6b7947859b0a8fc9b9f87ef7732a0925da65f7c8feb0a2abddb1f5fe1aa9d7b",
+   "block": 38587121,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "addExpense1": {
+   "tx": "0x60059b23d385f3968e7365d7a11a3b01528f88213c5e4eaebf6ea7ce256035d3",
+   "block": 38587123,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "topup_A_to_B": {
+   "tx": "0xdf9ede034ed11000384cfdbcebeece95f5d7cccdb01b46663c458470b69753c2",
+   "block": 38587290,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "fund_A": {
+   "tx": "0x27989005d01f78a94ab241d68d06df6f42c6d94432fae20caceec62593f8e6aa",
+   "block": 38587268,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "fund_B": {
+   "tx": "0x419a3cd15a27d001a49635c291311a540bbf656777fb481a70a360bc1d6a6914",
+   "block": 38587291,
+   "status": "0x1",
+   "from": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  "initiate": {
+   "tx": "0xab4e75b1092b724d8f23aaf698700aabf0f9f51facbbfe989251933589031249",
+   "block": 38587292,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "confirm_A": {
+   "tx": "0xca20c8ae09606b03d6fb6affb4b5256affb5789dbf6bc0afe00a67b753752d6e",
+   "block": 38587314,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  },
+  "confirm_B": {
+   "tx": "0xbc35d53d9d666d13e6e619681fe59cefb6f1ef885820b850d3ab249ddb17435b",
+   "block": 38587316,
+   "status": "0x1",
+   "from": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  "addExpense2": {
+   "tx": "0x480f33993a68ff16d35bf756c01c57e12b4ba9455b06fe19ab280b8a4266684a",
+   "block": 38587265,
+   "status": "0x1",
+   "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f"
+  }
+ },
+ "settlement0": {
+  "total": 500000,
+  "expectedMask": 3,
+  "confirmedMask": 3,
+  "fullyConfirmedAt": 1796510271,
+  "execute_after": 1796513871
+ },
+ "pending_legs": [
+  "execute",
+  "claim_seatA",
+  "claim_seatB"
+ ],
+ "finalize_cron": "63deecc8fda8 (23:48Z, catch_up)",
+ "note": "seat wallets are SW-A/SW-B (vault_e1c61dc0e920 acct0/1). 0x31509269\u2026 is the guardian wallet \u2014 funded-only, holds no seat; Aeye watchlist should key on the two seat addresses for leg hashes."
+}
