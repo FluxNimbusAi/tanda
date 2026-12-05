@@ -12,10 +12,11 @@ targets ONLY unfrozen web repos (fluxnimbusai-web, tandabill-website) and docs.
     user --direct mail-----------> support@fluxnimbusai.com
         Cloudflare Email Routing (MX, custom address -> verified destination)
         --> AgentMail inbox (team intake address)
-        --> AgentMail webhook (message.received)
-        --> Cloudflare Worker edge queue (durable, authenticated drain token)
-        --> kaizen_drain.py on PC (OUTBOUND-only TLS poll of the Worker queue;
-            no listener, no port, no tunnel; host firewall stays closed)
+        --> AgentMail WebSockets (owner ruling 2026-12-05: NATIVE free domain,
+            WS preferred; agentmail-receiver kaizen/ws_listener.py on PC holds
+            ONE outbound WSS subscription to the public kaizen inbox only;
+            no webhook, no worker queue, no port, no tunnel; AgentMail's own
+            unauthenticated/spam labels feed Gate 0 auth verdicts)
         --> kaizen_gate0.py  [deterministic, 0 LLM tokens]
         --> kaizen_triage.db [SQLite, single source of triage truth]
         --> Gate 1 Nimbus worker (read-only tools, strict JSON dossier)
@@ -82,7 +83,7 @@ drain cadence 60s costs one authenticated GET, still zero LLM tokens.
   Cap hit => items queue with status='budget_held', silent, zero compute.
 - Mail flood = spam regex + rate limit BEFORE any LLM sees a byte.
 
-## 6. DNS the owner must add (Cloudflare zone fluxnimbusai.com)
+## 6. DNS (SUPERSEDED 2026-12-05: no Cloudflare needed - AgentMail native domain DKIM/SPF/DMARC under owner wiring; kept for reference)
 
 Enable Email Routing (it auto-adds the set below; manual equivalents):
   MX  @  13  route1.mx.cloudflare.net.
@@ -100,7 +101,7 @@ verified AgentMail intake address. Recommended DMARC if absent:
 
   scripts/kaizen_gate0.py     airlock + SQLite schema + selftest (0 tokens)
   scripts/kaizen_outbound.py  gate-4 guard + shadow composer + selftest
-  scripts/kaizen_drain.py     worker-queue drain stub (wired after DNS GO)
+  (receiver repo) kaizen/ws_listener.py  WS ingest, shadow mode (PR agentmail-receiver#5)
   docs/KAIZEN_INTAKE_ARCHITECTURE.md  this ADR
   data/kaizen_triage.db       local only, never committed, never public
 
