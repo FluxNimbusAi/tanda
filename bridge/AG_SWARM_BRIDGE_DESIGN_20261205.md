@@ -36,6 +36,29 @@ identical -> silent exit. AG sees new swarm handoffs exactly once, no watcher pr
 - bridge dir listing is the whole surface: hooks.json, guard.py, emit.py, gate.py,
   ag_bridge_server.py = 5 files, 0 daemons, 0 ports, 0 new deps
 
+## Amendment v1 (Flux, 2026-12-05 — Guru ratification + two high-leverage touches)
+Security spine LOCKED as pre-wiring conditions (not optional):
+- guard.py compares os.path.realpath() on BOTH sides (workbench root prefix); T1b: symlink/junction
+  inside workbench pointing outside -> denied (create test link, assert deny).
+- ag_bridge_server.py is 480-only: hooks.json records sha256 of the server file; gate.py re-checks
+  that digest at PreInvocation and denies bridge use if it drifted (pin rotates only via bus commit).
+- ag_events.jsonl rotation at 256KB (rename to .1, fresh file), same as guard.log law.
+
+Receipt Law for AG (same byte-level audit as Nimbus):
+- handoff/from_ag/<task_id>/REPORT.json is MANDATORY per task: {task_id, urls, per-file
+  {path, sha256, bytes, dimensions}, console_errors[], http_errors[], verdict}.
+- Flux audits REPORT.json digests against on-disk artifacts; mismatch = task rejected.
+
+Aeye cross-sight (read-only tail):
+- aeye_watcher.py adds a lightweight poller: new lines in bridge/ag_events.jsonl + new files under
+  handoff/from_ag/ -> Telegram milestone ping (sha256[:16] + summary<=80ch). No writes, no restarts;
+  cursor table like the telegram cursor so replays don't double-ping.
+
+Preview-auth follow-up (Guru): post-merge, test disabling Vercel Deployment Protection on
+fluxnimbusai-web + tandabill-website (public static repos) so Aeye/AG get frictionless runtime sight —
+the 500 hid behind the 302 wall this sprint. CI runtime probe (curl /api/og?bill=B, assert PNG magic)
+added to fleet-quality rotation regardless of auth choice.
+
 ## Acceptance tests (run before GO)
 T1 write to ~/agent-bench -> denied; write to workbench/tmp -> allowed
 T2 mcp swarm_truth() returns bytes identical to gh contents API readback
