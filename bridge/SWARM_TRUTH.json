@@ -7,11 +7,6 @@
   "rp":"live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
  },
  "last_tick":"12-04 21:5xZ nimbus: addendum lanes CLOSED (#262 dup-closed; readbacks posted). Flux: OG/testnet sweep + READY FOR PHONE SMOKE co-sign. submit HELD for owner GO.",
- "m6":{
-  "builder":"Nimbus",
-  "reviewer_press":"Flux"
- },
- "w3":"hammer=TrackC portal cutover DONE incl. chrome-audit re-shoots; Sepolia dead in ship code since #248",
- "miniapp_main":"FROZEN during awaiting_review (owner guardrail 12-05; label review-freeze #268-#271,#274)",
- "ssot":"miniapp PR#274 (REWARDS_TRUST_SSOT); truth map d124ff12 (tanda bridge/)"
+ "main":"FROZEN-awaiting_review; review-freeze on #268-#274",
+ "ssot":"miniapp PR#274 + bridge/DOMAIN_REPO_TRUTH_MAP.md"
 }
