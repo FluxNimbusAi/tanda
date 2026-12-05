@@ -1,0 +1,314 @@
+{
+ "pm_locked": {
+  "USDC": 52786160734,
+  "WLD": 173054087579921445082265,
+  "WETH": 10184250127668467,
+  "ETH": 4179986176404869657
+ },
+ "prices": {
+  "ETH_USD": 1.3041879609739418e-21,
+  "WLD_USD": 2.1985674178587257e-25
+ },
+ "pools": [
+  {
+   "c0": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 500,
+   "ts": 10,
+   "poolId": "0xbf415332fad64886704ccbaeff2cc16e505ea746a042dba9af9be9dd23da91ff",
+   "sqrtP": "0x7dddcba9241435634ce",
+   "tick": -291473,
+   "protoFee": 0,
+   "lpFee": 500,
+   "liquidity": 55912500,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 1.1806404094552268e-06,
+    "token1_usd_side": 2.6216747118000277e-07,
+    "price": 0.21985674178587258
+   }
+  },
+  {
+   "c0": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 3000,
+   "ts": 60,
+   "poolId": "0x4ca0af0122d384225dc0be3702e42cfc81d22d442fd595ddd0edfc5d1c2b23cf",
+   "sqrtP": "0x741a3b1a40574e80c68",
+   "tick": -293088,
+   "protoFee": 0,
+   "lpFee": 3000,
+   "liquidity": 118903460314,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.002721896207244769,
+    "token1_usd_side": 0.0005142757579761366,
+    "price": 0.18706955740375988
+   }
+  },
+  {
+   "c0": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 10000,
+   "ts": 200,
+   "poolId": "0x081028d60635d39241285edb01f6d6503b244eed2547333649daf2fe27c4a5b4",
+   "sqrtP": "0x735d28edf743a045e1b",
+   "tick": -293216,
+   "protoFee": 0,
+   "lpFee": 10000,
+   "liquidity": 25439656671816,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.586083911085395,
+    "token1_usd_side": 0.10933049602438343,
+    "price": 0.18469712923061668
+   }
+  },
+  {
+   "c0": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 100,
+   "ts": 1,
+   "poolId": "0xb0704d41ff16c498ca185e09dc03db674cd2d08a33f545e5caeadb6a8784350a",
+   "sqrtP": "0x739d1c520bf193294e1",
+   "tick": -293172,
+   "protoFee": 0,
+   "lpFee": 100,
+   "liquidity": 854483531331,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.019643227712911403,
+    "token1_usd_side": 0.0036802148105483184,
+    "price": 0.18549787710050272
+   }
+  },
+  {
+   "c0": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 1,
+   "ts": 1,
+   "poolId": "0x0b1081a471dcaffb661b55eb1f5d459483b78ab7d7b3fef54a652b8ebd18638f",
+   "sqrtP": "0xd21bc69d51fa7ca1e4a",
+   "tick": -281225,
+   "protoFee": 0,
+   "lpFee": 1,
+   "liquidity": 0,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.0,
+    "token1_usd_side": 0.0,
+    "price": 0.6126430127978143
+   }
+  },
+  {
+   "c0": "0x4200000000000000000000000000000000000006",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 500,
+   "ts": 10,
+   "poolId": "0x45c70c27c25654e8c73bc0d63ba350144de8207a73c53d38409d3e127d993dc7",
+   "sqrtP": "0x25de27c097dcc3a1acf64",
+   "tick": -204588,
+   "protoFee": 0,
+   "lpFee": 500,
+   "liquidity": 287317723006,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 7.877183250177014e-05,
+    "token1_usd_side": 0.10376060836879095,
+    "price": 1304.187960973942
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 500,
+   "ts": 10,
+   "poolId": "0xeada04d0447f015256ba67e48f1ef027116ce0b5120b00c06f0f1beda254386a",
+   "sqrtP": "0x261b2fc2149b7683a9efb",
+   "tick": -204462,
+   "protoFee": 0,
+   "lpFee": 500,
+   "liquidity": 25526091714,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 6.954521450325969e-06,
+    "token1_usd_side": 0.009276411931767689,
+    "price": 1320.6611460873974
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 3000,
+   "ts": 60,
+   "poolId": "0xdb8cd015e8215cc0db26b1ab687d1412a90deb05abf0e6d7f4464403be1db806",
+   "sqrtP": "0x25f896c7cc7f777805665",
+   "tick": -204533,
+   "protoFee": 0,
+   "lpFee": 3000,
+   "liquidity": 477928681079,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.00013067394976226635,
+    "token1_usd_side": 0.1730676097229076,
+    "price": 1311.3100916006872
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 10000,
+   "ts": 200,
+   "poolId": "0xfe4c528d02111449b2ff7acdfcbabb3b5c29dd2bad2bfa721b59eb3058692fd2",
+   "sqrtP": "0x25e266171a12eeb34ac91",
+   "tick": -204579,
+   "protoFee": 0,
+   "lpFee": 10000,
+   "liquidity": 5120966982,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 1.4033643586391243e-06,
+    "token1_usd_side": 0.001850172131579032,
+    "price": 1305.329998119098
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+   "fee": 100,
+   "ts": 1,
+   "poolId": "0x813da1c1342cfa605f4569d98ea432a724ed956ec03d368dcb3e15086237c21e",
+   "sqrtP": "0x36628bed0c798bb092ad9",
+   "tick": -197347,
+   "protoFee": 0,
+   "lpFee": 100,
+   "liquidity": 31359457448,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 5.986436296240403e-06,
+    "token1_usd_side": 0.01626474809743565,
+    "price": 2690.0329663030866
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "fee": 500,
+   "ts": 10,
+   "poolId": "0x19251f9c7d65287ce3a8e89a222c09df912c87c3535579388ae5067a3f60c2af",
+   "sqrtP": "0xfffd8963efd1fc6a506488495d951d5263988d25",
+   "tick": 887271,
+   "protoFee": 0,
+   "lpFee": 500,
+   "liquidity": 0,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.0,
+    "token1_usd_side": 0.0,
+    "price": 3.4025678683638813e+38
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "fee": 3000,
+   "ts": 60,
+   "poolId": "0x6ac7fd6fc12d46952086ebd92d5fe81d1efaa1fa49a724b51295220bd76140fc",
+   "sqrtP": "0x54657e10d96a51c14d952d66ff",
+   "tick": 88714,
+   "protoFee": 0,
+   "lpFee": 3000,
+   "liquidity": 8370693681235818475,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.0009820099125674767,
+    "token1_usd_side": 7.064568714296748,
+    "price": 7122.761593225858
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "fee": 10000,
+   "ts": 200,
+   "poolId": "0xc0f6ca4ca699f6cab037e84441a8ec61b65bdff284f75107912bc198010606a1",
+   "sqrtP": "0x53e9642ef780d515ec5d52a96f",
+   "tick": 88599,
+   "protoFee": 0,
+   "lpFee": 10000,
+   "liquidity": 6270858135551533733,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.0007399172637923942,
+    "token1_usd_side": 5.261982721007534,
+    "price": 7041.170867514051
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "fee": 100,
+   "ts": 1,
+   "poolId": "0x1fe2c7470529e363b290892491d42d4f2a14e4a65696f5466af2470e5cfa18e5",
+   "sqrtP": "0x53fdfa325bd29472e5212b2dfa",
+   "tick": 88618,
+   "protoFee": 0,
+   "lpFee": 100,
+   "liquidity": 661727138503232,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 7.80044067068085e-08,
+    "token1_usd_side": 0.0005557985129432101,
+    "price": 7054.67268583794
+   }
+  },
+  {
+   "c0": "0x0000000000000000000000000000000000000000",
+   "c1": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+   "fee": 1,
+   "ts": 1,
+   "poolId": "0xaf9c8a9aa25e8a891f5574cc39e652d86aff59738b9d9d0cee504f343139ff25",
+   "sqrtP": "0x47da110a2ee5fb3c084ad9de38",
+   "tick": 85496,
+   "protoFee": 0,
+   "lpFee": 1,
+   "liquidity": 0,
+   "tvl_words": [
+    "ERR:execution reverted"
+   ],
+   "depth_1pct": {
+    "token0": 0.0,
+    "token1_usd_side": 0.0,
+    "price": 5162.6843974883195
+   }
+  }
+ ]
+}
