@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TandaBill · Native MCP App (SEP-1865)</title>
+  <style>
+    :root {
+      --ground: #050507;
+      --card: #0b0d14;
+      --surface: #121520;
+      --surface-raised: #171b29;
+      --ink: #f3f5fa;
+      --muted: #a6aec3;
+      --dim: #838ca3;
+      --pink: #ff3e7f;
+      --pink-ink: #1a0410;
+      --blue: #3ec8ff;
+      --green: #32d583;
+      --green-ink: #7df2b3;
+      --amber: #f5b547;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.16);
+      --radius-card: 22px;
+      --radius-pill: 999px;
+      --ease: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      min-height: 100dvh;
+    }
+
+    .ambient-aura {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(480px 320px at 18% 8%, rgba(255, 62, 127, 0.11), transparent 72%),
+        radial-gradient(500px 340px at 84% 16%, rgba(62, 200, 255, 0.10), transparent 74%);
+      z-index: 0;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 18px 24px 40px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .shield-mark { display: block; flex-shrink: 0; }
+
+    .wordmark {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .status-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--green-ink);
+      cursor: default;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(50, 213, 131, 0.7);
+      flex-shrink: 0;
+    }
+
+    .intent-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 4px 6px 4px 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--hairline-strong);
+    }
+
+    .intent-spark {
+      color: var(--blue);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .intent-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .intent-input::placeholder { color: var(--muted); }
+
+    .intent-go {
+      min-height: 44px;
+      min-width: 68px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--surface-raised);
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .intent-go:hover { background: rgba(62, 200, 255, 0.18); }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: center;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .mode-btn.is-active {
+      background: linear-gradient(135deg, rgba(255, 62, 127, 0.18), rgba(62, 200, 255, 0.14));
+      border-color: rgba(62, 200, 255, 0.55);
+      color: #ffffff;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(16, 19, 30, 0.94) 0%, rgba(11, 13, 20, 0.98) 100%);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .eyebrow-pink { color: var(--pink); }
+
+    .hero-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .hero-figure {
+      margin: 0;
+      font-size: 2.3rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: #ffffff;
+    }
+
+    .card-subtitle {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .badge-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .flat-tag {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(50, 213, 131, 0.11);
+      border: 1px solid rgba(50, 213, 131, 0.35);
+      color: var(--green-ink);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: default;
+      user-select: none;
+    }
+
+    .flat-tag.is-blue {
+      background: rgba(62, 200, 255, 0.10);
+      border-color: rgba(62, 200, 255, 0.35);
+      color: #a6e8ff;
+    }
+
+    .info-panel {
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .info-k { color: var(--muted); }
+    .info-v { color: #ffffff; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+    .info-v.is-green { color: var(--green-ink); }
+    .info-v.is-amber { color: var(--amber); }
+
+    .oracle-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .oracle-step {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .oracle-label { color: var(--ink); font-weight: 600; }
+    .oracle-state { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .oracle-state.is-pass { color: var(--green-ink); }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cta-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--pink);
+      color: var(--pink-ink);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: block;
+      text-align: center;
+      transition: filter var(--ease);
+    }
+
+    .cta-primary:hover { filter: brightness(1.06); }
+
+    .cta-secondary {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+      text-align: center;
+    }
+
+    .cta-secondary:hover { border-color: rgba(62, 200, 255, 0.5); }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(50, 213, 131, 0.12);
+      border: 1px solid rgba(50, 213, 131, 0.45);
+      color: var(--green-ink);
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .feedback-box.is-warn {
+      background: rgba(245, 181, 71, 0.12);
+      border-color: rgba(245, 181, 71, 0.5);
+      color: #ffd992;
+    }
+
+    .merkle-bar {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(62, 200, 255, 0.05);
+      border: 1px solid rgba(62, 200, 255, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .merkle-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .merkle-title { font-size: 0.76rem; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.05em; }
+    .merkle-meta { font-size: 0.76rem; color: var(--muted); }
+
+    .merkle-root {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-aura" aria-hidden="true"></div>
+
+  <main class="stage">
+    <div class="shell">
+      <header class="brand-bar">
+        <div class="brand-lockup" aria-label="TandaBill MCP App">
+          <svg class="shield-mark" width="30" height="34" viewBox="0 0 32 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="tbShieldRim" x1="2" y1="2" x2="30" y2="34" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff3e7f"/>
+                <stop offset="100%" stop-color="#3ec8ff"/>
+              </linearGradient>
+              <linearGradient id="tbShieldFill" x1="4" y1="4" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="rgba(255, 62, 127, 0.14)"/>
+                <stop offset="100%" stop-color="rgba(62, 200, 255, 0.12)"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 2.5L28.5 7.4V17.4C28.5 25.1 23.1 31.1 16 33.5C8.9 31.1 3.5 25.1 3.5 17.4V7.4L16 2.5Z"
+                  fill="url(#tbShieldFill)" stroke="url(#tbShieldRim)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 7L24.5 10.4V17.2C24.5 22.6 20.8 27 16 28.9C11.2 27 7.5 22.6 7.5 17.2V10.4L16 7Z"
+                  stroke="rgba(255,255,255,0.18)" stroke-width="1.1" stroke-linejoin="round"/>
+          </svg>
+          <span class="wordmark">TandaBill · MCP App</span>
+        </div>
+
+        <span class="status-readout">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>World Chain 480 · PBH 2s</span>
+        </span>
+      </header>
+
+      <div class="intent-bar">
+        <span class="intent-spark" aria-hidden="true">✦</span>
+        <input id="mcpIntentInput" class="intent-input" type="text" placeholder="Split $84 dinner or open $15k escrow" autocomplete="off">
+        <button id="mcpAdaptBtn" class="intent-go" type="button">Adapt</button>
+      </div>
+
+      <nav class="mode-row" role="tablist" aria-label="Living Object MCP Modes">
+        <button id="modeSplit" class="mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="split">Dinner $84</button>
+        <button id="modeErc8183" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="erc8183">ERC-8183 Job</button>
+        <button id="modeAgentKit" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="agentkit">AgentKit x402</button>
+      </nav>
+
+      <section id="appCard" class="card" aria-live="polite"></section>
+
+      <section class="merkle-bar" aria-label="Onchain Merkle Provenance">
+        <div class="merkle-head">
+          <span class="merkle-title">Chain 480 Provenance Root</span>
+          <span id="merkleStats" class="merkle-meta">25 runs · 189 artifacts · 0 mismatches</span>
+        </div>
+        <span id="merkleRootVal" class="merkle-root">0xdf5254f721d680ecf667f400b26ab0afb1c59ef3a9cbfc797667ee7f6b302c0a</span>
+        <button id="verifyMerkleBtn" class="cta-secondary" type="button">Verify Run Proof</button>
+        <div id="merkleResultBox" class="feedback-box" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const VERIFIED_PROVENANCE = {
+        merkleRoot: "0xdf5254f721d680ecf667f400b26ab0afb1c59ef3a9cbfc797667ee7f6b302c0a",
+        runs: 25,
+        artifacts: 189,
+        mismatches: 0,
+        featuredTask: "tandahbs_constitution_lab_r2",
+        featuredSha: "4607536ab6e9e9ef068f8962aeee178e29327fd28a280bd644354e96a4253145"
+      };
+
+      const state = {
+        mode: "split",
+        splitTotal: 84,
+        splitWays: 4,
+        splitSettled: false,
+        evaluatorRun: false,
+        ercReleased: false,
+        agentFeedback: null,
+        agentSpentToday: 36,
+        merkleVerified: false
+      };
+
+      const appCard = document.getElementById("appCard");
+      const intentInput = document.getElementById("mcpIntentInput");
+      const adaptBtn = document.getElementById("mcpAdaptBtn");
+      const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+      const verifyMerkleBtn = document.getElementById("verifyMerkleBtn");
+      const merkleResultBox = document.getElementById("merkleResultBox");
+
+      function el(tag, props = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) {
+          if (v === undefined || v === null || v === false) continue;
+          if (k === "className") node.className = v;
+          else if (k === "id") node.id = v;
+          else if (k === "type") node.type = v;
+          else if (k.startsWith("on") && typeof v === "function") {
+            node.addEventListener(k.slice(2).toLowerCase(), v);
+          } else {
+            node.setAttribute(k, String(v));
+          }
+        }
+        for (const ch of children.flat()) {
+          if (ch === null || ch === undefined || ch === false) continue;
+          if (typeof ch === "string" || typeof ch === "number") {
+            node.appendChild(document.createTextNode(String(ch)));
+          } else {
+            node.appendChild(ch);
+          }
+        }
+        return node;
+      }
+
+      function setCardChildren(...nodes) {
+        appCard.replaceChildren(...nodes.filter(Boolean));
+      }
+
+      function makeRow(k, v, cls = "") {
+        return el(
+          "div",
+          { className: "info-row" },
+          el("span", { className: "info-k" }, k),
+          el("span", { className: cls ? `info-v ${cls}` : "info-v" }, v)
+        );
+      }
+
+      function fmtUsd(n) {
+        return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function renderSplit() {
+        const perSeat = fmtUsd(state.splitTotal / state.splitWays);
+        const settledBox = state.splitSettled
+          ? el("div", { id: "splitSettledBanner", className: "feedback-box" }, `Settled in 2s (PBH Top-of-Block) · ${perSeat} paid · 12¢ flat routed to Community River.`)
+          : null;
+
+        setCardChildren(
+          el("div", { className: "card-top" },
+            el("span", { className: "eyebrow eyebrow-pink" }, "HUMAN-FIRST PBH SETTLEMENT"),
+            el("span", { className: "info-k" }, "World ID 4.0 Session")
+          ),
+          el("div", { className: "hero-block" },
+            el("h1", { className: "card-title" }, "Dinner Split"),
+            el("p", { className: "hero-figure" }, perSeat),
+            el("p", { className: "card-subtitle" }, `Your 1/${state.splitWays} share of ${fmtUsd(state.splitTotal)} paid to @maya (verified organizer).`)
+          ),
+          el("div", { className: "badge-strip" },
+            el("span", { className: "flat-tag" }, "genesis_issued_at: 2024-09-14 (26 mo)"),
+            el("span", { className: "flat-tag is-blue" }, "PBH Top-of-Block Priority")
+          ),
+          el("div", { className: "info-panel" },
+            makeRow("Verification Anchor", "World ID 4.0 · One-time unlinkable nullifier", "is-green"),
+            makeRow("Execution Lane", "Custom Reth 2s PBH (Human Priority)", "is-green"),
+            makeRow("72h Self-Rescue", "1-tap 100% pull-back if unclaimed")
+          ),
+          settledBox,
+          el("div", { className: "action-stack" },
+            el("button", {
+              id: "paySplitBtn",
+              className: "cta-primary",
+              type: "button",
+              onClick: () => {
+                state.splitSettled = true;
+                render();
+              }
+            }, state.splitSettled ? `Paid ${perSeat} ✓` : `Pay ${perSeat} (PBH)`)
+          )
+        );
+      }
+
+      function renderErc8183() {
+        const evalLines = [
+          { name: "Line 1 · PC Build & Spec (Nimbus + AG)", done: state.evaluatorRun },
+          { name: "Line 2 · Laptop Red-Team (Qwen4 + Xixi)", done: state.evaluatorRun },
+          { name: "Line 3 · Independent SHA Audit (Flux + Aeye)", done: state.evaluatorRun }
+        ];
+
+        const evalBanner = state.ercReleased
+          ? el("div", { id: "ercReleasedBanner", className: "feedback-box" }, "$15,000.00 released on World Chain 480 · Merkle audit receipt anchored in afterAction hook.")
+          : state.evaluatorRun
+            ? el("div", { id: "ercEvalBanner", className: "feedback-box" }, "3-Line TandaSwarm Evaluator Oracle: PASS ✓ — Ready for ERC-8183 release.")
+            : null;
+
+        setCardChildren(
+          el("div", { className: "card-top" },
+            el("span", { className: "eyebrow" }, "ERC-8183 ESCROW · EVALUATOR ORACLE"),
+            el("span", { className: "info-k" }, "Invoice #4812")
+          ),
+          el("div", { className: "hero-block" },
+            el("h1", { className: "card-title" }, "Contractor Milestone"),
+            el("p", { className: "hero-figure" }, "$15,000.00"),
+            el("p", { className: "card-subtitle" }, "Provider: Northstar Build Co. · Evaluated by TandaSwarm")
+          ),
+          el("div", { className: "info-panel" },
+            makeRow("beforeAction Hook", "TandaHBS Trusted ✓ (Sybil Guard)", "is-green"),
+            makeRow("Evaluator Role", "TandaSwarm Multi-Node Oracle", "is-green"),
+            makeRow("afterAction Hook", "Merkle Provenance Root + $5 Community Fee")
+          ),
+          el("div", { className: "oracle-grid" },
+            ...evalLines.map((line) =>
+              el("div", { className: "oracle-step" },
+                el("span", { className: "oracle-label" }, line.name),
+                el("span", { className: line.done ? "oracle-state is-pass" : "oracle-state" }, line.done ? "PASS ✓" : "Ready")
+              )
+            )
+          ),
+          evalBanner,
+          el("div", { className: "action-stack" },
+            el("button", {
+              id: "runEvaluatorBtn",
+              className: "cta-secondary",
+              type: "button",
+              onClick: () => {
+                state.evaluatorRun = true;
+                render();
+              }
+            }, state.evaluatorRun ? "3-Line Evaluator Gate: PASS ✓" : "Run 3-Line Evaluator Gate"),
+            el("button", {
+              id: "releaseErc8183Btn",
+              className: "cta-primary",
+              type: "button",
+              onClick: () => {
+                state.evaluatorRun = true;
+                state.ercReleased = true;
+                render();
+              }
+            }, state.ercReleased ? "Released $15,000.00 ✓" : "Release $15,000.00")
+          )
+        );
+      }
+
+      function renderAgentKit() {
+        const remaining = Math.max(0, 150 - state.agentSpentToday);
+        const fb = state.agentFeedback
+          ? el("div", {
+              id: "x402FeedbackBanner",
+              className: state.agentFeedback.warn ? "feedback-box is-warn" : "feedback-box"
+            }, state.agentFeedback.text)
+          : null;
+
+        setCardChildren(
+          el("div", { className: "card-top" },
+            el("span", { className: "eyebrow eyebrow-pink" }, "WORLD AGENTKIT BETA · X402"),
+            el("span", { className: "info-k" }, "4-Link Proof")
+          ),
+          el("div", { className: "hero-block" },
+            el("h1", { className: "card-title" }, "Human-Sponsored Agent #402"),
+            el("p", { className: "hero-figure" }, `$${remaining}.00`),
+            el("p", { className: "card-subtitle" }, "Remaining daily allowance bounded by @maya ($25/tx cap).")
+          ),
+          el("div", { className: "info-panel" },
+            makeRow("1. Verified Human", "@maya · World ID 4.0", "is-green"),
+            makeRow("2. Delegated Agent", "Agent #402 · ERC-8004 Registry", "is-green"),
+            makeRow("3. Spend Bounds", "$25/tx · $150/day · Standard Bot Blockspace"),
+            makeRow("4. Settlement Fee", "Standard fees -> Community River")
+          ),
+          fb,
+          el("div", { className: "action-stack" },
+            el("button", {
+              id: "runX402ValidBtn",
+              className: "cta-primary",
+              type: "button",
+              onClick: () => {
+                if (state.agentSpentToday + 18 <= 150) {
+                  state.agentSpentToday += 18;
+                  state.agentFeedback = {
+                    warn: false,
+                    text: "Settled $18.00 via x402 · Standard Bot Blockspace -> Community River."
+                  };
+                }
+                render();
+              }
+            }, "Run Valid $18 x402 Call"),
+            el("button", {
+              id: "runX402OverBtn",
+              className: "cta-secondary",
+              type: "button",
+              onClick: () => {
+                state.agentFeedback = {
+                  warn: true,
+                  text: "Blocked: $90.00 exceeds $25/tx human cap — $0 moved."
+                };
+                render();
+              }
+            }, "Test Over-Cap $90 Call")
+          )
+        );
+      }
+
+      function render() {
+        modeBtns.forEach((btn) => {
+          const active = btn.dataset.mode === state.mode;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        if (state.mode === "split") renderSplit();
+        else if (state.mode === "erc8183") renderErc8183();
+        else renderAgentKit();
+      }
+
+      function applyIntent(raw) {
+        const lower = (raw || "").toLowerCase();
+        if (/(x402|agent|bot|api)/.test(lower)) state.mode = "agentkit";
+        else if (/(15k|15,000|escrow|8183|milestone|contractor)/.test(lower)) state.mode = "erc8183";
+        else {
+          const amt = raw.match(/\$\s*(\d+(?:\.\d+)?)/);
+          if (amt) state.splitTotal = parseFloat(amt[1]);
+          state.mode = "split";
+          state.splitSettled = false;
+        }
+        render();
+      }
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mode = btn.dataset.mode || "split";
+          render();
+        });
+      });
+
+      adaptBtn.addEventListener("click", () => applyIntent(intentInput.value));
+
+      verifyMerkleBtn.addEventListener("click", () => {
+        state.merkleVerified = true;
+        merkleResultBox.hidden = false;
+        merkleResultBox.textContent =
+          `Merkle Proof VALID ✓ (${VERIFIED_PROVENANCE.runs}/${VERIFIED_PROVENANCE.runs} verified · ${VERIFIED_PROVENANCE.featuredTask} · sha ${VERIFIED_PROVENANCE.featuredSha.slice(0, 12)}…)`;
+      });
+
+      // Listen for SEP-1865 MCP App tool-result messages from host iframe bridge
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.method === "ui/notifications/tool-result" && msg.params && msg.params.structuredContent) {
+          const sc = msg.params.structuredContent;
+          if (sc.mode && ["split", "erc8183", "agentkit"].includes(sc.mode)) {
+            state.mode = sc.mode;
+            render();
+          }
+        }
+      });
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qMode = params.get("mode");
+        if (qMode && ["split", "erc8183", "agentkit"].includes(qMode)) state.mode = qMode;
+      } catch (_) {}
+
+      render();
+    })();
+  </script>
+</body>
+</html>

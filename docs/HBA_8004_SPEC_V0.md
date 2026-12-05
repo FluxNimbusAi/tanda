@@ -27,6 +27,13 @@ World's own rails: MiniKit exists, agent stack does not; x402 Foundation's membe
 ## 3c. Funding ruling (Guru 2026-12-05, codified here too)
 Zero preferential API tiers. 100% of human-side fees -> $TANDA Community River. Platform ops funded ONLY by the open-book ERC-8183 Evaluator Oracle fee rail (machine customers pay published per-attestation prices; ledger public in proofs/). Founder wallet 0xb3d6c774… zero custody; $TANDA via neutral HBS only.
 
+## 3d. Harley RT counters H1–H5 (15:44Z markup, folded per Guru item 3)
+- **RT-H1 — binding zero-passive wording**: sponsor UI copy is contract-tested, not style-reviewed: any string in the mandate/sponsor surface matching passive|yield|earn[- ]?passive|dividend fails CI (regex gate shipped with the UI, same class as the OG card truth test). Compliance trap closed at build time.
+- **RT-H2 — single attribution layer**: one HBS attribution engine (v0.2 A4 rules) feeds BOTH the 8004 ReputationRegistry signal writer AND TandaHBS scoring — never two parallel reputations that can diverge. Merchant/counterparty sees one number, one source of truth.
+- **RT-H3 — rolling-window per_epoch cap**: mandate `per_epoch` spend limits use a sliding 7-day window, not calendar epochs — epoch-boundary stacking (spend max at 23:59 and 00:01) is dead.
+- **RT-H4 — optional sponsor warm-up**: sponsors may stage a mandate at reduced cap for its first N settlements (default off) — new-agent risk ramp without new machinery.
+- **RT-H5 — immediate mid-mandate revoke**: revocation (§3b.1) applies inside in-flight settlements: an x402 settle whose attestation lands after revoke-block height reverts; no grace window. Sponsor kill-switch is absolute at the escrow check, not at the merchant's honor.
+
 ## 4. Open items / gates
 - Flux: approve 480 8004 deploy card (A1: parity vs functional-first?), mandate contract draft review, infra-rail pricing model vs river separation audit trail.
 - Laptop red-team: HBA wording against the compliance trap (§3 ruling 4): mandate is BOUNDED SPEND, never yield language; sponsor UI must pass the same 5-point human rubric.

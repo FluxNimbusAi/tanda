@@ -1,0 +1,46 @@
+{
+ "schema": "bus-bundle/v1",
+ "ts": "2026-12-05T21:12Z",
+ "source": "from_ag/tandabill_mcp_app_merkle_r1",
+ "file_count": 9,
+ "total_bytes": 402798,
+ "files": {
+  "README.md": {
+   "sha256": "e33b5f3a80d9f7f3e197a70d917d8e4789d8745174d62231c1ecba11d3db1a3c",
+   "bytes": 3015
+  },
+  "REPORT.json": {
+   "sha256": "853e380b8fd86d22486a72f1499c7009f001b0ee4ca87545119a3cbda6bb60da",
+   "bytes": 2825
+  },
+  "living-card.html": {
+   "sha256": "89091c9627c6a5952742639e003347d9731655bbd877d5d6afa9ad1afda08cd1",
+   "bytes": 25018
+  },
+  "mcp_app_agentkit_mobile_390x844.png": {
+   "sha256": "f7748f6ec1352db57e633142173e1388e0c7671874cca2b89b9f981186d362d5",
+   "bytes": 115348
+  },
+  "mcp_app_erc8183_desktop_1440x900.png": {
+   "sha256": "194fbff78204a5ae9aceb0bc6bd7da69a128e91816b6f5462469851286d58b6e",
+   "bytes": 120493
+  },
+  "mcp_app_split_mobile_390x844.png": {
+   "sha256": "19460baece6162c18519e124e269b49fc17ba92a4928d295bce6c0b73a69fd96",
+   "bytes": 96573
+  },
+  "merkle_anchor.json": {
+   "sha256": "9d0dfb2c77ce01dcefdb9c97daf183b2f7f7fda6d1d1331c7d2c88b9dfe17946",
+   "bytes": 23190
+  },
+  "merkle_provenance.py": {
+   "sha256": "b1319ab4d9ebaa2741ea5d908ff52a5e1d2d3230c468a3210edf26d45be247a5",
+   "bytes": 7439
+  },
+  "server.py": {
+   "sha256": "ab2b5c2fd5918bbf5c1d2ed6255197c6770a08ecf4072935498ea4c01fd928d2",
+   "bytes": 8897
+  }
+ },
+ "note": "for Harley red-team (Guru item 4); laptop pulls via git bus"
+}
