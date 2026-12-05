@@ -17,4 +17,4 @@ Supersedes docs/TANDAHBS_CORE_SPEC_V01.md (`df23d401f194cb…`). Provenance hone
 Epoch formula on cluster-net flow; λ=0.97 recency half-life ~23 weeks; positive-replacement decay with repeat-pattern latch; comeback trigger (≥8 dormant epochs → 0.5× re-entry); cold-start `n=low-history` honesty flag; κ_c=25/epoch cluster cap; class table with Verified 1.0 / BiStander 0.4 / Agent 0.15 accrual weights; immutable neutrality clause (§5 verbatim).
 
 ## Status
-v0.2 DRAFT-CANONICAL. Gate: Flux rules v01+v02 specs per §4 ruling; Harley red-teams [A1]–[A5] against her original markup; Xixi's blind-spot 5–7 items fold at v0.3.
+v0.2 PASS (Flux gate #276 + §6 rulings, 2026-12-05). §6 dispositions: 1 κ_c/λ = DEFER-BY-DESIGN until supply model; 2 dispute hook = LOCKED conservative-zero until V2 guardian; 3 Sybil appendix = PROCEED → docs/HBS_SYBIL_PROOF_APPENDIX_V0.md (adversarial-first audience); 4 satellite framework = NTT confirmed, OFT revisited only if Solana defers, spec-stage until live-docs + 3rd-party audit [HUMAN_GATE] packet. Open folds for v0.3: Harley a43b3606 reconcile + RT-H1..H5 + Xixi blind-spots 5-7 as one ship (craft-card:hbs-v03).
