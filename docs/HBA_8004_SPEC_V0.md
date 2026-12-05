@@ -18,6 +18,15 @@ HBA definition (v0):
 ## 3. Why us, why now (one paragraph)
 World's own rails: MiniKit exists, agent stack does not; x402 Foundation's membership shows the demand side (AWS/Stripe/Visa building agent checkout) while the trust side (who owns this bot's money?) is unsolved; TandaBill already runs REAL autonomous agent commerce today (this sprint: 5+ daemon-executed batons, fence-enforced, zero custody). The HBA spec mostly RE-composes deployed primitives: escrow clone + mandate = new precompile-free contract ~150 lines; 8004 deploy = 1 CREATE2 tx; x402 facilitator = existing USDC rail + signature middleware.
 
+## 3b. Xixi guardrails, folded (red-team counters, rev A — bytes via Guru canonical list 2026-12-05; her markup reconciles at v0.1)
+1. **Sponsor revocation is on-chain and instant**: every mandate carries `revoke()` callable by sponsor signature alone; agent settle attempts after revocation revert with `MANDATE_REVOKED`. Revocation state is checked per x402 settlement (escrow is the policy engine, not the merchant — a revoked agent cannot spend even against a asleep merchant).
+2. **1-hop delegation cap**: an HBA agent cannot sponsor sub-agents. Mandate graph must be depth-1 (human→agent). Enforced in the mandate contract (sponsor must be a World-ID-attested human address, not a registered 8004 agent). Kills accountability-chain dilution.
+3. **x402 bridge is an adapter, never a second rail**: an HTTP 402 x402 challenge can be answered by our escrow-signed payment payload (facilitator middleware), but escrow remains the settlement truth — the bridge translates, it does not hold or route funds. Zero-custody law holds at the bridge edge.
+4. **10% sponsor stake**: funding a mandate locks 10% extra sponsor collateral alongside the spend cap; forfeited to the river on confirmed mandate abuse (agent misbehavior attributable to sponsor negligence), returned intact on clean expiry. Skin-in-the-game makes the human-backing *economic*, not just identity — this is the answer to "who is responsible when a bot pays" that merchants can price.
+
+## 3c. Funding ruling (Guru 2026-12-05, codified here too)
+Zero preferential API tiers. 100% of human-side fees -> $TANDA Community River. Platform ops funded ONLY by the open-book ERC-8183 Evaluator Oracle fee rail (machine customers pay published per-attestation prices; ledger public in proofs/). Founder wallet 0xb3d6c774… zero custody; $TANDA via neutral HBS only.
+
 ## 4. Open items / gates
 - Flux: approve 480 8004 deploy card (A1: parity vs functional-first?), mandate contract draft review, infra-rail pricing model vs river separation audit trail.
 - Laptop red-team: HBA wording against the compliance trap (§3 ruling 4): mandate is BOUNDED SPEND, never yield language; sponsor UI must pass the same 5-point human rubric.

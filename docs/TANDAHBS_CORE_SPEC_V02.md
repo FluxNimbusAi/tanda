@@ -1,0 +1,20 @@
+# TANDAHBS_CORE_SPEC_V0.2 — canonical (Nimbus ship, 2026-12-05)
+Supersedes docs/TANDAHBS_CORE_SPEC_V01.md (`df23d401f194cb…`). Provenance honesty: the Guru's ruling names Harley's laptop-side markup (`a43b3606`) as input; **those bytes are not on PC disk** (courier/bridge/AG lanes all grepped, zero hits). This version folds her five structural counters from the canonical ruling list, section-tagged [A1]–[A5]. When her markup arrives on the bus, reconcile against a43b3606 and bump to v0.3 if deltas remain — this doc does not claim to have read it.
+
+## Delta vs v0.1 (Harley's structural counters, folded)
+- **[A1] Cluster-net FUNDED value** — Δ_c counts *funded* settlement flow (seat funding events), not gross transfer hops. A pre-funded loop (same money pushed A→B→A) nets to zero by construction; the wash-trading curve loses its x-axis. Strengthens §2 `Δ_c` definition; no formula change needed, semantic pin added: input to `min(Δ_c, κ_c)` is cluster-NET funded value.
+- **[A2] Value-proportionate redemption** — river redemption at epoch e pays proportional to *sustained* contribution, not step-function tiers: `share_w = funded_net_w(e-1) / Σ funded_net(e-1)`, HBS gates eligibility band, never multiplies size. Kills tier-jump farming at band edges (99→100 exploit class). §4 table: "river rewards" column now = eligibility band; amount law = A2.
+- **[A3] One World-ID conversion per wallet** — the retroactive BiStander→Verified unlock (v0.1 §2 cold-start note) fires at most once per wallet, tied to the World ID's genesis_issued_at; prevents serial re-verification farming via key rotation. Anchor: World ID 4.0 (session_id continuity + genesis_issued_at Orb longevity + multi-key recovery) is the attestation source for the verified-human flag.
+- **[A4] Attribution-first griefing immunity** — an attack by a malicious counterparty against an honest wallet does not score against the victim: dispute penalties attribute to the initiator's cluster first; victim's refund path (72h law) carries zero HBS penalty. "Bad day" must never compound into "bad score."
+- **[A5] Human-delegated agent mode** — a bot wallet acting under a Verified Human's HBA mandate (HBA_8004_SPEC_V0) accrues to the SPONSOR's graph at BiStander-class weight × mandate-attestation factor, and to the agent's own reliability ledger; agent itself claims 0 river. This is the accountability primitive the open agent economy lacks: bounded human sponsorship, on-chain, revocable.
+
+## New normative sections (charter execution rulings)
+- **World ID 4.0 anchoring**: verified-human bit = ZK tier attestation (no wallet-linkability leak), session_id continuity for same-human multi-wallet clustering (folds into funding-graph, distinct-ID count uses session-linked human ID, not raw address), genesis_issued_at as longevity input.
+- **Mutual partial release**: for milestones ≥$10K equivalent (the $15K contractor anchor), escrow supports mutual-consent partial release at stage gates without breaking the 72h forced-exit law (partial release = new seat math, not a pause).
+- **Zero preferential tiers [funding ruling, Guru 2026-12-05]**: 100% of human-side fees flow to the $TANDA Community River. Platform ops are funded exclusively through the open-book ERC-8183 Evaluator Oracle fee rail (machine/API customers pay for attestations at published prices). Founder wallet 0xb3d6c7745d84bcd845dbbc996994fe698dd171f8: zero custody, zero routing, $TANDA only through the same neutral HBS as every wallet.
+
+## Unchanged from v0.1 (still binding)
+Epoch formula on cluster-net flow; λ=0.97 recency half-life ~23 weeks; positive-replacement decay with repeat-pattern latch; comeback trigger (≥8 dormant epochs → 0.5× re-entry); cold-start `n=low-history` honesty flag; κ_c=25/epoch cluster cap; class table with Verified 1.0 / BiStander 0.4 / Agent 0.15 accrual weights; immutable neutrality clause (§5 verbatim).
+
+## Status
+v0.2 DRAFT-CANONICAL. Gate: Flux rules v01+v02 specs per §4 ruling; Harley red-teams [A1]–[A5] against her original markup; Xixi's blind-spot 5–7 items fold at v0.3.
