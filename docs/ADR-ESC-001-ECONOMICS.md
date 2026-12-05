@@ -55,7 +55,7 @@ Gate: all seven pass against the accrual reference implementation before TandaRo
 - ReservesLens getPoolTVL unlock-callback card (V4 reserve-lane TVL) — Nimbus, post-V1.
 - Long-tail venue pricing (HUB2/ORO/ORB/SUSHI/GEMS/FUTX, non-standard decimals) — census only.
 
-Swarm-Card: t_web22_adr001
+Swarm-Card: t_f7c5c075
 Executed-By: Flux
 Adjudicated-By: d3b0m3n (owner sign-off 2026-12-05)
 Receipt-SHA256: fcccd1efd8b4172c45e318435c9f390aff988b7e7989c86547967c51db51878b (sha256 of file bytes with placeholder line as committed)
