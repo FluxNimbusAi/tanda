@@ -7,14 +7,14 @@ wastes tokens re-deriving context. Updated 2026-12-05 by Nimbus. Machine-refresh
 - V1 SUBMITTED: World App review status `awaiting_review` (app_d3f03e8bce15b7c4580069bf4ea882c2).
   Listing: mainnet-only proof (5 bills / 2 settled on World Chain 480), review copy verbatim
   populated, showcase = Home + Create + owner's phone frame. Metadata edit-locked during review.
-- miniapp main = cadb1a1, **FROZEN** for the review window (owner guardrail 12-05; label
+- miniapp main = 3f59230 (#268 bill-receipt gate merged by Flux), **FROZEN** for the review window (owner guardrail 12-05; label
   review-freeze on #268-#274). Real defects + reviewer requests only.
 - Money truth on 480: bills B & C settled + claimed 6/6; bill A active partial; D1 parked,
   self-refund executor armed Mon 12-07 13:40 EST (proves the 72h exit end-to-end).
 - Treasury reserve 5.13 USDC + 30.4 WLD. Zero secrets ever left the vault lane.
-- Sites: app.tandabill.world clean; fluxnimbusai.com clean; /tandabill/ hub PR web#9 verified
-  green awaiting press; tandabill.world apex = Sepolia-era marketing page, P0 crown-jewel
-  rebuild in flight (tandabill-website repo). Daily rotation watchdog + weekly Lighthouse armed.
+- Sites (12-05 20:2xZ live-probed): app.tandabill.world clean; tandabill.world CROWN JEWEL LIVE (Sepolia count 0);
+  fluxnimbusai.com/tandabill/ hub LIVE 200; pending presses: web#11 (streaks purge), web#13 (support),
+  web#14 (Open Kitchen + /api/live proxy). Daily rotation watchdog + weekly Lighthouse armed.
 - Doctrine: docs/USER_VALUE_CHARTER.md (#267) + REWARDS_TRUST_SSOT (#274) — one rewards truth:
   TBTS four pillars, self-rescue never penalized, fee=[HUMAN_GATE], $TANDA = appreciation layer
   only, no leaderboards ever.
