@@ -1,0 +1,1381 @@
+{
+  "schema": "bridge-law/v1",
+  "task_id": "ag_task_v3_excellence_r1",
+  "run_folder": "handoff/from_ag/ag_task_v3_excellence_r1-r1",
+  "source_task_path": "handoff/for_ag/ag_task_v3_excellence_r1.json",
+  "source_task_sha256": "98fa349230a2b69bfbbd2015d6715d156c8abb73d1af0b61664243ecccf82ac7",
+  "task_sha256": "98fa349230a2b69bfbbd2015d6715d156c8abb73d1af0b61664243ecccf82ac7",
+  "bridge_law_sha256": "3c1a036f2f683951f49b7d0d385afcfbd17810b8d7349164b4cea0f45c5d014d",
+  "prototype_root": "sandbox/one-living-object-v2",
+  "base_verified_run": "handoff/from_ag/ag_task_v2_polish_r1-r3",
+  "ts": "2026-12-05T19:15:51Z",
+  "verdict": "PASS_V3_EXCELLENCE_ZERO_DEFECTS",
+  "urls": [
+    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
+    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
+    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
+    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm"
+  ],
+  "http_status": [
+    {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
+      "status": 200,
+      "protocol": "file",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    },
+    {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
+      "status": 200,
+      "protocol": "file",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    },
+    {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
+      "status": 200,
+      "protocol": "file",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    },
+    {
+      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm",
+      "status": 200,
+      "protocol": "file",
+      "content_type": "text/html",
+      "network_ports_bound": 0,
+      "viewports_verified": [
+        "390x844",
+        "1440x900"
+      ]
+    }
+  ],
+  "console_errors": [],
+  "network_errors": [],
+  "security_gate": {
+    "innerHTML_occurrences": 0,
+    "outerHTML_occurrences": 0,
+    "insertAdjacentHTML_occurrences": 0,
+    "document_write_occurrences": 0,
+    "eval_occurrences": 0,
+    "dom_builder": "createElement + createTextNode + textContent + replaceChildren only"
+  },
+  "visual_excellence_pass": {
+    "one_accent_one_job": {
+      "primary_accent_hex": "#ff3e7f",
+      "job": "Exclusive to the single primary decision CTA (.cta-primary) per tier",
+      "verified_pink_elements_per_tier": {
+        "pizza": [
+          "payPizzaBtn"
+        ],
+        "tanda": [
+          "confirmTandaBtn"
+        ],
+        "family": [
+          "confirmFamilyBtn"
+        ],
+        "firm": [
+          "releaseFirmBtn"
+        ]
+      },
+      "competing_accents_removed": [
+        "Removed pink from .eyebrow-pink and .seat-item.is-you",
+        "Removed cyan/pink gradient from active .scenario-pill and .guardian-prompt",
+        "Removed decorative cyan from eyebrows, intent spark, status dots, View invoice button, and focus rings",
+        "Preserved brand gradient shield mark (obsidian_neon_shield folded disposition) and semantic emerald strictly for verified/ready trust status"
+      ]
+    },
+    "spacing_rhythm": {
+      "grid": "4px/8px baseline (stage 16px/20px mobile, 48px/24px desktop; shell gap 16px; card padding 20px mobile / 24px desktop; card gap 16px; balanced optical disclosure bottom margin)",
+      "readiness_banner_craft_fix": "Replaced curved border-left artifact on .readiness-banner with clean 1px border + overflow:hidden flush 3px ::before emerald bar",
+      "above_the_fold_fit": {
+        "390x844": {
+          "pizza": {
+            "cardTop": 202,
+            "cardBottom": 598,
+            "foldMarginPx": 246,
+            "fits": true
+          },
+          "tanda": {
+            "cardTop": 202,
+            "cardBottom": 562,
+            "foldMarginPx": 282,
+            "fits": true
+          },
+          "family": {
+            "cardTop": 202,
+            "cardBottom": 590,
+            "foldMarginPx": 254,
+            "fits": true
+          },
+          "firm": {
+            "cardTop": 202,
+            "cardBottom": 676,
+            "foldMarginPx": 168,
+            "fits": true
+          }
+        },
+        "1440x900": {
+          "pizza": {
+            "cardTop": 234,
+            "cardBottom": 638,
+            "foldMarginPx": 262,
+            "fits": true
+          },
+          "tanda": {
+            "cardTop": 234,
+            "cardBottom": 602,
+            "foldMarginPx": 298,
+            "fits": true
+          },
+          "family": {
+            "cardTop": 234,
+            "cardBottom": 630,
+            "foldMarginPx": 270,
+            "fits": true
+          },
+          "firm": {
+            "cardTop": 234,
+            "cardBottom": 722,
+            "foldMarginPx": 178,
+            "fits": true
+          }
+        }
+      },
+      "firm_hierarchy_390x844": {
+        "readinessBannerTop": 255,
+        "readinessBannerHeight": 38,
+        "heroFigureTop": 309,
+        "vendorPanelTop": 395
+      },
+      "firm_hierarchy_1440x900": {
+        "readinessBannerTop": 291,
+        "readinessBannerHeight": 44,
+        "heroFigureTop": 351,
+        "vendorPanelTop": 437
+      }
+    },
+    "contrast_aa_audit": {
+      "390x844": {
+        "pizza": {
+          "checked_text_nodes": 29,
+          "card_text_nodes": 20,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Pay $16.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Pay $16.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "tanda": {
+          "checked_text_nodes": 22,
+          "card_text_nodes": 13,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Pay $200.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Pay $200.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "family": {
+          "checked_text_nodes": 22,
+          "card_text_nodes": 13,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Confirm — I spoke to Daniel (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Confirm — I spoke to Daniel (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "firm": {
+          "checked_text_nodes": 24,
+          "card_text_nodes": 15,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Release $15,000.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Release $15,000.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        }
+      },
+      "1440x900": {
+        "pizza": {
+          "checked_text_nodes": 29,
+          "card_text_nodes": 20,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Pay $16.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Pay $16.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "tanda": {
+          "checked_text_nodes": 22,
+          "card_text_nodes": 13,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Pay $200.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Pay $200.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "family": {
+          "checked_text_nodes": 22,
+          "card_text_nodes": 13,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Confirm — I spoke to Daniel (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Confirm — I spoke to Daniel (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        },
+        "firm": {
+          "checked_text_nodes": 24,
+          "card_text_nodes": 15,
+          "aa_failures": 0,
+          "min_ratio_all": 6.02,
+          "min_ratio_all_sample": "Release $15,000.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "min_ratio_card": 6.02,
+          "min_ratio_card_sample": "Release $15,000.00 (rgb(18, 2, 9) on rgb(255, 62, 127))",
+          "all_pass_aa": true
+        }
+      }
+    }
+  },
+  "eye_test_3s_self_report": {
+    "tier1_pizza": {
+      "tier_label": "Pizza $64",
+      "exact_glance_zone_strings": [
+        "DINNER SPLIT",
+        "3 of 4 paid",
+        "Pizza Night",
+        "$16.00",
+        "Your 1/4 share",
+        "Paid to",
+        "@maya",
+        "Verified organizer",
+        "@maya",
+        "Paid ✓",
+        "@carlos",
+        "Paid ✓",
+        "@sam",
+        "Paid ✓",
+        "@alice",
+        "You · due",
+        "Pay $16.00",
+        "Receipt & split details"
+      ],
+      "single_number": "$16.00",
+      "single_verb": "Pay $16.00",
+      "counterparty_badge": "Paid to @maya — Verified organizer",
+      "moved_below_fold": [
+        "Receipt breakdown ($64.00 dinner bill split evenly 4 ways)",
+        "72h self-rescue fine-print (Pull back 100% in 1 tap if stalled)",
+        "Community payback fee line (12c flat fee)",
+        "Preview guest link secondary button"
+      ],
+      "decision_verdict": "First-time tired user sees who, what, exact $16.00 share, verified organizer, 3/4 paid ledger, and single Pay $16.00 action in <3s."
+    },
+    "tier2_tanda": {
+      "tier_label": "Tanda $200",
+      "exact_glance_zone_strings": [
+        "WEEKLY CIRCLE",
+        "Round 3 of 8",
+        "8-Person Weekly Circle",
+        "$200.00",
+        "Weekly share",
+        "Paid to",
+        "@rosa",
+        "Verified member",
+        "8 verified members · No deposit needed",
+        "Pay $200.00",
+        "Circle rules & details"
+      ],
+      "single_number": "$200.00",
+      "single_verb": "Pay $200.00",
+      "counterparty_badge": "Paid to @rosa — Verified member",
+      "moved_below_fold": [
+        "Round 3 total payout ($1,600.00 to @rosa — removed competing second dollar figure from glance zone)",
+        "Deposit / collateral row ($0 Social Vouch active — removed Collateral jargon and extra $0 figure)",
+        "Member tenure line (World ID verified · 14 mo tenure)",
+        "Third-party vouch history (@elena vouched for @mateo)",
+        "72h self-rescue fine-print"
+      ],
+      "decision_verdict": "Eliminated 4x Round 3 repetition and competing $1,600/$0 figures; user sees $200.00 weekly share, verified recipient @rosa, 8 verified members with no deposit, and single Pay $200.00 CTA."
+    },
+    "tier3_family": {
+      "tier_label": "Family $1.5k",
+      "exact_glance_zone_strings": [
+        "FAMILY SAFETY NET",
+        "1 of 2 backups signed",
+        "Trusted Backups",
+        "$1,500.00",
+        "Family release",
+        "Paid to",
+        "Daniel's bank wallet",
+        "Verified wallet",
+        "Mom already signed. Tap Confirm only if you spoke to Daniel directly.",
+        "Confirm — I spoke to Daniel",
+        "Backup rules & details"
+      ],
+      "single_number": "$1,500.00",
+      "single_verb": "Confirm — I spoke to Daniel",
+      "counterparty_badge": "Paid to Daniel's bank wallet — Verified wallet",
+      "moved_below_fold": [
+        "PLAIN-ENGLISH CHECK meta-label (removed designer jargon)",
+        "Duplicate $1,500.00 mention inside prompt body",
+        "Trusted Backups full roster row (Daniel, Mom, You)",
+        "30-day Check-In Timer row (Next quiet check-in: 24 days — not needed for voice confirmation)",
+        "72h self-rescue fine-print"
+      ],
+      "decision_verdict": "User immediately sees 1 of 2 backups signed, $1,500.00 to Daniel verified bank wallet, one calm instruction (Mom already signed; confirm only if you spoke to Daniel), and single Confirm CTA."
+    },
+    "tier4_firm": {
+      "tier_label": "Work $15k",
+      "exact_glance_zone_strings": [
+        "CONTRACTOR MILESTONE",
+        "Q4 Budget",
+        "2 of 2 approvers signed — Ready to release",
+        "$15,000.00",
+        "Studio Build · Milestone 2",
+        "Recipient",
+        "Northstar Build Co.",
+        "Verified vendor",
+        "Invoice #4812",
+        "Matched & within Q4 limit",
+        "View invoice ↗",
+        "Release $15,000.00",
+        "Signers & treasury details"
+      ],
+      "single_number": "$15,000.00",
+      "single_verb": "Release $15,000.00",
+      "approver_readiness_line": "2 of 2 approvers signed — Ready to release",
+      "counterparty_badge": "Northstar Build Co. — Verified vendor (Invoice #4812)",
+      "moved_below_fold": [
+        "$5 flat fee funds community payback interactive row (removed competing $5 figure from glance zone; remains 1-tap interactive inside Signers & treasury details)",
+        "Duplicate Audit Packet (PDF · CSV · JSON) secondary CTA (View invoice remains >=44px in the Invoice #4812 row; full Audit Packet button lives inside Signers & treasury details and Settled view)",
+        "Individual signer names (Elena R., Marcus T.) and 72h treasury safeguard note"
+      ],
+      "decision_verdict": "Readiness banner outranks hero $15,000.00 and verified vendor/invoice panel; single Release $15,000.00 primary CTA with 168px mobile / 178px desktop above-the-fold breathing room."
+    }
+  },
+  "tap_targets_measured_bboxes": {
+    "rule": "Every visible interactive target width >= 44px AND height >= 44px measured via getBoundingClientRect()",
+    "total_under_44px_across_all_tiers_and_viewports": 0,
+    "by_viewport": {
+      "390x844": {
+        "pizza": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 195.7,
+            "y": 16,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 247.7,
+            "y": 16,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 54.8,
+            "y": 81,
+            "width": 235.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 298.2,
+            "y": 81,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Pizza $64",
+            "x": 20,
+            "y": 142,
+            "width": 73,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 99,
+            "y": 142,
+            "width": 79.7,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 184.7,
+            "y": 142,
+            "width": 97.9,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 288.7,
+            "y": 142,
+            "width": 81.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#payPizzaBtn",
+            "label": "Pay $16.00",
+            "x": 41,
+            "y": 471.7,
+            "width": 308,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Receipt & split details▾",
+            "x": 41,
+            "y": 540.7,
+            "width": 308,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "tanda": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 195.7,
+            "y": 16,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 247.7,
+            "y": 16,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 54.8,
+            "y": 81,
+            "width": 235.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 298.2,
+            "y": 81,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 20,
+            "y": 142,
+            "width": 73,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Tanda $200",
+            "x": 99,
+            "y": 142,
+            "width": 79.7,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 184.7,
+            "y": 142,
+            "width": 97.9,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 288.7,
+            "y": 142,
+            "width": 81.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#confirmTandaBtn",
+            "label": "Pay $200.00",
+            "x": 41,
+            "y": 435.7,
+            "width": 308,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Circle rules & details▾",
+            "x": 41,
+            "y": 504.7,
+            "width": 308,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "family": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 195.7,
+            "y": 16,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 247.7,
+            "y": 16,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 54.8,
+            "y": 81,
+            "width": 235.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 298.2,
+            "y": 81,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 20,
+            "y": 142,
+            "width": 73,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 99,
+            "y": 142,
+            "width": 79.7,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Family $1.5k",
+            "x": 184.7,
+            "y": 142,
+            "width": 97.9,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 288.7,
+            "y": 142,
+            "width": 81.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#confirmFamilyBtn",
+            "label": "Confirm — I spoke to Daniel",
+            "x": 41,
+            "y": 464.4,
+            "width": 308,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Backup rules & details▾",
+            "x": 41,
+            "y": 533.4,
+            "width": 308,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "firm": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 195.7,
+            "y": 16,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 247.7,
+            "y": 16,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 54.8,
+            "y": 81,
+            "width": 235.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 298.2,
+            "y": 81,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 20,
+            "y": 142,
+            "width": 73,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 99,
+            "y": 142,
+            "width": 79.7,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 184.7,
+            "y": 142,
+            "width": 97.9,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Work $15k",
+            "x": 288.7,
+            "y": 142,
+            "width": 81.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#invoiceRefBtn",
+            "label": "View invoice ↗",
+            "x": 218.7,
+            "y": 475.1,
+            "width": 113.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#releaseFirmBtn",
+            "label": "Release $15,000.00",
+            "x": 41,
+            "y": 550.1,
+            "width": 308,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Signers & treasury details▾",
+            "x": 41,
+            "y": 619.1,
+            "width": 308,
+            "height": 44,
+            "pass_44px": true
+          }
+        ]
+      },
+      "1440x900": {
+        "pizza": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 765.7,
+            "y": 48,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 817.7,
+            "y": 48,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 534.8,
+            "y": 113,
+            "width": 325.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 868.2,
+            "y": 113,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Pizza $64",
+            "x": 500,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 612,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 724,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 836,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#payPizzaBtn",
+            "label": "Pay $16.00",
+            "x": 525,
+            "y": 507.7,
+            "width": 390,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Receipt & split details▾",
+            "x": 525,
+            "y": 576.7,
+            "width": 390,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "tanda": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 765.7,
+            "y": 48,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 817.7,
+            "y": 48,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 534.8,
+            "y": 113,
+            "width": 325.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 868.2,
+            "y": 113,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 500,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Tanda $200",
+            "x": 612,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 724,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 836,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#confirmTandaBtn",
+            "label": "Pay $200.00",
+            "x": 525,
+            "y": 471.7,
+            "width": 390,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Circle rules & details▾",
+            "x": 525,
+            "y": 540.7,
+            "width": 390,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "family": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 765.7,
+            "y": 48,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 817.7,
+            "y": 48,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 534.8,
+            "y": 113,
+            "width": 325.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 868.2,
+            "y": 113,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 500,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 612,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Family $1.5k",
+            "x": 724,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Work $15k",
+            "x": 836,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#confirmFamilyBtn",
+            "label": "Confirm — I spoke to Daniel",
+            "x": 525,
+            "y": 500.4,
+            "width": 390,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Backup rules & details▾",
+            "x": 525,
+            "y": 569.4,
+            "width": 390,
+            "height": 44,
+            "pass_44px": true
+          }
+        ],
+        "firm": [
+          {
+            "selector": "#langToggle",
+            "label": "EN",
+            "x": 765.7,
+            "y": 48,
+            "width": 44,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#dignityToggle",
+            "label": "72h Timeout",
+            "x": 817.7,
+            "y": 48,
+            "width": 122.3,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentInput",
+            "label": "Describe a split or invoice",
+            "x": 534.8,
+            "y": 113,
+            "width": 325.4,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#intentParseBtn",
+            "label": "Adapt",
+            "x": 868.2,
+            "y": 113,
+            "width": 64.8,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Pizza $64",
+            "x": 500,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Tanda $200",
+            "x": 612,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill",
+            "label": "Family $1.5k",
+            "x": 724,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "button.scenario-pill.is-active",
+            "label": "Work $15k",
+            "x": 836,
+            "y": 174,
+            "width": 104,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#invoiceRefBtn",
+            "label": "View invoice ↗",
+            "x": 778.5,
+            "y": 517.1,
+            "width": 119.5,
+            "height": 44,
+            "pass_44px": true
+          },
+          {
+            "selector": "#releaseFirmBtn",
+            "label": "Release $15,000.00",
+            "x": 525,
+            "y": 592.1,
+            "width": 390,
+            "height": 48,
+            "pass_44px": true
+          },
+          {
+            "selector": "summary.details-summary",
+            "label": "Signers & treasury details▾",
+            "x": 525,
+            "y": 661.1,
+            "width": 390,
+            "height": 44,
+            "pass_44px": true
+          }
+        ]
+      }
+    }
+  },
+  "qa_summary": {
+    "console_error_count": 0,
+    "network_error_count": 0,
+    "network_ports_bound": 0,
+    "cdp_transport": "headless Chrome via --remote-debugging-pipe (stdio only)",
+    "horizontal_overflow": false,
+    "tap_targets_under_44px": 0,
+    "contrast_aa_failures": 0,
+    "min_measured_contrast_ratio": 6.02,
+    "forbidden_jargon_count": 0,
+    "placeholder_mobile": "160px / 235px",
+    "placeholder_desktop": "160px / 325px",
+    "i18n_390x844_fit_16_of_16": {
+      "en": {
+        "pizza": {
+          "fitsFold": true,
+          "cardBottom": 598,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "tanda": {
+          "fitsFold": true,
+          "cardBottom": 562,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "family": {
+          "fitsFold": true,
+          "cardBottom": 590,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "firm": {
+          "fitsFold": true,
+          "cardBottom": 676,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        }
+      },
+      "es": {
+        "pizza": {
+          "fitsFold": true,
+          "cardBottom": 598,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "tanda": {
+          "fitsFold": true,
+          "cardBottom": 562,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "family": {
+          "fitsFold": true,
+          "cardBottom": 616,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "firm": {
+          "fitsFold": true,
+          "cardBottom": 728,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        }
+      },
+      "pt": {
+        "pizza": {
+          "fitsFold": true,
+          "cardBottom": 598,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "tanda": {
+          "fitsFold": true,
+          "cardBottom": 562,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "family": {
+          "fitsFold": true,
+          "cardBottom": 616,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "firm": {
+          "fitsFold": true,
+          "cardBottom": 728,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        }
+      },
+      "id": {
+        "pizza": {
+          "fitsFold": true,
+          "cardBottom": 624,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "tanda": {
+          "fitsFold": true,
+          "cardBottom": 562,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "family": {
+          "fitsFold": true,
+          "cardBottom": 648,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        },
+        "firm": {
+          "fitsFold": true,
+          "cardBottom": 719,
+          "overflow": false,
+          "placeholderTruncated": false,
+          "under44": 0
+        }
+      }
+    },
+    "interactive_smoke_passed": {
+      "tier4": {
+        "open1": true,
+        "jsonOk": true,
+        "closed1": true,
+        "glassH": 52,
+        "feeOpen": true,
+        "feeClosed": true
+      },
+      "tier1": {
+        "open": true,
+        "btnText": "Pay $16.00",
+        "settledCanvas": true
+      },
+      "intent_and_dignity": {
+        "hero": "$30.00",
+        "seats": 3,
+        "dignityShown": true,
+        "dignityPulled": true
+      },
+      "tier2_settled": true,
+      "tier3_settled": true
+    }
+  },
+  "byte_identical_pairs": [],
+  "artifacts": [
+    {
+      "path": "v3-mobile-tier1-390x844.png",
+      "viewport": "390x844",
+      "tier": "tier1",
+      "kind": "screenshot",
+      "sha256": "30a5d375b16b8f9437d4c6e817963442cf12b71f82af7a58ee10cd531a9e7781",
+      "bytes": 217304
+    },
+    {
+      "path": "v3-desktop-tier1-1440x900.png",
+      "viewport": "1440x900",
+      "tier": "tier1",
+      "kind": "screenshot",
+      "sha256": "7a47fecd94f391236b95e3766d5312dfa821cf68377c83a78fdbdef7690a6a0c",
+      "bytes": 508158
+    },
+    {
+      "path": "v3-mobile-tier2-390x844.png",
+      "viewport": "390x844",
+      "tier": "tier2",
+      "kind": "screenshot",
+      "sha256": "3135607ca61097648be958322baff90733dcd8fdde621ed7d2fe6c9a22f1457f",
+      "bytes": 215114
+    },
+    {
+      "path": "v3-desktop-tier2-1440x900.png",
+      "viewport": "1440x900",
+      "tier": "tier2",
+      "kind": "screenshot",
+      "sha256": "ee5150976efacb0c4e590baf90c688dedf80f3453ce495e99aa71ef92fb61015",
+      "bytes": 505022
+    },
+    {
+      "path": "v3-mobile-tier3-390x844.png",
+      "viewport": "390x844",
+      "tier": "tier3",
+      "kind": "screenshot",
+      "sha256": "39f5259039b58a43a168f6871239c8c1cfa24535ce8dc5a9980ef32627151327",
+      "bytes": 224490
+    },
+    {
+      "path": "v3-desktop-tier3-1440x900.png",
+      "viewport": "1440x900",
+      "tier": "tier3",
+      "kind": "screenshot",
+      "sha256": "52f5c205eaf2de8347ba571f3257dff582effbe2fc53848d4cc367f302e28f79",
+      "bytes": 515842
+    },
+    {
+      "path": "v3-mobile-tier4-390x844.png",
+      "viewport": "390x844",
+      "tier": "tier4",
+      "kind": "screenshot",
+      "sha256": "198eafd8d0cae09c176d24cb05afe264fbd3a9f33dc47c63d932f0c2d9d259f9",
+      "bytes": 233274
+    },
+    {
+      "path": "v3-desktop-tier4-1440x900.png",
+      "viewport": "1440x900",
+      "tier": "tier4",
+      "kind": "screenshot",
+      "sha256": "3c8e73757da1ee57b6ed91bf39371ab726ee3fa8b0b11de91c3d1a66176253f3",
+      "bytes": 527027
+    },
+    {
+      "path": "index.html",
+      "kind": "source",
+      "sha256": "7da0006d9fd747b8b3c010059f7f800fdb89a895eeabf29cc7a1af8ec855a47c",
+      "bytes": 10027
+    },
+    {
+      "path": "styles.css",
+      "kind": "source",
+      "sha256": "2575f3c0f84302ed8e4aa92551d9e593338a5ce35c10121fb531a0950d62df0e",
+      "bytes": 21288
+    },
+    {
+      "path": "app.js",
+      "kind": "source",
+      "sha256": "d8faa2c580bfde3cfffef9cf79992e062854075e684e6439cf1b7af5edd5d3f4",
+      "bytes": 67120
+    }
+  ]
+}
