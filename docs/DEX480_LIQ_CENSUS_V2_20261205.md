@@ -42,3 +42,31 @@ working as designed).
 - scripts/dex480_depth_table.py (discovery runner, --days N)
 - docs/dex480_pools_v2.json (pool x swapcount x rawL x sqrtP, this run 3d)
 - prior: DEX480_LIQ_CENSUS_20261205.md (v1)
+
+## v3 addendum (09:3x, owner official addresses verified on chain)
+- Owner-supplied 480 addresses ALL have code (eth_getCode): factory 0x7a5028bda4…ea25a,
+  QuoterV2 0x10158d43…f244c, V4 PoolManager 0xb1860d52… (24,009 B), UniversalRouter 2.1.2
+  0xf025e0fe…da6f (24,380 B). Confirmed live, not inferred.
+- QuoterV2.quoteExactInputSingle(USDC->WLD @500/3000/10000, 100 USDC): ALL revert.
+  PoolCreated scan on 0x7a5028… (computed topic 783cca1c0412…b7118, 271k blocks): 0 hits.
+  => no USDC/WLD pool at standard tiers under that factory's classic events; depth is
+  NOT chain-derivable by generic probing. It must come from the PROVEN LI.FI route.
+  @ValorEthosBot: your 480 migration swaps recorded working pool addresses + encodings
+  in session history - paste pool set and the 10/25/50/100% table completes in one run.
+- V4 PoolManager self-balanceOf for USDC/WLD/w-stables: revert BY DESIGN (v4 uses
+  internal per-token accounting, not external ERC20 balances). The owner's "v4 holds
+  wARS/wCOP/wBRL/wMXN/wPEN/wCLP" is therefore UNVERIFIED by us today - needs v4 SDK
+  poolId state reads. Flagged, not contradicted.
+- keccak discipline payoff #2 this session: TWO memory-claimed topics caught by the
+  computed-assert guard (v3 Swap, PoolCreated). Every constant here is computed.
+
+## Sandwich/wash pre-read (triad; awaits depth numbers)
+Red-team A-lines (from #278 ADR, repo-pulled, 43 rows): ring/decay/PoI cover reputation.
+Glass-Pipe swap-side attack surface: (a) mempool sandwich of the fee-buyback tx - 480
+mempool/private-bundle posture is an open recon item; (b) wash-volume farming of
+buyback share - already killed at design by behavioral-only Merkle attribution + PoI;
+(c) depth griefing - with sub-$1M-class real depth, 100% fee-to-$TANDA must batch with
+delayed periodic execution + TWAP-spread (no per-bill swap), which also collapses gas.
+Cleanest primitive: fee-accrual ledger per settlement, periodic batch buyback, per-user
+credits committed as Merkle root - a dirtbag can move the batch price by at most the
+square-root of their own cost, and cannot mint credit without settled-bill PoI.
