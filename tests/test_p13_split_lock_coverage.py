@@ -411,8 +411,10 @@ class TestEconomicRationale(unittest.TestCase):
     def test_execute_requires_window_elapse(self):
         # Lock arm (3) stays strict THROUGH this boundary: executability does not
         # lift the owner-driven lock until settledAt/refunded flip.
-        self.assertIn("require(block.timestamp >= uint256(s.fullyConfirmedAt) "
-                      "+ SETTLEMENT_WINDOW, WindowNotElapsed());", EXECUTE)
+        # Post solc-pin ADNL rewrite (t_24ac950b, 2026-12-06): guard moved to if(!(cond))
+        # revert form — semantics identical, intent preserved (precedent: PR#32 retarget).
+        self.assertIn("if (!(block.timestamp >= uint256(s.fullyConfirmedAt) "
+                      "+ SETTLEMENT_WINDOW)) revert WindowNotElapsed();", EXECUTE)
 
     def test_claim_pays_current_seat_wallet(self):
         # Payout destination is read at claim time from Seat.wallet — the exact
@@ -428,8 +430,8 @@ class TestEconomicRationale(unittest.TestCase):
     def test_refund_leg_closes_only_via_max_hold_pre_confirm(self):
         # Arm (7) companion: refund available ONLY while fullyConfirmedAt == 0 and
         # MAX_HOLD elapsed — once a bill fully confirms, refund exits via execute.
-        self.assertIn("require(s.fullyConfirmedAt == 0 && block.timestamp >= "
-                      "uint256(s.initiatedAt) + MAX_HOLD, RefundNotAvailable());",
+        self.assertIn("if (!(s.fullyConfirmedAt == 0 && block.timestamp >= "
+                      "uint256(s.initiatedAt) + MAX_HOLD)) revert RefundNotAvailable();",
                       REFUND)
         self.assertIn("s.refunded = true;", REFUND)
 
