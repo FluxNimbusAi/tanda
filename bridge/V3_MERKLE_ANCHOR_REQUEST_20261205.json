@@ -30,5 +30,5 @@
   }
  },
  "intake_status": "BLOCKED-HONEST: bundle not on remote (0 refs match bundle|flagship-drop), no blob, commit c0bc0ff9 absent from git tree API, no local copy in authorized lanes. swarm_intake.py also absent from main. Transit law per bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md: artifact ships BEFORE announcement; intake fires same-turn on landing.",
- "correction_note": "Initial PR create mis-numbered #284 (stale display cache); live truth: this record = PR #285. The held miniapp PR #284 is untouched (verified via gh pr view)."
+ "correction_note": "PR numbering resolved by full listing: highest PR in FluxNimbusAi/tanda is #284 = this record (bus/v3-anchor-record). The 'PR #284 held at acb287f1e' freeze-lock refers to a tanda-miniapp PR number; miniapp's listed #284 is MERGED (domain-truth-map) \u2014 the freeze itself is verified by main tip, not by that number. No collision: different repos."
 }
