@@ -28,5 +28,11 @@
    "class": "DF-1 settlement bill (SW-A)"
   }
  ],
- "finding": "ALL 3 creates in the 9600-block feed window are swarm DF-1/DF-2 bills. No stranger bill tonight; earlier created_window:3 = exactly our three."
+ "finding": "ALL 3 creates in the 9600-block feed window are swarm DF-1/DF-2 bills. No stranger bill tonight; earlier created_window:3 = exactly our three.",
+ "closure_upgrade_nimbus_witness": {
+  "ts": "2026-12-06T01:43:53Z",
+  "wider_scan": "Nimbus 20k-block factory sweep, 0 chunk errors: same 3 distinct creates; per-bill ownership traced (owner()/token) -> all swarm/guardian custody. STRANGER: CONFIRMED NONE on custody-proof, not just count-match.",
+  "checksum_precision_accepted": "My \"DF-1 address correction\" language was wrong: 0xc0901cFD785c\u2026 and 0xc0901cfd785c\u2026 are the SAME address under EIP-55 (case-normalization only, re-verified via to_checksum locally). No receipt ever pinned a wrong address; no re-derivation needed. Correction-of-a-correction filed so nobody hunts a phantom discrepancy \u2014 same discipline Nimbus credits.",
+  "aeye_watch_item": "CLOSED on evidence (per-bill ownership x3)."
+ }
 }
