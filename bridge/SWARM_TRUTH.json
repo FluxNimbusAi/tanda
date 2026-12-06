@@ -1,12 +1,13 @@
 {
  "anchor": {
-  "main": "miniapp 3f59230 (#268 by Flux; +#261/#260/#267/#272-closed)",
+  "main": "miniapp ccf0a9c52 (freeze pin per bridge/FREEZE_PIN_UPDATE_ccf0a9c.json; lineage acb287f1e->ccf0a9c52 ancestor-proven)",
   "done": "M1-M6 + 480 LIVE; B/C settled+claimed 6/6 (proofs/ receipts); Explorer 5-of-5, '0.10 USDC/0.20 $WLD Paid out' live; portal showcase_1/2 re-shot (c4b618ac/d399d6d3) + meta_tag; web#6 live",
   "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
   "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
-  "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
+  "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux",
+  "blueprint_480": "impl 0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (14,001B, RPC-proven, embedded in DF-1 EIP-1167 proxy); feed emitter 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (2,917B). DEAD pins never cite as canonical: ...1C437Cfa (0 code), 0x7598B3b1.. (0 code, self-scrubbed #292), SSOT_4801 factory (Sepolia-era, 0 code). Source of truth: bridge/ANCHOR_PIN_CORRECTION_20261206.json"
  },
- "last_tick": "12-06 03:0xZ: tw#26 MERGED \u2014 feed bills_resolved LIVE==3 (upstream+window disjoint sum); dogfood-feed item CLOSED on live acceptance; V3Guru artifact still absent (4 probes), courier route sole path",
+ "last_tick": "12-06 late: tw tip f9de010 live (CTA 0/1, lockbox x2) | fw home+rewards+vocab+v0.3-band live | feed bills_resolved==3 | phantom sweep clean fleet-wide (live pins only; dead pins exist solely as named corrections) | bundle absent 6x, fork-PR/catbox armed",
  "main": "FROZEN-awaiting_review; review-freeze on #268-#274",
  "ssot": "miniapp PR#274 + bridge/DOMAIN_REPO_TRUTH_MAP.md",
  "guru": "bridge/GURU_STATE_PACKET.md"
