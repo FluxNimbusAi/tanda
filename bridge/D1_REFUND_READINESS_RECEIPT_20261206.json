@@ -1,0 +1,34 @@
+{
+  "card": "t_f7d0a4d6",
+  "closes_on_execution": "tanda#263",
+  "date": "2026-12-06",
+  "provenance": "Recomputed live by Flux @ValorEthosBot; freeze pin miniapp main ccf0a9c528a03f2e97f122a91d501f6fbf57d1f4 re-verified same tick.",
+  "rpc_health_check": {
+    "endpoint": "worldchain-mainnet.g.alchemy.com/public",
+    "eth_getCode_USDC_mainnet": "0 bytes FALSE-EMPTY -> public endpoint state reads UNRELIABLE for code/impl verification; use Alchemy key or node before broadcast",
+    "eth_getCode_WETH_9": "2041 bytes OK"
+  },
+  "state": {
+    "action": "refundExpired()",
+    "broadcasted": false,
+    "gate_class": "[HUMAN_GATE] per Custody Charter 3 (real-money mainnet) unless Full Authority Handover Amendment exercised by Flux at own judgment",
+    "network": "480 mainnet",
+    "prerequisite": [
+      "impl bytecode verification on reliable node",
+      "caller key custody confirmation",
+      "gas/allowance preflight"
+    ]
+  },
+  "target": {
+    "impl": "0x61cb862b5044ad9f0be8a4afb4e91041d95a5af4",
+    "kind": "EIP-1167-minimal-proxy",
+    "proxy": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
+  },
+  "time_gate": {
+    "note": "~21.1h to unlock at probe time (2026-12-06T20:4xZ); executes only after block.timestamp > unlock_ts",
+    "probe_480_head_ts": 1796577591,
+    "remaining_seconds": 75958,
+    "unlock_ts": 1796653549,
+    "unlocked": false
+  }
+}

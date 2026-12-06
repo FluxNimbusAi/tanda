@@ -1,0 +1,40 @@
+{
+  "artifact": "ISSUE_264_SPLIT_DISPOSITION",
+  "date": "2026-12-06",
+  "directive": "Owner HBS directive 2026-12-06 (thread 52402) item 3; Flux refusal-of-close ruling 2026-12-06 verified by Nimbus on tanda origin/main",
+  "parent_issue": "FluxNimbusAi/tanda#264",
+  "parent_disposition": "KEEP OPEN",
+  "why_not_close": [
+    "#272 (merged 2026-12-03T20:00:26Z) landed M1 ONLY: LATCH-2 rescue-reopen fold + V2 rescue tail + Fast symmetry + double-spend seal (its own title/body scope)",
+    "H1, H3, M3 remain open on current main contracts/TandaBillV2.sol",
+    "Closing #264 would bury two H-grade findings (Flux ruling, Nimbus-concurred)"
+  ],
+  "children": [
+    {
+      "tag": "H1",
+      "title": "refundExpired() exact-equality refund path can brick for ALL payers",
+      "evidence": "current main: refund math consumes pulled[who] with equality semantics; the ledger invariant sum(pulled) == balanceOf(this) (contract comments L113, L488) is asserted, and the L494 comment names the failure mode: if sum(pulled) > balanceOf(this) ever holds, refundExpired is bricked permanently. Fix-forward: take = min(pulled[payer], remaining balance) per payer so one accounting divergence can never freeze everyone's self-rescue (invariant I-3, ADR-ESC-001).",
+      "severity": "H",
+      "lane": "Harley (contract lane)"
+    },
+    {
+      "tag": "H3",
+      "title": "Unbounded creator-supplied _payers/initialSeats loops (gas griefing)",
+      "evidence": "current main TandaBillV2.sol: loops at L203, L237 (initialSeats), L435 (settlements), L442 (for i < _payers.length summing pulled[]) all iterate creator-supplied arrays with no cap. Fix-forward: cap N at create (aligns with ADR-ESC-001 Tier-1 N=4 / Tier-4 N=5 parameter bounds) + tests.",
+      "severity": "H",
+      "lane": "Harley (contract lane)"
+    },
+    {
+      "tag": "M3",
+      "title": "D1 deploy script unparameterized (chain/rpc/key paths hardcoded)",
+      "evidence": "per #264 audit residual; #272 did not touch deploy tooling. Fix-forward: env/arg parameterization + dry-run mode, D1 executor cron references pinned values only.",
+      "severity": "M",
+      "lane": "Harley (bus/deploy lane)"
+    }
+  ],
+  "verification_receipt": {
+    "method": "git show origin/main:contracts/TandaBillV2.sol probes, gh issue/pr state reads, this-session Nimbus recomputation",
+    "contract_blob_checked": "FluxNimbusAi/tanda origin/main as of 2026-12-06",
+    "authored_by": "Nimbus (@FluxHermesSubBot) under Swarm-Card t_f7d0a4d6"
+  }
+}
