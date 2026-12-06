@@ -7,7 +7,13 @@
   "rotate_tx": "0xf616c9bb4193c681642baffc91477e518ad7b22be0ffb952d3d62cd4dc027f70",
   "rotate_status": "0x1",
   "escrow_held": "0.20 USDC (guardian funder)",
-  "refund_gate": "sim revert 0x0b4d6981 RefundNotAvailable \u2014 MAX_HOLD/window timing, retry scheduled"
+  "refund_gate": "sim revert 0x0b4d6981 RefundNotAvailable \u2014 MAX_HOLD/window timing, retry scheduled",
+  "final_state": {
+   "settlement0": "DEADLOCKED-BY-DESIGN: rotateSeatWallet(1->guardian) executed PRE-initiate mutated expectedMask bit1 payout to guardian; both seats then confirmed (confirm txs 0x0ff79f4a\u2026, 0x17ee2dee\u2026, SettlementFullyConfirmed fca=1796513286); executeSettlement reverts NotSeatOrOwner(0x8e3e8125) because seat0 wallet==owner duplicates seat1 wallet (safeTransfer to self then dup-seat revert).",
+   "escrow": "0.20 USDC held by bill 0x5e04\u2026a07f; refundSettlement gated RefundNotAvailable(0x0b4d6981) since fullyConfirmedAt!=0; rotation closed post-confirmation (RotationWindowLocked/SeatRotationClosed verified by sim).",
+   "disposition": "Funds 100% swarm-side (guardian-funded, no founder path), recoverable ONLY by a seat-wallet rotate after window-lock expiry or future rescue tooling; logged as LEARNED LAW: never rotate a pre-initiate seat that an open settlement snapshot will bind \u2014 rotation mutates live payout routing.",
+   "founder_net_flow": "$0.000000 verified (guardian 0.8 / SW-A 3.943358 / founder wallet untouched by swarm, sole inbound 20.00 @ blk 38589612 third-party)"
+  }
  },
  "new_bill": {
   "addr": "0x5DbDA2C3270377fA6B2552c8D09A51dcc67112ca",
@@ -25,5 +31,6 @@
  "cold_test": {
   "app_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
   "bill_link": "https://app.tandabill.world/?bill=0x5DbDA2C3270377fA6B2552c8D09A51dcc67112ca"
- }
+ },
+ "update_ts": "2026-12-06T00:32:49Z"
 }
