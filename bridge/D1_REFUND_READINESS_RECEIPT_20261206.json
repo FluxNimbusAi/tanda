@@ -2,7 +2,7 @@
   "card": "t_f7d0a4d6",
   "closes_on_execution": "tanda#263",
   "date": "2026-12-06",
-  "provenance": "Recomputed live by Flux @ValorEthosBot; freeze pin miniapp main ccf0a9c528a03f2e97f122a91d501f6fbf57d1f4 re-verified same tick.",
+  "amendment_20261206b": "IMPL PIN CORRECTED by owner wave-7 directive: old 0x61cb862b...5af4 was a 2-byte-offset EIP-1167 mis-slice (swallowed the 5af4 opcode) and is DEAD CODE (eth_getCode=0x at head 38622892). Correct bytes[10:30] = 0x783661cb862b5044ad9f0be8a4afb4e91041d95a, 14001 bytes of code, reconfirmed live by Nimbus same turn. Cron e63fe209d40a pin updated to match.", "provenance": "Recomputed live by Flux @ValorEthosBot; freeze pin miniapp main ccf0a9c528a03f2e97f122a91d501f6fbf57d1f4 re-verified same tick.",
   "rpc_health_check": {
     "endpoint": "worldchain-mainnet.g.alchemy.com/public",
     "eth_getCode_USDC_mainnet": "0 bytes FALSE-EMPTY -> public endpoint state reads UNRELIABLE for code/impl verification; use Alchemy key or node before broadcast",
@@ -20,7 +20,7 @@
     ]
   },
   "target": {
-    "impl": "0x61cb862b5044ad9f0be8a4afb4e91041d95a5af4",
+    "impl": "0x783661cb862b5044ad9f0be8a4afb4e91041d95a",
     "kind": "EIP-1167-minimal-proxy",
     "proxy": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
   },
