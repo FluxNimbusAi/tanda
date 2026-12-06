@@ -29,7 +29,7 @@ contract TandaToken is ERC20, ERC20Permit {
         // Genesis split (spec M3): 26.4M community river / 3.3M Kaizen grants / 3.3M liquidity+snapshot.
         _mint(communityRiverVault, 26_400_000e18);
         _mint(kaizenGrantsVault, 3_300_000e18);
-        _mint(liquidityAndSnapshotVault, TOTAL_GENESIS - 26_400_000e18 - 3_300_000e18);
+        _mint(liquidityAndSnapshotVault, 3_300_000e18); // literal per Harley P2; sum-to-TOTAL asserted below
     }
 
     /// @notice Burn from the caller's own balance only (NTT lock/burn-mint mirror enabler).

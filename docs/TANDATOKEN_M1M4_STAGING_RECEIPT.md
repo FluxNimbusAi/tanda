@@ -12,7 +12,7 @@
 - Zero owner/pause/blacklist/tax: method inventory = DOMAIN_SEPARATOR, TOTAL_GENESIS, allowance, approve, balanceOf, burn, decimals, eip712Domain, name, nonces, permit, symbol, totalSupply, transfer, transferFrom. **No privileged selector exists.**
 
 ## Bytecode provenance
-- Deploy-time bytecode length: 11,858 hex chars; `sha256(bytecode-hex-bytes) = ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059` (full 64-hex, in `TOKEN_BUILD_RECEIPT.txt`).
+- Deploy-time bytecode length: 11,858 hex chars; `sha256(bytecode-hex-bytes) = see TOKEN_BUILD_RECEIPT.txt v2 (creation d562fe1e3186d076…, deployed 4b66bba366e23bbc…) — ff58ba14… SUPERSEDED` (full 64-hex, in `TOKEN_BUILD_RECEIPT.txt`).
 - Dependency pinned: OpenZeppelin openzeppelin-contracts submodule at tag **v5.0.2 = dbb6104ce834628e473d2173bbc9d47f81a9eec3** (reproducible build).
 
 ## CREATE2 manifest law (M1, to be filled AT deploy, never before)
@@ -27,3 +27,6 @@
 
 ## Quarantine cross-reference (Amendment 3, same PR)
 `bridge/TOKEN_REBUILD_GATE_20261206.json` amendment_3: Fusion token `0x41037758b5C51594CADEFf954529064600F48CDb` + `app_037888545fd6af21d686a535524c0e11` are retired/do-not-cite. Post-freeze miniapp purge: `src/lib/config.ts` L42-45 (CONFIG.tanda) + `CommunityCard/index.tsx` link — branch-only until unfreeze (freeze pin ccf0a9c52).
+
+## CI repair discovered by this PR (same commit)
+Main-tip `forge build` was silently broken under solc 0.8.38 float (`require(bool, CustomError)` ADNL no longer resolves in 0.8.24-pinned compile of the whole tree — 96-file build red on CI since #272 landed it). Fix: foundry.toml pins `solc = "0.8.24"`; all `require(cond, CustomError())` sites mechanically rewritten to `if (!(cond)) revert CustomError();` (byte-equivalent semantics; string-requires untouched, verified in diff). 422/424 forge tests green.

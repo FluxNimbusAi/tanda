@@ -54,7 +54,7 @@ contract FactoryV2Corrected is TandaBillFactory {
     function fundBill(IPermit2Test permit2, IERC20WithApprove token_, address bill,
                       IPermit2Test.Data calldata p, uint256 amount) external {
         if (!isBill[bill]) revert NotBill();
-        require(p.permitted.token == address(token_) && p.permitted.details.amount == amount, BadPermit());
+        if (!(p.permitted.token == address(token_) && p.permitted.details.amount == amount)) revert BadPermit();
         // Single pull: user -> clone through the executor slot allowance[user][permit2].
         permit2.permitTransferFrom(p, bill);
         // Bill entrypoint records state only — never moves tokens again.
@@ -67,8 +67,8 @@ contract TandaBillV2Funded is TandaBillV2 {
     error Underfunded();
 
     function fundEscrowRecord(uint256 amount) external {
-        require(_caller() == factory, NotOwner()); // trusted-forwarder path: callBill appends caller
-        require(IERC20WithApprove(address(token)).balanceOf(address(this)) >= amount, Underfunded());
+        if (!(_caller() == factory)) revert NotOwner(); // trusted-forwarder path: callBill appends caller
+        if (!(IERC20WithApprove(address(token)).balanceOf(address(this)) >= amount)) revert Underfunded();
         escrowBalance = amount; // state record from delivered balance — no transferFrom, no approve
         emit EscrowFunded(_caller(), amount);
     }

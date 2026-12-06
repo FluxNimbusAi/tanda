@@ -183,7 +183,7 @@ contract FastTandaBillV2 {
     /// @notice Set token + creator + initial roster exactly once. Only the factory calls this
     ///         (during createBill) — seats are established atomically inside initialization.
     function initialize(IERC20 _token, address creator, address[] calldata initialSeats) external {
-        require(!_initialized, AlreadyInitialized());
+        if (_initialized) revert AlreadyInitialized();
         _initialized = true;
         factory = msg.sender; // trusted-forwarder anchor (direct call: msg.sender == factory)
         token = _token;
@@ -213,7 +213,7 @@ contract FastTandaBillV2 {
     function initializeFor(IERC20 _token, address creator, address[] calldata initialSeats, address _router)
         external
     {
-        require(!_initialized, AlreadyInitialized());
+        if (_initialized) revert AlreadyInitialized();
         if (_router == address(0)) revert ZeroRouter();
         _initialized = true;
         factory = msg.sender; // trusted-forwarder anchor (the deploying factory IS msg.sender here)
@@ -253,9 +253,9 @@ contract FastTandaBillV2 {
     // ─── Seat management (owner only, pre-settlement) ─────────────────────
 
     function addSeat(address wallet) external {
-        require(_caller() == owner, NotOwner());
+        if (!(_caller() == owner)) revert NotOwner();
         // H-01/BS-3.2 (#185) parity: freeze mirrors mainline TandaBillV2.
-        require(!settlementInitiated, SettlementInitiatedAlready());
+        if (!(!settlementInitiated)) revert SettlementInitiatedAlready();
         if (seatIdOf[wallet] != 0) revert DuplicateSeat(wallet);
         if (seats.length >= MAX_SEATS) revert TooManySeats();
         uint256 seatId = seats.length;
@@ -269,8 +269,8 @@ contract FastTandaBillV2 {
 
     /// @dev Forbidden after any settlement initiation (roster freeze — W5 ruling stands).
     function removeSeat(uint256 seatId) external {
-        require(_caller() == owner, NotOwner());
-        require(!settlementInitiated, SettlementInitiatedAlready());
+        if (!(_caller() == owner)) revert NotOwner();
+        if (!(!settlementInitiated)) revert SettlementInitiatedAlready();
         if (seatId >= seats.length) revert SeatNotFound(seatId);
         if (!seats[seatId].active) revert SeatInactive(seatId);
         seats[seatId].active = false;
@@ -316,7 +316,7 @@ contract FastTandaBillV2 {
     // ─── Expense + escrow (owner-fronted MVP — Gap-3 ruling) ──────────────
 
     function addExpense(uint256 amount) external {
-        require(_caller() == owner, NotOwner());
+        if (!(_caller() == owner)) revert NotOwner();
         uint256 expenseId = expenses.length;
         // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -387,7 +387,7 @@ contract FastTandaBillV2 {
         // TandaRouter is paused, deprecated or gone).
         if (msg.sender != router && pulled[actor] == 0) revert NotFundedParticipant();
         // forge-lint: disable-next-line(block-timestamp)
-        require(block.timestamp > uint256(expiresAt), RefundNotExpired());
+        if (!(block.timestamp > uint256(expiresAt))) revert RefundNotExpired();
         for (uint256 i = 0; i < settlements.length; i++) {
             Settlement storage st = settlements[i];
             if (st.settledAt == 0 && !st.refunded && st.fullyConfirmedAt != 0) {
@@ -469,14 +469,14 @@ contract FastTandaBillV2 {
 
     /// @notice Split all unsettled expenses equally among active seats; snapshot confirmation roster.
     function initiateSettlement() external {
-        require(_caller() == owner, NotOwner());
+        if (!(_caller() == owner)) revert NotOwner();
         uint256 unsettled = _unsettledTotal();
-        require(unsettled > 0, EscrowEmpty());
-        require(escrowBalance >= unsettled, EscrowEmpty());
+        if (!(unsettled > 0)) revert EscrowEmpty();
+        if (!(escrowBalance >= unsettled)) revert EscrowEmpty();
 
         uint256[] memory payouts = new uint256[](_activeSeatCount());
         uint256 activeCount = payouts.length;
-        require(activeCount > 0, NoActiveSeats());
+        if (!(activeCount > 0)) revert NoActiveSeats();
         uint256 base = unsettled / activeCount;
         uint256 remainder = unsettled % activeCount;
 
@@ -557,7 +557,7 @@ contract FastTandaBillV2 {
         if (s.settledAt != 0 || s.refunded) revert AlreadySettled();
         if (s.fullyConfirmedAt == 0) revert NotFullyConfirmed();
         // forge-lint: disable-next-line(block-timestamp)
-        require(block.timestamp >= uint256(s.fullyConfirmedAt) + SETTLEMENT_WINDOW, WindowNotElapsed());
+        if (!(block.timestamp >= uint256(s.fullyConfirmedAt) + SETTLEMENT_WINDOW)) revert WindowNotElapsed();
 
         uint256 idx = 0;
         for (uint256 i = 0; i < seats.length; i++) {
@@ -590,12 +590,12 @@ contract FastTandaBillV2 {
     ///         MAX_HOLD of initiation, escrow returns to this contract's funder side (owner,
     ///         per Gap-3 owner-fronted ruling). Funds can never sit frozen indefinitely.
     function refundSettlement(uint256 settlementId) external {
-        require(_caller() == owner, NotOwner());
+        if (!(_caller() == owner)) revert NotOwner();
         if (settlementId >= settlements.length) revert SettlementNotFound();
         Settlement storage s = settlements[settlementId];
         if (s.settledAt != 0 || s.refunded) revert AlreadySettled();
         // forge-lint: disable-next-line(block-timestamp)
-        require(s.fullyConfirmedAt == 0 && block.timestamp >= uint256(s.initiatedAt) + MAX_HOLD, RefundNotAvailable());
+        if (!(s.fullyConfirmedAt == 0 && block.timestamp >= uint256(s.initiatedAt) + MAX_HOLD)) revert RefundNotAvailable();
         s.refunded = true;
         // Phase 2A/A8: offset the lineage refund against the payer ledger so sum(pulled)
         // keeps reconciling custody after an owner-fronted MAX_HOLD refund.

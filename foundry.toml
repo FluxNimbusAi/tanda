@@ -9,6 +9,15 @@ libs = ["lib"]
 optimizer = true
 optimizer_runs = 200
 
+# TANDATOKEN M1-M4 (2026-12-06): pin solc — unpinned ^0.8.24 floats to newest (0.8.38) where
+# ADNL require(bool, CustomError) no longer resolves; 95-file main build was silently broken.
+solc = "0.8.24"
+
 # ADR-0010: Permit2Funding goldens etch the pinned production Permit2 runtime fixture
 # (test/lib/permit2-4801.hex, sha256-pinned in-test). Read-only on that dir only.
 fs_permissions = [{ access = "read", path = "./test/lib" }, { access = "read", path = "./contracts" }]
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+  "openzeppelin-contracts/=lib/openzeppelin-contracts/",
+]
