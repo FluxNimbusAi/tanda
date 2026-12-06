@@ -1,0 +1,42 @@
+{
+ "schema": "live-copy-violation-census/v1",
+ "ts": "2026-12-06T02:11:32Z",
+ "url": "https://app.tandabill.world/ (public HTML, read-only probe)",
+ "counts": {
+  "$WLD": 4,
+  "streaks": 1,
+  "pays out on its own": 1
+ },
+ "contexts": [
+  {
+   "pattern": "$WLD",
+   "context": "0\\\",\\\"children\\\":\\\"Pick people by @username, choose USDC or $WLD, set the amount. No money moves yet.\\\"}"
+  },
+  {
+   "pattern": "$WLD",
+   "context": "\"children\\\":\\\"Pick your people by @username, choose USDC or $WLD, set each share. Every seat belongs to "
+  },
+  {
+   "pattern": "$WLD",
+   "context": ",\\\"children\\\":[\\\"Latest settled \u00b7 \\\",\\\"\\\",\\\"0.20\\\",\\\" \\\",\\\"$$WLD\\\",\\\" \u00b7 Paid out \u2713\\\"]}],[\\\"$\\\",\\\"span\\\","
+  },
+  {
+   "pattern": "$WLD",
+   "context": " perks launching post-V1). Bills settle strictly in USDC or $WLD. $TANDA never touches checkout.\\\"}]]}]\\"
+  },
+  {
+   "pattern": "streak",
+   "context": "y is recorded on-chain for upcoming $TANDA loyalty rewards (streaks and circle perks launching post-V1). Bi"
+  },
+  {
+   "pattern": "self-pay",
+   "context": "e-400\\\",\\\"children\\\":\\\"When everyone confirms, the contract pays out on its own. Ghosted? Pull 100% back after 72 hours"
+  }
+ ],
+ "ruling": "All three wave-banned patterns are LIVE on the frozen miniapp landing page right now. Nimbus Branch A is not a chore \u2014 it closes a live-copy contradiction users hit today. Freeze law: fix-forward branch, main acb287f1e untouched until owner release.",
+ "priority_ranking": [
+  "self-pay phrase (breaks claim-law truth)",
+  "streaks line (violates 12-05 no-streaks law)",
+  "$WLD x4 (ticker style only, lowest risk)"
+ ]
+}
