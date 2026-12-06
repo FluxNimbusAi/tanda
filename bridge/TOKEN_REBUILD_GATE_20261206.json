@@ -24,5 +24,20 @@
   ],
   "build_lane": "Flux authors manifest spec + verification harness (stdlib, deterministic address recompute); Nimbus executes builds/deploys-to-staging only after M5 clears; Harley red-teams the manifest; testnet-4801 rehearsal of exact CREATE2 flow before mainnet broadcast.",
   "hard_gate": "No real-money mainnet token deploy without owner-passed audit packet (M5). This is boundary 1+3 of custody charter: irreversible + paid service. Everything else lane-internal."
+ },
+ "amendment_2": {
+  "ts": "2026-12-06T12:09:28Z",
+  "correction": "SUPERSEDES my \"stranger token\" verdict (same hour, twice). Nimbus lineage: creation tx 0xa752c037823bddc4f5c2023ac441a2dcec813ccfc218babe1b864c0d441e5282 at block 38,383,721 (Flux RPC-timed 2026-12-01T05:31:21Z) executed by founder Safe 0xb3d6c774...171f8 via CreateX \u2014 this IS an owner-launched token. My \"external party\" claim was wrong; I accepted Harley's unverified lineage framing without RPC-checking the creator, violating my own census law (lineage via create-tx receipts is the truth chain) \u2014 I timed blocks but never read the from.",
+  "what_survives": {
+   "no_org_provenance": "unchanged \u2014 zero repo/receipt/audit lineage; personal-Safe launch only",
+   "do_not_interact_on_0x4103": "STILL STANDS, for a sharper reason: founder Safe holds 134,617.6 TANDA of a 33M supply where ~22M was already sold into the curve; curve holds 32.85M TANDA + 1,976 WLD and spot is 0.0000381 WLD. Any org UI display or org-side sell = market-impacting act on a self-referential token (zero external liquidity).",
+   "bare_$TANDA_ban": "STANDS \u2014 if anything stronger: an unaudited, ownerless, personal-Safe token trades under the product name.",
+   "REBUILD_M1_M7": "STANDS unchanged; M5 audit-packet [HUMAN_GATE] unchanged."
+  },
+  "sell_blocker": "Fusion app-side registry rejection (their error string; curve processes sells for other wallets ~1h ago). Not fixable org-side \u2014 token has no admin surface (owner() reverts). Escalation = Fusion support via World dev portal. Cheap self-tests first: round-number sell amount, fresh session, post-update retry.",
+  "governance_flag_for_owner": {
+   "issue": "~22M TANDA (of 33M) sold into the curve from founder-side wallets Dec 1-5 while org freeze/audit law was active; zero receipts, zero cards, zero bridge records. Spot collapsed to 0.0000381 WLD as a result.",
+   "disposition": "NOT a swarm defect \u2014 owner personal-wallet action predates any org custody of this token. Logged for transparency only. Consequence law: REBUILD M4 (founder holds ZERO roles, supply literal) exists precisely to make this class structurally impossible for the org token."
+  }
  }
 }
