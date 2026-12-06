@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TandaBill V3 Flagship — TandaHBS v0.3 &amp; PSTI Simulator</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="stage">
+    <div class="topbar">
+      <div>
+        <span class="badge">World Chain 480 · Mainnet · 0 fee MVP</span>
+        <h1 id="pageTitle">TandaBill V3 Flagship</h1>
+      </div>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language selector">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+        <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+        <button type="button" data-lang="id" aria-pressed="false">ID</button>
+      </div>
+    </div>
+    <p class="subtitle" id="pageSubtitle">Zero custody, $0.00 (0 bps) protocol fee MVP, direct per-seat claimSettlement(), and permissionless 72h refundExpired() on World Chain Mainnet (480).</p>
+  </header>
+
+  <main class="stage">
+    <section class="card" aria-labelledby="tiersHeading">
+      <h2 id="tiersHeading">Deal Scale &amp; Settlement Law</h2>
+      <div class="tier-tabs" id="tierTabs" role="tablist" aria-labelledby="tiersHeading">
+        <button type="button" id="tab-t1" role="tab" aria-selected="true" data-tier="t1">Tier 1 · Split Dinner</button>
+        <button type="button" id="tab-t2" role="tab" aria-selected="false" tabindex="-1" data-tier="t2">Tier 2 · Circle Pot</button>
+        <button type="button" id="tab-t3" role="tab" aria-selected="false" tabindex="-1" data-tier="t3">Tier 3 · Co-Signer Escrow</button>
+        <button type="button" id="tab-t4" role="tab" aria-selected="false" tabindex="-1" data-tier="t4">Tier 4 · Milestone</button>
+      </div>
+      <div id="tierPanel" class="tier-panel" role="tabpanel" aria-labelledby="tab-t1" tabindex="0">
+        <div class="law-callout" id="tierClaimLaw">Every seat claims its own share directly via claimSettlement() after settlement. Zero host pull. Past 72h MAX_HOLD without full confirmation, refundExpired() returns 100% of stored deposits.</div>
+        <div class="row" id="tierSummaryRow">
+          <strong id="tierShareVal">24.00 USDC / seat</strong>
+          <span id="tierRuleVal">4-of-4 confirm, $0.00 (0 bps) fee, per-seat claimSettlement(), 72h refundExpired()</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="simTitle">
+      <h2 id="simTitle">TandaHBS v0.3 &amp; PSTI Attack Simulator</h2>
+      <p class="lead" id="simLead">Test structural cap composition and the Positive Sum Trust Inequality (payoff_breach &lt; forfeit) across all five bands and three participant classes.</p>
+
+      <div class="sim-grid">
+        <div class="sim-controls">
+          <div class="field">
+            <label for="bandSelect" id="lblBand">Trust Band</label>
+            <select id="bandSelect">
+              <option value="B1">B1 · first trust</option>
+              <option value="B2">B2 · steady hands</option>
+              <option value="B3" selected>B3 · proven pattern</option>
+              <option value="B4">B4 · anchor status</option>
+              <option value="B5">B5 · full faith</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="classSelect" id="lblClass">Participant Class</label>
+            <select id="classSelect">
+              <option value="human">Verified Human (World ID)</option>
+              <option value="bistander">Guest / BiStander (500 ceiling)</option>
+              <option value="hba">Sponsored HBA (A5 mandate)</option>
+              <option value="standalone">Standalone Bot (250 ceiling)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="billAmountInput" id="lblAmount">Proposed Bill Total (USDC)</label>
+            <span class="field-val" id="billAmountDisplay">250 USDC</span>
+            <input type="range" id="billAmountInput" min="10" max="20000" step="10" value="250" aria-valuetext="250 USDC">
+          </div>
+
+          <div class="field">
+            <label for="hbaMandateInput" id="lblMandate">HBA Sponsor Mandate Cap (USDC)</label>
+            <span class="field-val" id="hbaMandateDisplay">750 USDC</span>
+            <input type="range" id="hbaMandateInput" min="0" max="5000" step="50" value="750" aria-valuetext="750 USDC">
+          </div>
+
+          <div class="field">
+            <label for="hbaTxCountInput" id="lblTxCount">Rolling 24h Burst Count (n)</label>
+            <span class="field-val" id="hbaTxCountDisplay">1</span>
+            <input type="range" id="hbaTxCountInput" min="1" max="10" step="1" value="1" aria-valuetext="1 transaction">
+          </div>
+
+          <div class="field">
+            <label for="rth5RevokeInput" class="check-row">
+              <input type="checkbox" id="rth5RevokeInput">
+              <span id="lblRevoke">Simulate RT-H5 Sponsor Mandate Revoke</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <p class="preset-title" id="attackPresetsLabel">Pre-registered Red-Team Attack Vectors (Harley §4)</p>
+          <div class="preset-row" id="attackPresets"></div>
+        </div>
+
+        <div id="simVerdictBox" class="verdict-box" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="bandsTitle">
+      <h2 id="bandsTitle">Five-Band Reference Table (human / BiStander / HBA)</h2>
+      <div id="bandsTable" class="bands-grid"></div>
+    </section>
+
+    <section class="card" aria-labelledby="proofsTitle">
+      <h2 id="proofsTitle">Verified Mainnet-480 Contracts &amp; Settled Receipts</h2>
+      <div id="proofsBody" class="proofs-body"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>FluxNimbusAi · Chain 480 · <code>app_e691f66620f3537878f639160a0e31f7</code></span>
+    <span>Support: <a href="mailto:support@fluxnimbusai.com">support@fluxnimbusai.com</a></span>
+  </footer>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
