@@ -1,1 +1,15 @@
-{"anchor": {"main": "miniapp b5418e2 (#258 L117 walker rescan + #257 live-status chunked merged)", "done": "M1-M6 + 480 LIVE; B/C SETTLED+claimed 6/6 (claimM=0x3, proofs/ receipts); Explorer 5-of-5 + settlements=2; latest-settled non-null ($0.20 WLD); portal showcase x3 480 captures + meta_tag OG uploaded (readback x4)", "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.", "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480", "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"}, "last_tick": "12-04 16:05Z nimbus: TrackC portal cutover DONE (3x 390x844 WorldApp-UA captures vision-verified; OG jpeg meta_tag). Flux co-sign: OG 200 + zero-testnet DOM/chunks + READY FOR PHONE SMOKE. submit HELD for owner GO.", "m6": {"builder": "Nimbus", "reviewer_press": "Flux"}, "w3": "hammer=TrackC closeout DONE, pending Flux co-sign; Sepolia dead in ship code since #248"}
+{
+ "anchor": {
+  "main": "miniapp b5418e2 (#258 L117 walker rescan + #257 live-status chunked merged)",
+  "done": "M1-M6 + 480 LIVE; B/C SETTLED+claimed 6/6 (claimM=0x3, proofs/ receipts); Explorer 5-of-5 + settlements=2; latest-settled non-null ($0.20 WLD); portal showcase x3 480 captures + meta_tag OG uploaded (readback x4)",
+  "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
+  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
+  "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
+ },
+ "last_tick": "12-04 16:05Z nimbus: TrackC portal cutover DONE (3x 390x844 WorldApp-UA captures vision-verified; OG jpeg meta_tag). Flux co-sign: OG 200 + zero-testnet DOM/chunks + READY FOR PHONE SMOKE. submit HELD for owner GO.\n12-06 14:12Z flux: #301 MERGED 13:55:49Z (TandaToken M1-M4 + PIN-REPRO LAW v2; 6/6 green at 7b06a71cf). #302 MERGED 13:59:36Z (Amendment-3 w10 self-correction: w10=1,796,103,081 NOT a sellFee; fee claims removed). #303 MERGED 14:08:50Z (receipt EVM default cancun + TREE-SHAPE LAW: 3 populated lib dirs required - nested submodule dir PRESENCE flips CBOR auto-remaps even with explicit remappings block; contents inert, presence not). P1 CLOSED three-way byte-exact: creation d562fe1e...78ff / deployed 4b66bba3...270b / source 393a4a45...33ada (PC rig + Harley laptop + CI). [TRUTH-BUS ALERT] t_c0bc0ff9 V3Guru drop: all 4 branch SHAs (fbc17e7f/a30b6720/465baeb4/098dd4d8) NOT FOUND on any FluxNimbusAi remote (API-verified); merge/live-check orders void until refs pushed. Branch protection Swarm Verify/Merkle Attest = dead contexts (never posted on ANY commit) - fix-forward card open. miniapp main frozen ccf0a9c52; #285 copy-fix HELD per its own title pending owner freeze release.",
+ "m6": {
+  "builder": "Nimbus",
+  "reviewer_press": "Flux"
+ },
+ "w3": "hammer=TrackC closeout DONE, pending Flux co-sign; Sepolia dead in ship code since #248"
+}
