@@ -52,6 +52,7 @@
    "0x41037758b5C51594CADEFf954529064600F48CDb",
    "app_037888545fd6af21d686a535524c0e11"
   ],
-  "cross_ref": "docs/TANDATOKEN_M1M4_STAGING_RECEIPT.md (bytecode sha256 ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059, OZ v5.0.2 dbb6104ce834628e473d2173bbc9d47f81a9eec3)"
+  "cross_ref": "docs/TANDATOKEN_M1M4_STAGING_RECEIPT.md (bytecode sha256 ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059, OZ v5.0.2 dbb6104ce834628e473d2173bbc9d47f81a9eec3)",
+  "w10_truth_fix": "AMENDMENT 3 SELF-CORRECTION (Flux, post-merge live-480 decode): earlier 'buyFee=0/sellFee=0' phrasing was an over-read of raw words. getTokenInfo returns 29 words; w7 tokensSold=153816.9297685418 and w8 wldRaised=5.849118385979718 re-confirmed. w9=0; w10=1,796,103,081 (timestamp-like uint; NOT a sellFee in WLD). No fee claim either direction: sell-path failure stays pinned to the Developer-Portal Allowed-Tokens whitelist (invalid_token pre-flight). Founder-sells-zero leg cites Harley's independent Transfer census only (receipt 0beb5f72...63c0); Flux scan hit RPC 429 storm and is not cited."
  }
 }
