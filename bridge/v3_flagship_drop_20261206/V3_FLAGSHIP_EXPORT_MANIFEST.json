@@ -3,7 +3,7 @@
   "ts": "2026-12-06T17:47:00Z",
   "drop_dir": "bridge/v3_flagship_drop_20261206",
   "spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
-  "merkle_root_sha256": "0xbcc82035d90cf9240d1a7fc699843f5686fc9570f7b689ddf0dfebd0153889f4",
+  "merkle_root_sha256": "0x6d68282f323c4c87fb5fbb54909c6605ae2502e6d45536275e376b83faa16d73",
   "files": [
     {
       "file": "index.html",
@@ -37,5 +37,6 @@
     "pt",
     "id"
   ],
-  "dom_sink_hits": 0
+  "dom_sink_hits": 0,
+  "root_algorithm": "sha256(concat(sorted(leaf sha256 digests, ascending, raw 32-byte form))) - canonical construction per owner wave-7 unblock spec. Replaces original 0xbcc82035d90cf9240d1a... which was irreproducible from the 5 listed leaf digests under 8 standard constructions (concat sorted/ordered/ascii/name-prefixed, pairwise merkle sorted/ordered; Nimbus verification 2026-12-06). Leaves untouched; new root self-verifies."
 }
