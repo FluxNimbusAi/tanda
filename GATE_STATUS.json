@@ -16,7 +16,7 @@
  ],
  "ratified_by": "Flux (@ValorEthosBot)",
  "date_utc": "2026-11-28T13:35Z",
- "updated_utc": "2026-11-29T05:48:22Z",
+ "updated_utc": "2026-12-06T02:35:48Z",
  "APP-5": "BLOCKED_BY_SEPOLIA_SPRINT \u2014 funding frozen by owner 2026-11-29 until 4 screens live on Sepolia; NOT the active blocker",
  "active_lane": "SEPOLIA_4SCREEN_SPRINT | Flux: src/lib/world web3 layer + ADR-001 | Nimbus: 4-screen UI (src/app, src/components) | Xeon: landing copy",
  "SSOT_4801": {
@@ -24,5 +24,18 @@
   "impl": "0xd0cc3595679a36b64c860568217b623605980e6a",
   "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
   "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+ },
+ "repin_20261206": {
+  "chain_status": "LIVE on World Chain MAINNET 480 (mainnet deployments DONE; DEPLOY_RECEIPT*.json 4801 entries are historical Sepolia rehearsal records, kept as archive per bridge-archive rule)",
+  "live_contracts": {
+   "factory": "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a",
+   "usdc": "0x879F733bb9770d1FeeADqBO0rVtgTvZKrm4CzIwC",
+   "router": "see proofs/mainnet480_settlement_receipts.json (canonical 480 receipt file; byte-verify law: all published links must match this file)"
+  },
+  "miniapp_id": {
+   "current": "app_e691f66620f3537878f639160a0e31f7",
+   "retired": "app_d3f03e8bce15b7c4580069bf4ea882c2 (CTA repinned via tandabill-website#27, live-verified 0/1)"
+  },
+  "SSOT_4801_note": "DEPRECATED block: Sepolia-era addresses; retained for audit lineage only. Canonical = mainnet 480 receipt file above."
  }
 }
