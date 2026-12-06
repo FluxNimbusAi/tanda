@@ -3,6 +3,7 @@
   "main": "miniapp b5418e2 (#258 L117 walker rescan + #257 live-status chunked merged)",
   "done": "M1-M6 + 480 LIVE; B/C SETTLED+claimed 6/6 (claimM=0x3, proofs/ receipts); Explorer 5-of-5 + settlements=2; latest-settled non-null ($0.20 WLD); portal showcase x3 480 captures + meta_tag OG uploaded (readback x4)",
   "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
+  "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread 52402, t_f7d0a4d6, tanda#311.",
   "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
   "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
  },
