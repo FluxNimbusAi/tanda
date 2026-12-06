@@ -9,7 +9,7 @@ Splitwise can't prove your counterparty is a human. A chat IOU can't move money.
 
 Group bills — trips, roommates, shared expenses — run the same settlement law as the product's daily ritual; identity is the collateral off-chain trust circles lack. Rotating savings pots (ROSCA) remain deferred until collateral + compliance mechanics are designed.
 
-## Demo — the full contract loop, proven live on World Chain Sepolia
+## Live — full contract loop proven on World Chain **mainnet 480** (Sepolia rehearsal retired)
 
 ![TandaBill contract-loop proof run](docs/demo/contract-loop.gif)
 
@@ -73,7 +73,7 @@ regex in the same commit that cleans it up — one line, no ceremony.
 
 | | |
 |---|---|
-| Network | World Chain **Sepolia** testnet (`chainId 4801`) |
+| Network | World Chain **mainnet** (`chainId 480`) — canonical router/factory/V2 contracts, settled proofs in proofs/mainnet480_settlement_receipts.json |
 | Factory | `0x010872d47bd7bb001037577a15d090556bfd24c3` |
 | Impl (V2) | `0xd0cc3595679a36b64c860568217b623605980e6a` |
 | Verification | Both verified on [Worldscan](https://sepolia.worldscan.org); state + lineage in [`docs/DEPLOY_STATE.json`](docs/DEPLOY_STATE.json) |
