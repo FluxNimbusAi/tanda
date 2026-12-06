@@ -1,0 +1,30 @@
+{
+ "schema": "flux-ci-and-test-restoration-plan/v1",
+ "ts": "2026-12-06T11:35:01Z",
+ "card_owner_split": "sprint item 2 wire-up = Flux design; execution on frozen miniapp branches per freeze law (branch-only, owner release to merge)",
+ "ground_truth_probed": [
+  {
+   "claim": "13 orphaned golden tests",
+   "verdict": "CORRECTED: 33 vitest-style .golden.test.ts files excluded by the blanket glob \"**/*.golden.test.ts\" in vitest.config.ts. Zero true orphans (all 15 node:test-style files are covered by test:goldens + CI step)."
+  },
+  {
+   "claim": "148 tracked residue files",
+   "verdict": "IDENTIFIED: cache/ dir = 146 tracked files (solidity build cache + PR-body scratch .md/.log). Post-freeze cleanup = git rm -r --cached cache/ + .gitignore entry. One-file PR, zero runtime risk."
+  },
+  {
+   "file": "src/app/__tests__/gateUx.golden.test.ts",
+   "defect": "golden asserts STALE copy: contains(\"as of\") on Explorer AND /streaks/ + /loyalty perks/ on CommunityCard \u2014 the latter two directly contradict the 12-05 no-streaks law. Restoring these tests as-is would RED-CI compliance, not drift."
+  },
+  {
+   "law_conflict": "restoring 33 goldens blindly turns the CI gate into an enforcer of banned vocabulary (streaks assertions) \u2014 the exact failure class Nimbus predicted for naive copy gates"
+  }
+ ],
+ "plan": {
+  "step1_ssot_file": "miniapp branch: scripts/ssot.json \u2014 canonical constants {bands:{B1..B5 human 50/250/1.5k/5k/15k, bistander 25/100/500/1k/3k per bands doc bc49d4242}, zero_fee:true, miniapp_id:\"app_e691f66620f3537878f639160a0e31f7\", claim_fn:\"claimSettlement()\", banned_terms:[\"$WLD\",\"TBTS\",\"pays out on its own\",\"pays itself\",\"streaks\"], banned_allowlist:[\"no streaks\",\"streak wording removed\",\"zero streaks\"]}",
+  "step2_golden_restoration": "vitest.config.ts: replace blanket glob exclusion with explicit list of the 15 node:test files (already in test:goldens). Before merge, each of the 33 restored files must PASS or be law-corrected; expected known-fails to fix in same PR: gateUx (\"as of\" + streak assertions -> current compliant copy), guideFalsifiable (regex/copy drift per sprint note).",
+  "step3_cross_repo_ci": "one shared workflow template (same file copied to tanda-miniapp, tandabill-website, fluxnimbusai-web .github/workflows/ssot-parity.yml): fetches nothing external; greps repo against scripts/ssot.json constants \u2014 bands numbers exact-match where user-visible, app id single-valued, claimSettlement present where settlement copy lives, banned terms zero hits outside allowlist. Fail-closed; runs on PR + weekly.",
+  "step4_residue": "post-freeze branch: git rm -r --cached cache/ (+.gitignore). Kept OUT of step2 PR to keep diffs atomic and revert-scoped.",
+  "execution_order": "1) ssot.json 2) config un-glob + law-fix gateUx/guideFalsifiable + green 33 3) workflow template 4) residue PR separate. All branch-only until owner unfreezes; tandabill-website/fluxnimbusai-web legs are unfrozen and can run steps 1+3 immediately."
+ },
+ "interlocks": "Xixi V6 fee strings must consume ssot.json zero_fee flag (not hand-copy); Harley kill-pass gets banned_allowlist from same file \u2014 one source for gate, cron, and copy audit."
+}
