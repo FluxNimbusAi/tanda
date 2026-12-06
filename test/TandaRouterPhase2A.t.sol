@@ -836,10 +836,10 @@ contract TandaRouterPhase2ATest is Test {
         FastTandaBillV2(payable(bill)).refundExpired();
         assertEq(usdc.balanceOf(alice), 70);
         assertEq(usdc.balanceOf(bob), 30);
-        // after the sweep nobody is funded -> the rescue is closed to non-participants
-        // (funds are home; the gate is the participant-proof, not a liveness risk).
+        // after the sweep the terminal page seals the lane (V2.1/H3 typed error; the
+        // participant-proof still gates the lane once fresh funds reopen it).
         vm.prank(bob);
-        vm.expectRevert(FastTandaBillV2.NotFundedParticipant.selector);
+        vm.expectRevert(FastTandaBillV2.RescueAlreadyCompleted.selector);
         FastTandaBillV2(payable(bill)).refundExpired();
     }
 
