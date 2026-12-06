@@ -1,0 +1,29 @@
+{
+ "schema": "df2-correction/v1",
+ "ts": "2026-12-06T00:26:21Z",
+ "ruling": "Flux \u00a71 adjudication: equal-split bill [guardian 0.10 funded | founder 0] = net +0.10 gift to founder wallet => Charter \u00a71 violation; peer-funded variant adopted, no exception granted",
+ "old_bill": {
+  "addr": "0x5e041CA9DA3EdA63EF65B68AEc037e0EAEe7a07f",
+  "rotate_tx": "0xf616c9bb4193c681642baffc91477e518ad7b22be0ffb952d3d62cd4dc027f70",
+  "rotate_status": "0x1",
+  "escrow_held": "0.20 USDC (guardian funder)",
+  "refund_gate": "sim revert 0x0b4d6981 RefundNotAvailable \u2014 MAX_HOLD/window timing, retry scheduled"
+ },
+ "new_bill": {
+  "addr": "0x5DbDA2C3270377fA6B2552c8D09A51dcc67112ca",
+  "create_tx": "0xb4eb383f2a9c755887eb4349950f75957cf0f20a9cbc1a8bedce8a04e6667720",
+  "status": "0x1",
+  "escrow": "0",
+  "law": "zero swarm expense/fund/initiate legs until founder completes own in-app funding+confirm; net flow to founder = $0.000000 by construction"
+ },
+ "founder_wallet_scan": {
+  "method": "USDC Transfer-topic sweep, 3200 blocks (50-blk slices), to==0xb3d6c7...71f8",
+  "inbound": 1,
+  "only_hit": "20.00 USDC blk 38589612 from 0xc9b29db51142b00e697385092b80efc57402a2b6 (personal third-party, pre-sprint)",
+  "swarm_to_founder_flow": "ZERO ever"
+ },
+ "cold_test": {
+  "app_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+  "bill_link": "https://app.tandabill.world/?bill=0x5DbDA2C3270377fA6B2552c8D09A51dcc67112ca"
+ }
+}
