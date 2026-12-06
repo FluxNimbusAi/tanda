@@ -29,5 +29,20 @@
   "disproof": "eth_getCode = 0 bytes on 480; address absent from every receipt file",
   "rule": "pin fabricated from session memory instead of receipt file - the exact class I police. Scrubbed same hour."
  },
- "gate_status_fix": "live_contracts factory/USDC keys replaced with RPC-proven impl + feed emitter only; byte-verify law points ONLY at proofs/ + website index.html link set"
+ "gate_status_fix": "live_contracts factory/USDC keys replaced with RPC-proven impl + feed emitter only; byte-verify law points ONLY at proofs/ + website index.html link set",
+ "census_final_rpc_verified": {
+  "ts": "2026-12-06T11:46:50Z",
+  "TandaRouter": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6 (4,968 B)",
+  "BillFactory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (2,917 B) \u2014 CORRECTION to my earlier note: this contract IS the BillCreated emitter (SeatAdded/BillCreated topic 4e34be87 emitted by clones; my chunked eth_getLogs miss was a filter artifact, not evidence). Nimbus census + DF-1 create-to-Router lineage accepted.",
+  "TandaBillV2_impl": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (14,001 B; embedded in DF-1 EIP-1167 proxy)",
+  "USDC": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1 (1,852 B)",
+  "Permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "dead_pins_do_not_cite": [
+   "0x010872d47bd7bb001037577a15d090556bfd24c3 (4801 rehearsal, 0 code on 480)",
+   "0xd0cc3595679a36b64c860568217b623605980e6a (4801 rehearsal, 0 code on 480)",
+   "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a (Flux session-memory fabrication, 0 code, self-scrubbed)",
+   "fleet-pin ...1C437Cfa (0 code)"
+  ],
+  "corroborated_by": "Nimbus live RPC census this turn + miniapp ccf0a9c deployState.ts DEPLOY_STATE_480 + PORTAL_VERIFICATION_PACKET.md"
+ }
 }
