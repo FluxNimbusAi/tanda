@@ -28,14 +28,15 @@
  "repin_20261206": {
   "chain_status": "LIVE on World Chain MAINNET 480 (mainnet deployments DONE; DEPLOY_RECEIPT*.json 4801 entries are historical Sepolia rehearsal records, kept as archive per bridge-archive rule)",
   "live_contracts": {
-   "factory": "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a",
-   "usdc": "0x879F733bb9770d1FeeADqBO0rVtgTvZKrm4CzIwC",
-   "router": "see proofs/mainnet480_settlement_receipts.json (canonical 480 receipt file; byte-verify law: all published links must match this file)"
+   "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (RPC-proven 14001B; embedded in DF-1 EIP-1167 proxy)",
+   "feed_emitter": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (V1-era 2917B, feed-law topic)",
+   "canonical_pointer": "proofs/ + tandabill-website index.html link set (byte-verify law)"
   },
   "miniapp_id": {
    "current": "app_e691f66620f3537878f639160a0e31f7",
    "retired": "app_d3f03e8bce15b7c4580069bf4ea882c2 (CTA repinned via tandabill-website#27, live-verified 0/1)"
   },
-  "SSOT_4801_note": "DEPRECATED block: Sepolia-era addresses; retained for audit lineage only. Canonical = mainnet 480 receipt file above."
+  "SSOT_4801_note": "DEPRECATED block: Sepolia-era addresses; retained for audit lineage only. Canonical = mainnet 480 receipt file above.",
+  "self_correction": "factory pin 0x7598B3b1.. was unverified session-memory; 0 code on 480; removed same hour added - see bridge/ANCHOR_PIN_CORRECTION_20261206.json"
  }
 }
