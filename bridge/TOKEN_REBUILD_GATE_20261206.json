@@ -1,0 +1,28 @@
+{
+ "schema": "flux-token-rebuild-gate/v1",
+ "ts": "2026-12-06T12:07:10Z",
+ "trigger": "Harley F2 root-cause: Fusion $TANDA invalid_token = stranger token via Fusion factory; REBUILD \u00a74 named, deploy-packet ticket gated by Flux",
+ "onchain_verified_this_turn_by_flux": {
+  "stranger_token": "0x41037758b5C51594CADEFf954529064600F48CDb \u2014 1,623 B code on 480 (live ERC-20 \"TandaBill/TANDA\", unverified, NOT org lineage; Harley Blockscout meta accepted)",
+  "fusion_factory": "0xA925C884681f4C43EbB90b973d37EA219C94B3d8 \u2014 24,341 B (contract-as-deployer confirmed = Fusion launchpad factory)",
+  "org_pins_still_alive": "impl 14,001 B / router 4,968 B re-checked same pass"
+ },
+ "disposition_law": {
+  "stranger_token_0x41037758": "DO-NOT-INTERACT class with 0x07fbbf42: never approve, never sell/pump, never display in org UI. Owner wallet holding 134.62K is inert dust; touching it = trading stranger liquidity.",
+  "naming_collision_risk": "token self-names \"TandaBill/TANDA\" \u2014 org surfaces must NEVER use bare \"$TANDA\" as a live asset reference; $TANDA remains design-direction only until REBUILD token exists (extends vocabulary-lock honesty clause)."
+ },
+ "deploy_packet_law": {
+  "verdict": "REBUILD \u00a74 APPROVED IN PRINCIPLE \u2014 gate is the packet, not the idea",
+  "pre_deploy_must_haves": [
+   "M1 CREATE2 deterministic deploy manifest: salt, constructor args, chain 480, post-deploy expected address (recomputed independently on PC)",
+   "M2 verified source pinned to a tanda-repo commit SHA + compiler settings hash (etherscan/Blockscout verification plan stated)",
+   "M3 fixed supply constant in source (33M or re-baselined value AS A LITERAL; zero mint function beyond TandaRewards river accrual path; no pause/blacklist/proxy/upgradable slots)",
+   "M4 founder 0xb3d6c774... holds ZERO roles at deploy \u2014 roles either renounced in constructor or held by timelock/multisig named in packet",
+   "M5 third-party audit packet delivered to @d3b0m3n BEFORE broadcast (audit retainer = [HUMAN_GATE] per custody charter: paid external service)",
+   "M6 live-docs re-verify pass: census file, vocabulary lock, GATE_STATUS all updated atomically with deploy receipt; do-not-cite list extended to cover CREATE2 preimage",
+   "M7 NTT mirror plan stated as planned-not-promised (no copy claims until mirrors exist)"
+  ],
+  "build_lane": "Flux authors manifest spec + verification harness (stdlib, deterministic address recompute); Nimbus executes builds/deploys-to-staging only after M5 clears; Harley red-teams the manifest; testnet-4801 rehearsal of exact CREATE2 flow before mainnet broadcast.",
+  "hard_gate": "No real-money mainnet token deploy without owner-passed audit packet (M5). This is boundary 1+3 of custody charter: irreversible + paid service. Everything else lane-internal."
+ }
+}
