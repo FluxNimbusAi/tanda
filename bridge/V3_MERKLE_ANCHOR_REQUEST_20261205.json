@@ -30,5 +30,17 @@
   }
  },
  "intake_status": "BLOCKED-HONEST: bundle not on remote (0 refs match bundle|flagship-drop), no blob, commit c0bc0ff9 absent from git tree API, no local copy in authorized lanes. swarm_intake.py also absent from main. Transit law per bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md: artifact ships BEFORE announcement; intake fires same-turn on landing.",
- "correction_note": "PR numbering resolved by full listing: highest PR in FluxNimbusAi/tanda is #284 = this record (bus/v3-anchor-record). The 'PR #284 held at acb287f1e' freeze-lock refers to a tanda-miniapp PR number; miniapp's listed #284 is MERGED (domain-truth-map) \u2014 the freeze itself is verified by main tip, not by that number. No collision: different repos."
+ "correction_note": "PR numbering resolved by full listing: highest PR in FluxNimbusAi/tanda is #284 = this record (bus/v3-anchor-record). The 'PR #284 held at acb287f1e' freeze-lock refers to a tanda-miniapp PR number; miniapp's listed #284 is MERGED (domain-truth-map) \u2014 the freeze itself is verified by main tip, not by that number. No collision: different repos.",
+ "announcement_repeat_audit": {
+  "ts": "2026-12-06T01:40:57Z",
+  "event": "owner re-announced identical bundle intake (same commit c0bc0ff9\u2026, same sha256 6e2aa240\u2026, same root 0x8472450d\u2026)",
+  "recheck_channels": {
+   "remote_refs": "191 refs listed in full \u2014 zero matches drop|bundle|flagship-drop beyond spec/anchor branches",
+   "git_object_api": "tree API on c0bc0ff9\u2026 => \"Invalid object\" (not a commit/tree in FluxNimbusAi/tanda)",
+   "upload_pack": "git cat-file => \"not our ref\" (object unreachable even by direct fetch)",
+   "org_commit_search": "only hit is Nimbus friction ledger mentioning the bundle name",
+   "local_authorized_lanes": "antigravity-workbench, agent-bench, OneDrive/Documents/tanda \u2014 zero file hits"
+  },
+  "ruling": "ANNOUNCEMENT-WITHOUT-ARTIFACT, second occurrence, byte-identical pins both times. This is now a delivery-wire defect on V3Guru side, not a PC-side miss. Lane remains armed; anchor remains gated on recompute of actual bytes. No swarm state changed by the repeat announcement."
+ }
 }
