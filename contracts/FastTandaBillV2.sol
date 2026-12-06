@@ -98,6 +98,11 @@ contract FastTandaBillV2 {
     ///         msg.sender, so W5-era bills keep exact semantics.
     address public factory;
 
+    // V2.1/H3 (#306): rescue page cursor state + caps. One Rescue per bill; the page
+    // machine bounds refundExpired() work per call independent of payer count N.
+    struct Rescue { uint256 scanCursor; uint256 payCursor; uint256 markCursor; uint256 paidTotal; bool done; }
+    Rescue internal _rescue;
+
     // ─── Phase 2A (TandaRouter) — APPEND-ONLY storage slots (A5: clone values live in
     //     storage, never in per-clone immutables; existing slot layout is untouched) ───
 
@@ -121,6 +126,8 @@ contract FastTandaBillV2 {
     uint64 public constant SETTLEMENT_WINDOW = 60 seconds; // hold after full confirmation
     uint64 public constant MAX_HOLD = 120 seconds;         // refund escape if never confirmed
     uint256 public constant MAX_SEATS = 256;            // roster cap = uint256 mask width
+    uint256 public constant MAX_PAYERS = 512;           // H3 (#306): payer roster push cap
+    uint256 public constant REFUND_PAGE = 48;           // H3 (#306): max slots touched per refundExpired page
 
     // ─── Events ───────────────────────────────────────────────────────────
 
@@ -177,6 +184,8 @@ contract FastTandaBillV2 {
     error NotFundedParticipant();     ///< direct refundExpired caller holds no pulled credit
     error SettlementCommitted();      ///< a fully-confirmed open settlement is payout-committed
     error LedgerDesync();             ///< sum(pulled) != token.balanceOf(this): sweep would not be exact
+    error PayerRosterFull();          ///< H3: _payers.push bounded at MAX_PAYERS
+    error RescueAlreadyCompleted();   ///< H3: terminal rescue page is idempotent-proof
 
     // ─── Initializer (clone-compatible; replaces constructor) ─────────────
 
@@ -380,55 +389,87 @@ contract FastTandaBillV2 {
     ///         cannot double-pay). A fully-confirmed open settlement blocks the sweep — that
     ///         escrow is payout-committed and its claim lane can never be paused either.
     ///         The custody equality check makes the sweep exact or a typed no-op revert.
+    /// @notice V2.1/H3 test surface: rescue page machine state.
+    function rescueState() external view returns (uint256 scanCursor, uint256 payCursor, uint256 markCursor, uint256 paidTotal, bool done) {
+        Rescue storage rs = _rescue;
+        return (rs.scanCursor, rs.payCursor, rs.markCursor, rs.paidTotal, rs.done);
+    }
+
     function refundExpired() external {
         address actor = _caller();
-        // Router-gate bypass for the post-expiry path: bound router OR a funded participant
-        // calling the clone directly (A10: funds stay unconditionally recoverable even if
-        // TandaRouter is paused, deprecated or gone).
-        if (msg.sender != router && pulled[actor] == 0) revert NotFundedParticipant();
+        Rescue storage rs = _rescue;
+        if (rs.done) revert RescueAlreadyCompleted();
+        // A10 gate binds the FIRST page of a rescue only (funded participant or bound
+        // router); later pages are permissionless page drivers (H3) - the money must keep
+        // flowing out of the expired bill regardless of who pushes the cursor.
+        if (rs.scanCursor == 0 && rs.payCursor == 0 && rs.markCursor == 0
+            && msg.sender != router && pulled[actor] == 0) revert NotFundedParticipant();
         // forge-lint: disable-next-line(block-timestamp)
         if (!(block.timestamp > uint256(expiresAt))) revert RefundNotExpired();
-        for (uint256 i = 0; i < settlements.length; i++) {
-            Settlement storage st = settlements[i];
-            if (st.settledAt == 0 && !st.refunded && st.fullyConfirmedAt != 0) {
-                revert SettlementCommitted();
+
+        uint256 m = settlements.length;
+        // P0 commit guard (H3-bounded): up to REFUND_PAGE settlements scanned per call.
+        while (rs.scanCursor < m) {
+            uint256 end = rs.scanCursor + REFUND_PAGE;
+            if (end > m) end = m;
+            for (uint256 i = rs.scanCursor; i < end; i++) {
+                Settlement storage st = settlements[i];
+                if (st.settledAt == 0 && !st.refunded && st.fullyConfirmedAt != 0) revert SettlementCommitted();
+            }
+            rs.scanCursor = end;
+        }
+        // H1 custody precheck, ONCE per rescue: strict equality replaced by an under-balance
+        // tripwire. sum(pulled) == escrowBalance holds at every transition (credit +/settle -
+        // in lockstep, A8/SC9), so the precheck is O(1) - the old O(N) total loop is gone.
+        // Surplus custody (dust) is now skimmable, never a life-brick: it stays in the bill,
+        // and LedgerDesync remains a genuine bug tripwire for UNDER-custody only.
+        if (rs.payCursor == 0 && token.balanceOf(address(this)) < escrowBalance) revert LedgerDesync();
+        // P1 refund sweep (H3-bounded + H1 min()-drawdown inherited from _settlePulled):
+        // pay EXACT stored pulled, capped by live available balance; zero BEFORE the call.
+        uint256 n = _payers.length;
+        if (rs.payCursor < n) {
+            uint256 avail = token.balanceOf(address(this));
+            uint256 end = rs.payCursor + REFUND_PAGE;
+            if (end > n) end = n;
+            for (uint256 i = rs.payCursor; i < end; i++) {
+                address p = _payers[i];
+                uint256 pq = pulled[p];
+                if (pq == 0) { rs.payCursor = i + 1; continue; }
+                uint256 amt = pq < avail ? pq : avail;
+                // avail exhausted with pulled remaining = genuine under-custody: tripwire,
+                // not a silent stall (precheck proved custody sufficient at sweep start).
+                if (amt == 0) revert LedgerDesync();
+                unchecked { pulled[p] = pq - amt; avail -= amt; rs.paidTotal += amt; }
+                SafeERC20Minimal.safeTransfer(token, p, amt);
+                emit PulledRefunded(p, amt);
+                rs.payCursor = i + 1;
             }
         }
-        uint256 total;
-        for (uint256 i = 0; i < _payers.length; i++) total += pulled[_payers[i]];
-        // SC9/A8: ledger must reconcile custody exactly — stored amounts are paid, nothing
-        // is re-derived from expenses or split math.
-        if (token.balanceOf(address(this)) != total) revert LedgerDesync();
-        for (uint256 i = 0; i < _payers.length; i++) {
-            address p = _payers[i];
-            uint256 amt = pulled[p];
-            if (amt == 0) continue;
-            pulled[p] = 0; // CEI: clear before the external call
-            SafeERC20Minimal.safeTransfer(token, p, amt);
-            emit PulledRefunded(p, amt);
+        // P2 terminal marking (H3-bounded; M1 parity: rescue is terminal for EVERY
+        // settlement, roster freeze lifts, recurring bill reopens for its next ritual).
+        if (rs.payCursor >= n && rs.markCursor < m) {
+            uint256 end = rs.markCursor + REFUND_PAGE;
+            if (end > m) end = m;
+            for (uint256 i = rs.markCursor; i < end; i++) {
+                if (!settlements[i].refunded) settlements[i].refunded = true;
+            }
+            rs.markCursor = end;
         }
-        // M1 parity (qwen4-max audit): a completed rescue is terminal for EVERY settlement,
-        // so mark them swept in the same pass. Without this, executed-but-unclaimed seats keep
-        // _allSettlementsDrained() false and the roster freeze never lifts for the next ritual.
-        for (uint256 i = 0; i < settlements.length; i++) {
-            if (!settlements[i].refunded) settlements[i].refunded = true;
+        if (rs.payCursor >= n && rs.markCursor >= m) {
+            rs.done = true;
+            if (_allSettlementsDrained()) settlementInitiated = false;
+            escrowBalance = 0;
+            emit ExpiredRescueCompleted(actor, rs.paidTotal);
         }
-        // LATCH-2 parity with the claim-leg and refund-leg tails: the marking above makes
-        // every settlement terminal AND drained by construction, so the roster freeze lifts
-        // and the bill reopens for the next ritual (README: "recurring, non-terminal").
-        // Without this line the rescue still bricks the NEXT cycle via
-        // SettlementInitiatedAlready — half of the M1 life-brick would survive.
-        if (_allSettlementsDrained()) settlementInitiated = false;
-        // The sweep drained escrow by construction (custody equality above).
-        escrowBalance = 0;
-        emit ExpiredRescueCompleted(actor, total);
     }
 
     /// @dev Shared credit tail for EVERY fund path (legacy fundEscrow, ADR-0010
     ///      fundEscrowFromPermit2, routed creditRouted): sum(pulled) keeps pace with
     ///      token.balanceOf(this) across all state transitions (A8/SC9).
     function _creditPulled(address payer, uint256 amount) internal {
+        if (_rescue.done) _rescue = Rescue(0, 0, 0, 0, false); // recurring bill: fresh funds re-open the rescue lane
         if (_payerSlot[payer] == 0) {
+            if (_payers.length >= MAX_PAYERS) revert PayerRosterFull(); // H3 defense-in-depth
             _payerSlot[payer] = _payers.length + 1;
             _payers.push(payer);
         }

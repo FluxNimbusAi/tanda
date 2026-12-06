@@ -260,10 +260,12 @@ contract Latch2RescueReopen264Test is Test {
         vm.prank(owner); bill.confirmSettlement(0); // uniform terminal answer
         vm.expectRevert(FastTandaBillV2.AlreadySettled.selector);
         vm.prank(dan);   bill.confirmSettlement(0); // even non-seats
-        // Rescue is idempotently closed: sweep zeroed every accumulator.
-        vm.expectRevert(FastTandaBillV2.NotFundedParticipant.selector);
+        // Rescue is idempotently closed: sweep zeroed every accumulator. V2.1/H3 (#306)
+        // types the post-terminal answer as RescueAlreadyCompleted - same sealed state,
+        // clearer error identity (the participant-proof still gates a REOPENED lane).
+        vm.expectRevert(FastTandaBillV2.RescueAlreadyCompleted.selector);
         vm.prank(owner); bill.refundExpired();
-        vm.expectRevert(FastTandaBillV2.NotFundedParticipant.selector);
+        vm.expectRevert(FastTandaBillV2.RescueAlreadyCompleted.selector);
         vm.prank(bob);   bill.refundExpired();
 
         // Reopened roster + second ritual, fresh money only:
