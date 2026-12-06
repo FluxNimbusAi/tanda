@@ -103,6 +103,12 @@ jobs:
       FOUNDRYUP_COMMIT: a27902ef04dcb43061fabf343365cb5afc95fc48
     steps:
       - uses: actions/checkout@v7
+        with:
+          # PIN-REPRO LAW (TandaToken determinism incident 2026-12-06): solc embeds the
+          # remapping set in contract metadata, and forge auto-discovers nested submodule
+          # checkouts as extra remappings. CI must clone EXACTLY like an auditor's bare
+          # clone (recursive) so bytecode metadata hashes reproduce everywhere.
+          submodules: recursive
 
       - name: Restore cached Foundry toolchain
         id: foundry-cache

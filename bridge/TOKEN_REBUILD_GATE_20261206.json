@@ -39,5 +39,19 @@
    "issue": "~22M TANDA (of 33M) sold into the curve from founder-side wallets Dec 1-5 while org freeze/audit law was active; zero receipts, zero cards, zero bridge records. Spot collapsed to 0.0000381 WLD as a result.",
    "disposition": "NOT a swarm defect \u2014 owner personal-wallet action predates any org custody of this token. Logged for transparency only. Consequence law: REBUILD M4 (founder holds ZERO roles, supply literal) exists precisely to make this class structurally impossible for the org token."
   }
+ },
+ "amendment_3": {
+  "ts": "2026-12-06T13:3xZ (owner directive V3GURU CANONICAL REBUILD)",
+  "adjudicated_by": "Flux @ValorEthosBot per owner ruling; RPC re-verifications by Flux this turn marked [flux-rpc]",
+  "ruling": "Fusion $TANDA 0x41037758b5C51594CADEFf954529064600F48CDb officially RETIRED/QUARANTINED. Canonical token = TandaToken.sol (M1-M4 staged, docs/TANDATOKEN_M1M4_STAGING_RECEIPT.md), World Dev Portal app_e691f66620f3537878f639160a0e31f7.",
+  "retraction_22m_dump": "RETRACTS amendment_2 governance flag '~22M founder-side curve dump'. Direct eth_call getTokenInfo(0x41037758...) selector 0x1f69565f [flux-rpc]: tokensSold=153,816.93 (w7=153816929768541813283387), wldRaised=5.849118 WLD (w8=5849118385979718407). Owner direct reads: 32 Transfer events total since block 38,383,721; founder 0xb3d6c774...171f8 has ZERO sell transfers ever. All 33M minted straight to curve factory 0xA925C884... (bondingSupply 26.4M / LP reserve 6.6M). Spot 0.00003817 WLD = untouched initial virtual ratio vWldReserves=1,500 / vTokenReserves=39,600,000 \u2014 NOT a dump.",
+  "reserve_math_correction": "1,976.69 WLD previously cited as curve holdings is WLD.balanceOf(0xA925C884...) pooled across ALL 110 Fusion tokens [owner direct eth_call]. $TANDA-specific wldRaised = 5.849118 WLD; holder distribution: 18,941.43 TANDA (~0.72 WLD) across 7 non-founder wallets.",
+  "technical_root_cause": "Sell fails pre-flight in World App native bridge: Fusion LaunchpadToken UI calls MiniKit sendTransaction with permit2 on WLD for Buy (whitelisted in app_037888545fd6af21d686a535524c0e11 Developer Portal Allowed Tokens -> succeeds) but permit2 on 0x41037758... for Sell (NOT whitelisted -> error_code invalid_token; unapproved simulation also fails: allowance(founder, Permit2)==0). Wallet 0xeA01ce1E... succeeded via 25bps MultiSend router 0xdfDA7E83... prepending approve(Permit2,max)+sellTokensV3 (selector 0xcea00fd7). Not a contract defect; third-party registry whitelist.",
+  "repo_lineage_hit": "0x41037758b5C51594CADEFf954529064600F48CDb + app_037888545fd6af21d686a535524c0e11 ARE live in frozen tanda-miniapp@ccf0a9c52: src/lib/config.ts L42-45 (CONFIG.tanda, PR #186 b376a199) + CommunityCard/index.tsx link when !inWorldApp [flux grep on origin/main this turn]. Post-freeze purge branch required; freeze law bars merge until unfreeze.",
+  "do_not_cite_adds": [
+   "0x41037758b5C51594CADEFf954529064600F48CDb",
+   "app_037888545fd6af21d686a535524c0e11"
+  ],
+  "cross_ref": "docs/TANDATOKEN_M1M4_STAGING_RECEIPT.md (bytecode sha256 ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059, OZ v5.0.2 dbb6104ce834628e473d2173bbc9d47f81a9eec3)"
  }
 }

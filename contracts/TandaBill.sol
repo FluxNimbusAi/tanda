@@ -104,7 +104,7 @@ contract TandaBill {
     /// @dev World ID verification happens off-chain (MiniKit walletAuth).
     ///      The contract trusts the wallet address; the soft gate is in the UI.
     function addSeat(address wallet) external {
-        require(msg.sender == owner, NotOwner());
+        if (!(msg.sender == owner)) revert NotOwner();
         uint256 seatId = seats.length;
         // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -117,8 +117,8 @@ contract TandaBill {
     /// @dev Reverts if any settlement has been initiated (Gap-2 ruling, Option 1):
     ///      payouts are frozen at initiation, so a removed seat's share would strand.
     function removeSeat(uint256 seatId) external {
-        require(msg.sender == owner, NotOwner());
-        require(!settlementInitiated, SettlementInitiatedAlready());
+        if (!(msg.sender == owner)) revert NotOwner();
+        if (!(!settlementInitiated)) revert SettlementInitiatedAlready();
         if (seatId >= seats.length) revert SeatNotFound(seatId);
         if (!seats[seatId].active) revert SeatInactive(seatId);
         seats[seatId].active = false;
@@ -129,7 +129,7 @@ contract TandaBill {
 
     /// @notice Log an expense. The payer has already transferred tokens to this contract.
     function addExpense(uint256 amount) external {
-        require(msg.sender == owner, NotOwner());
+        if (!(msg.sender == owner)) revert NotOwner();
         uint256 expenseId = expenses.length;
         // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -139,7 +139,7 @@ contract TandaBill {
 
     /// @notice Fund the escrow. The payer transfers `amount` of the bill token to this contract.
     function fundEscrow(uint256 amount) external {
-        require(msg.sender == owner, NotOwner());
+        if (!(msg.sender == owner)) revert NotOwner();
         // HIGH-2 (XIXI-DESIGN-02, t_1e1f7a90): hardened pull mirrors TandaBillV2:245 —
         // no-return-data (USDT-class) tokens no longer DoS the funding path.
         SafeERC20Minimal.safeTransferFrom(address(token), msg.sender, address(this), amount);
@@ -152,13 +152,13 @@ contract TandaBill {
     /// @dev Each seat must confirm before funds are released. Funds are held for
     ///      SETTLEMENT_WINDOW seconds after the last confirmation. (Kill #3: short hold.)
     function initiateSettlement() external {
-        require(msg.sender == owner, NotOwner());
+        if (!(msg.sender == owner)) revert NotOwner();
         uint256 unsettled = _unsettledTotal();
-        require(unsettled > 0, EscrowEmpty());
-        require(escrowBalance >= unsettled, EscrowEmpty());
+        if (!(unsettled > 0)) revert EscrowEmpty();
+        if (!(escrowBalance >= unsettled)) revert EscrowEmpty();
 
         uint256 activeCount = _activeSeatCount();
-        require(activeCount > 0, SeatNotFound(0));
+        if (!(activeCount > 0)) revert SeatNotFound(0);
 
         uint256[] memory payouts = new uint256[](activeCount);
         uint256 base = unsettled / activeCount;
@@ -201,15 +201,15 @@ contract TandaBill {
     /// @notice Execute the settlement: transfer each seat's payout from escrow.
     /// @dev Callable only after SETTLEMENT_WINDOW has elapsed since initiation.
     function executeSettlement(uint256 settlementId) external {
-        require(msg.sender == owner, NotOwner());
+        if (!(msg.sender == owner)) revert NotOwner();
         if (settlementId >= settlements.length) revert SettlementNotReady();
         Settlement storage s = settlements[settlementId];
-        require(s.settledAt == 0, AlreadySettled());
+        if (!(s.settledAt == 0)) revert AlreadySettled();
         // W5: enforce SETTLEMENT_WINDOW delay. Funds are held for the window
         // duration after initiation. The window is inclusive: execution is
         // allowed at exactly initiatedAt + SETTLEMENT_WINDOW.
         // forge-lint: disable-next-line(block-timestamp)
-        require(block.timestamp >= uint256(s.initiatedAt) + SETTLEMENT_WINDOW, SettlementNotReady());
+        if (!(block.timestamp >= uint256(s.initiatedAt) + SETTLEMENT_WINDOW)) revert SettlementNotReady();
         uint256 idx = 0;
         for (uint256 i = 0; i < seats.length; i++) {
             if (seats[i].active) {

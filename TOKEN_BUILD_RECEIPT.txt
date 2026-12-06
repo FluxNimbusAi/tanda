@@ -1,0 +1,33 @@
+# TandaToken build receipt — RE-PINNED v2 (canonical recipe; supersedes ff58ba14...)
+
+## Determinism incident & root cause (Harley kill-pass a1331e2c...433d75)
+Original pin ff58ba14... did not reproduce from the commit tree. Root cause PROVEN on two nodes:
+solc embeds the build's REMAPPING LIST into contract metadata (CBOR), and forge auto-discovers
+nested submodule checkouts (lib/openzeppelin-contracts/lib/{forge-std,ds-test,erc4626-tests})
+as extra remappings WHEN PRESENT. Pin-tree built with 3 remap entries; a recursive bare clone
+builds with 5 -> identical code bytes (byte-diff confined to trailing CBOR), different metadata hash.
+
+## PIN-REPRO LAW (now enforced in CI)
+- ci.yml foundry job: actions/checkout@v7 with `submodules: recursive` -- CI clones exactly like
+  an auditor's bare clone.
+- foundry.toml: explicit `remappings = [...]` + `solc = "0.8.24"` (no float, no shell flags).
+- Recipe: bare clone @ branch head -> `git submodule update --init --recursive` (OZ v5.0.2 =
+  dbb6104ce834628e473d2173bbc9d47f81a9eec3) -> forge clean && forge build (forge v1.9.0, solc
+  0.8.24+commit.e11b9ed9, optimizer 200 runs, evm cancun) -> sha256 over RAW BYTES of
+  out/TandaToken.sol/TandaToken.json .bytecode.object / .deployedBytecode.object (hex-decoded).
+
+## PINS -- canonical tree shape = RECURSIVE SUBMODULE CLONE (auditor default; verified reproducing)
+- source   contracts/TandaToken.sol sha256: 393a4a451d8f5192ad1e54495cdb22715aa30c4957013f2656c2a71b6de33ada
+- creation raw-bytes sha256: d562fe1e3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff  (5850 bytes)
+- deployed raw-bytes sha256: 4b66bba366e23bbcd03a42bd46552addabafb65824f7780f35515767e3ad270b   (3921 bytes)
+- metadata remapping set (5): @openzeppelin/contracts/, ds-test/, erc4626-tests/, forge-std/, openzeppelin-contracts/
+
+## SUPERSEDED -- do not cite in M5 packet
+- ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059 (non-recursive tree, pre-P2 source)
+- dfa293aa... / 6e855983... (main working-tree shape, 3-entry remaps -- same code, other metadata)
+
+## P2 changes folded into this head (Harley a1331e2c optional items)
+- Third genesis mint now literal `3_300_000e18` (was computed remainder).
+- EVM version + full toolchain stated above.
+
+Nothing broadcast to 480. M5 human gate holds. CREATE2 manifest stays fill-at-deploy.
