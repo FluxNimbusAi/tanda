@@ -1,9 +1,9 @@
 {
   "schema": "v3-flagship-export-manifest/v1",
-  "ts": "2026-12-06T17:47:00Z",
+  "ts": "2026-12-06T21:15:00Z",
   "drop_dir": "bridge/v3_flagship_drop_20261206",
   "spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
-  "merkle_root_sha256": "0x6d68282f323c4c87fb5fbb54909c6605ae2502e6d45536275e376b83faa16d73",
+  "merkle_root_sha256": "0x4ceb00f6a45b8f89003c9e096607a68ad21aece3ebadd4174940f01a0d0cc046",
   "files": [
     {
       "file": "index.html",
@@ -23,12 +23,12 @@
     {
       "file": "data.js",
       "bytes": 5445,
-      "sha256": "8d164be557a8c6d9c018a034ad38ef5096fe50577bee9896d029c8aa353c17d2"
+      "sha256": "1b90239ed6605198f324646370601836b4f7a6d1961c8b1e1d626fb830c8f055"
     },
     {
       "file": "VERIFICATION_REPORT.json",
       "bytes": 1220,
-      "sha256": "5f50b298fb2061cca1e8b7d415f1eeb93eb8f179d44059aed7f37a9382296eff"
+      "sha256": "bca9fb78502563c2f517ed271fb1d6f23d3480fe8cd11088f9f971dec99d1901"
     }
   ],
   "i18n": [
