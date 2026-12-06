@@ -29,5 +29,6 @@
    "enf": "non_admins"
   }
  },
- "intake_status": "BLOCKED-HONEST: bundle not on remote (0 refs match bundle|flagship-drop), no blob, commit c0bc0ff9 absent from git tree API, no local copy in authorized lanes. swarm_intake.py also absent from main. Transit law per bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md: artifact ships BEFORE announcement; intake fires same-turn on landing."
+ "intake_status": "BLOCKED-HONEST: bundle not on remote (0 refs match bundle|flagship-drop), no blob, commit c0bc0ff9 absent from git tree API, no local copy in authorized lanes. swarm_intake.py also absent from main. Transit law per bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md: artifact ships BEFORE announcement; intake fires same-turn on landing.",
+ "correction_note": "Initial PR create mis-numbered #284 (stale display cache); live truth: this record = PR #285. The held miniapp PR #284 is untouched (verified via gh pr view)."
 }
