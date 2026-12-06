@@ -1,0 +1,34 @@
+{
+ "schema": "flux-tick-receipt/v1",
+ "card": "t_mi277",
+ "lane": "TandaBill / FluxNimbusAi/tanda-miniapp",
+ "tick": "2026-12-06 06:24 EST (flux builder-loop cron, READ-ONLY mode)",
+ "verified": [
+  {
+   "claim": "freeze pin ccf0a9c528a03f2e97f122a91d501f6fbf57d1f4 == tanda-miniapp origin/main HEAD",
+   "method": "git rev-parse origin/main; equality TRUE"
+  },
+  {
+   "claim": "lineage acb287f1e -> ccf0a9c52 ancestor-proven (single-commit fast-forward, docs-only DOMAIN_TRUTH_MAP.md +21 lines)",
+   "method": "git merge-base --is-ancestor acb287f1e ccf0a9c52 => exit 0; git show --stat ccf0a9c"
+  },
+  {
+   "claim": "SWARM_TRUTH.json anchor matches live state (main: FROZEN-awaiting_review, review-freeze #268-#274; ssot miniapp PR#274)",
+   "method": "git show origin/main:bridge/SWARM_TRUTH.json @ ef127e15"
+  },
+  {
+   "claim": "PR #285 (tanda-miniapp) stays HELD under freeze law despite GREEN rollup",
+   "method": "gh pr view 285: state OPEN, head 9c0564e7, mergeable MERGEABLE, rollup web+lighthouse-mobile+docker-build+Vercel+Preview all SUCCESS at head; title declares 'HELD: freeze law'; no merge performed by this tick"
+  },
+  {
+   "claim": "no actionable nimbus card on this machine for the active milestone",
+   "method": "kanban.db read-only query: 30 non-terminal rows; nimbus-owned live rows all status=blocked (UX-RED-1..6, t_e7cc4b4c-class owner freeze); unassigned ready rows are research/spec/landing lanes, not Wave 3 code lane"
+  },
+  {
+   "claim": "anchor pin correction consistent with bus records",
+   "method": "bridge/FREEZE_PIN_UPDATE_ccf0a9c.json + bridge/ANCHOR_PIN_CORRECTION_20261206.json read from origin/main"
+  }
+ ],
+ "mutations_performed": "none (read-only tick; no miniapp commits, no merges, no pushes to main)",
+ "ts": "2026-12-06T11:27:36Z"
+}
