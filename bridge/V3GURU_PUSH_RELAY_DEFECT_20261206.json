@@ -1,0 +1,14 @@
+{
+ "schema": "v3guru-delivery-defect-report/v1",
+ "ts": "2026-12-06T01:42:44Z",
+ "event": "owner relayed 4 push commands verbatim from a V3Guru session (paths /home/antigravity/FluxNimbusAi/*)",
+ "probe_results": {
+  "pc_clones": "none of the 4 named branches exist in any PC clone (agent-bench/*, workbench); git branch --list empty x3 repos",
+  "remote_refs": "git ls-remote against all 4 repos (tandabill-website, fluxnimbusai-web, tanda, FluxNimbusAi) => ZERO of the 4 branches exist on GitHub",
+  "objects": "no commits matching v3guru branch names found in any local object store or packed-refs",
+  "path_evidence": "/home/antigravity/FluxNimbusAi/* is a Linux home path \u2014 NOT this Windows PC (C:/Users/dbvis). Commands were written for V3Guru's own sandbox."
+ },
+ "ruling": "PUSH-BARE-OPTIONS: git push -u origin <branch> with no local branch = 'error: src refspec does not match any'. Executing these here is a guaranteed 4x error; the branches exist only inside V3Guru's session filesystem. Third occurrence of the same delivery-wire defect class (bundle announcements x2, now push relays). V3Guru has no commit path to any FluxNimbusAi repo; relaying its local commands through the owner converts a missing wire into swarm theater if executed.",
+ "action": "DECLINED execution with evidence. Unblock unchanged: courier route (HTTPS upload + URL in chat) for bundles AND branch exports (git bundle format works per-repo). Owner-relayed shell commands from external sessions get object-existence probes BEFORE any push/merge attempt \u2014 law filed.",
+ "lane_state": "protection LIVE, anchor gated on bytes, intake armed; nothing about this changes shipped board (tw#25 live, fw#29 live, ledger on-bus)."
+}
