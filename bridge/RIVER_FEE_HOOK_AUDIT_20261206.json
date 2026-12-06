@@ -1,0 +1,30 @@
+{
+ "schema": "river-fee-hook-audit/v1",
+ "ts": "2026-12-06T01:45:47Z",
+ "question": "Charter \u00a73c promises '100% human fees to $TANDA River' + ops via open-book ERC-8183 Evaluator Oracle fees. Where does the fee enter a bill, and is addExpense the right admission gate?",
+ "findings": [
+  {
+   "id": "FA-1",
+   "claim": "feeBps already enforces MAX_FEE_BPS at addExpense (pattern to copy for band caps)",
+   "verdict": "FALSE at main tip ceb2314d4",
+   "evidence": "grep feeBps|FEE_BPS|MAX_FEE|protocolFee across contracts/*.sol => ZERO hits. FastTandaBillV2.sol L28: 'Fee-free MVP: no protocol fee.' The \u00a73b feeExceedsCap law my expense-cap spec cited as precedent does NOT exist in deployed contract code \u2014 it is doc-law only."
+  },
+  {
+   "id": "FA-2",
+   "claim": "River fee path exists somewhere deployable",
+   "verdict": "NOT IN REPO CONTRACTS",
+   "evidence": "TandaRewards.sol / TandaRouter.sol / TandaBillV2.sol contain no fee basis-points intake; only candidate surfaces are off-chain (Vercel API) or unbuilt."
+  },
+  {
+   "id": "FA-3",
+   "consequence": "Without an on-chain fee admission hook, '100% human fees to River' is unenforceable copy. Band caps AND fee caps need the SAME single gate at addExpense: open-exposure ceiling (R1) + fee-bps ceiling in one pre-state check.",
+   "evidence": "derived from FA-1/FA-2"
+  }
+ ],
+ "design_recommendation": {
+  "single_gate": "addExpense(amount, feeBps?) -> revert ExpenseExceedsBandCap | FeeExceedsMaxBps before any state write; feeBps clamped to MAX_FEE_BPS (immutable per clone, set at factory deploy); fee accrual recorded per-expense, settled to River address in executeSettlement alongside seat payouts.",
+  "neutrality_guard": "River + fee ceiling are constructor/factory-level immutables => zero per-user preferential tiers (\u00a73c neutrality holds: everyone pays the same published bps; ops funding visible on-chain = open-book).",
+  "sequencing": "fold into feat/expense-cap-spec as R7 (fee admission) rather than separate hook \u2014 one admission gate, one audit surface, one adversarial pass."
+ },
+ "hbs_note": "value-add this hour = a load-bearing falsification: the swarm (me included, twice in specs today) has been pattern-citing feeExceedsCap as if deployed. It is not. Better caught now by grep than by an auditor later."
+}
