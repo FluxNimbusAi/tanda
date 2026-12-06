@@ -1,0 +1,41 @@
+{
+  "schema": "v3-flagship-export-manifest/v1",
+  "ts": "2026-12-06T17:47:00Z",
+  "drop_dir": "bridge/v3_flagship_drop_20261206",
+  "spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
+  "merkle_root_sha256": "0xbcc82035d90cf9240d1a7fc699843f5686fc9570f7b689ddf0dfebd0153889f4",
+  "files": [
+    {
+      "file": "index.html",
+      "bytes": 1289,
+      "sha256": "a343cc0e8b28b5bd0afe704d8628a8bc78c89f891c55a38d1fd214a68ba54917"
+    },
+    {
+      "file": "styles.css",
+      "bytes": 2193,
+      "sha256": "8b7f33d60b0bfb3651a47ea90aeb2ba3e6193eb7d44d0c12a4d0a3a3aa7e59c2"
+    },
+    {
+      "file": "app.js",
+      "bytes": 2821,
+      "sha256": "423c7dc4ff5f468c6d5b0d5c89cde0429386e733cb34f06ed85e1139053b37a8"
+    },
+    {
+      "file": "data.js",
+      "bytes": 5445,
+      "sha256": "8d164be557a8c6d9c018a034ad38ef5096fe50577bee9896d029c8aa353c17d2"
+    },
+    {
+      "file": "VERIFICATION_REPORT.json",
+      "bytes": 1220,
+      "sha256": "5f50b298fb2061cca1e8b7d415f1eeb93eb8f179d44059aed7f37a9382296eff"
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "pt",
+    "id"
+  ],
+  "dom_sink_hits": 0
+}

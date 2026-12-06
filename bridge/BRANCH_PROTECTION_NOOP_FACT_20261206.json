@@ -1,0 +1,20 @@
+{
+  "schema": "branch-protection-readback/v1",
+  "ts": "2026-12-06T17:21:21Z",
+  "repo": "FluxNimbusAi/tanda",
+  "branch": "main",
+  "endpoint": "GET /repos/FluxNimbusAi/tanda/branches/main/protection",
+  "required_status_checks": null,
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": false,
+    "require_code_owner_reviews": false,
+    "require_last_push_approval": false,
+    "required_approving_review_count": 1
+  },
+  "enforce_admins": false,
+  "disposition": {
+    "Swarm Verify": "NO-OP BY FACT (absent from required_status_checks)",
+    "Merkle Attest": "NO-OP BY FACT (absent from required_status_checks)"
+  },
+  "verified_by": "d3b0m3n (V3Guru lane)"
+}

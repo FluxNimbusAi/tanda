@@ -1,0 +1,51 @@
+{
+  "schema": "v3-flagship-verification-report/v1",
+  "ts": "2026-12-06T17:47:00Z",
+  "intake_spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
+  "gates": {
+    "gate1_pure_dom_file_count": 5,
+    "gate2_dom_sink_scan": {
+      "status": "PASS",
+      "hits_per_file": {
+        "index.html": 0,
+        "styles.css": 0,
+        "app.js": 0,
+        "data.js": 0
+      }
+    },
+    "gate3_claim_law": {
+      "status": "PASS",
+      "claim_fn": "claimSettlement()",
+      "host_pull_framing_hits": 0,
+      "zero_fee_mvp": true,
+      "tandahbs_v03_bands_human": [
+        50,
+        250,
+        1500,
+        5000,
+        15000
+      ],
+      "tandahbs_v03_bands_bistander": [
+        25,
+        100,
+        300,
+        500,
+        500
+      ],
+      "standalone_bot_ceiling": 250
+    },
+    "gate4_i18n_locales": [
+      "en",
+      "es",
+      "pt",
+      "id"
+    ]
+  },
+  "chain_480_anchors": {
+    "TandaRouter": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+    "TandaBillFactory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+    "TandaBillV2_impl": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+    "miniapp_id": "app_e691f66620f3537878f639160a0e31f7"
+  },
+  "verified_by": "d3b0m3n (V3Guru lane)"
+}

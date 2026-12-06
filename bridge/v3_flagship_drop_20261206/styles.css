@@ -1,0 +1,75 @@
+:root {
+  --bg: #0b0b0f;
+  --surface: #131622;
+  --border: rgba(255, 255, 255, 0.1);
+  --ink: #f4f6fb;
+  --muted: #9aa6be;
+  --zima: #1e6fd9;
+  --pink: #f278b9;
+  --btc: #f7931a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  padding: 24px 16px 48px;
+}
+.stage { max-width: 820px; margin: 0 auto; display: grid; gap: 18px; }
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--btc);
+  border: 1px solid rgba(247, 147, 26, 0.35);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+}
+h1 { font-size: 1.65rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.15rem; margin-bottom: 10px; color: var(--ink); }
+.subtitle { color: var(--muted); font-size: 0.95rem; }
+.lang-switch, .tier-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button[aria-pressed="true"], button[aria-selected="true"] {
+  border-color: var(--zima);
+  background: rgba(30, 111, 217, 0.18);
+  color: #fff;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+.tier-panel, .bands-grid, .proofs-body { display: grid; gap: 10px; margin-top: 12px; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.row strong { color: var(--pink); font-weight: 600; }
+.law-callout {
+  border-left: 3px solid var(--zima);
+  padding: 10px 12px;
+  background: rgba(30, 111, 217, 0.08);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: var(--btc); word-break: break-all; }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TandaBill V3 Flagship — One Living Settlement Object</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="stage">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge" id="chainBadge">World Chain 480 · Mainnet</span>
+        <h1 id="pageTitle">TandaBill V3 Flagship</h1>
+      </div>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language selector"></div>
+    </header>
+    <p class="subtitle" id="pageSubtitle"></p>
+
+    <section class="card" aria-label="Deal tier selector">
+      <div class="tier-tabs" id="tierTabs" role="tablist"></div>
+      <div id="tierPanel" class="tier-panel"></div>
+    </section>
+
+    <section class="card" aria-label="TandaHBS v0.3 trust bands">
+      <h2 id="bandsTitle"></h2>
+      <div id="bandsTable" class="bands-grid"></div>
+    </section>
+
+    <section class="card" aria-label="Chain 480 verified contracts and laws">
+      <h2 id="proofsTitle"></h2>
+      <div id="proofsBody" class="proofs-body"></div>
+    </section>
+  </main>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
