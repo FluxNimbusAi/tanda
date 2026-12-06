@@ -1,0 +1,32 @@
+{
+ "schema": "stranger-bill-scan/v1",
+ "ts": "2026-12-06T01:32:30Z",
+ "method": "feed-law topic 0xb6216d64\u2026 (mined V1-era BillCreated), factory-scoped, 96x100-blk chunks",
+ "head_block": 38592526,
+ "window_blocks": 9600,
+ "scan_errors": 0,
+ "creates": [
+  {
+   "block": 38590463,
+   "tx": "0xb4eb383f2a9c755887eb4349950f75957cf0f20a9cbc1a8bedce8a04e6667720",
+   "bill": "0x5dbda2c3270377fa6b2552c8d09a51dcc67112ca",
+   "creator": "?",
+   "class": "DF-2 compliant cold-test bill (guardian)"
+  },
+  {
+   "block": 38589791,
+   "tx": "0x821e2ebf5124b3c689359463fe1f44ce72c9e1593b041aa9ca088ffcd06c730f",
+   "bill": "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f",
+   "creator": "?",
+   "class": "DF-2 gift-shape bill (guardian)"
+  },
+  {
+   "block": 38587121,
+   "tx": "0xe6b7947859b0a8fc9b9f87ef7732a0925da65f7c8feb0a2abddb1f5fe1aa9d7b",
+   "bill": "0xc0901cfd785c31dcb7c4f93620f46ead11910222",
+   "creator": "?",
+   "class": "DF-1 settlement bill (SW-A)"
+  }
+ ],
+ "finding": "ALL 3 creates in the 9600-block feed window are swarm DF-1/DF-2 bills. No stranger bill tonight; earlier created_window:3 = exactly our three."
+}
