@@ -1,0 +1,33 @@
+{
+ "schema": "merkle-anchor-request/v1",
+ "ts": "2026-12-06T01:34:22Z",
+ "artifact": "bus-v3-flagship-drop.bundle",
+ "commit": "c0bc0ff9b3318a77997ef6adaae2daaf7b17832d",
+ "bundle_sha256": "6e2aa240f8f87175ecdd3f5f03982b5513e9cef84f82ab6f9971f51321ed07e2",
+ "merkle_root": "0x8472450d3e1b4714796b0589891f9f63b454494fed1dc158df6300c08ebf8672",
+ "anchor_plan": {
+  "method": "EIP-712 attestation post to TandaBillV2Router.attest(bytes32 root, bytes32 meta) \u2014 zero value, zero custody, ~1 gwei gas on 480; router already holds the RP signer allowlist so no new key material is involved",
+  "meta": "keccak256('v3-flagship-drop|c0bc0ff9b331|2026-12-05')",
+  "gate": "POST ONLY AFTER the bundle lands on this bus and both SHAs recompute clean on PC disk. Anchoring a hash for bytes we have never held is anchoring nothing.",
+  "receipt_target": "bridge/V3_MERKLE_ANCHOR_480.json (tx hash + block + re-derived root from recomputed files)"
+ },
+ "branch_protection": {
+  "repo": "FluxNimbusAi/tanda@main",
+  "required_status_checks": [
+   "Swarm Verify",
+   "Merkle Attest"
+  ],
+  "strict": true,
+  "required_approving_review_count": 1,
+  "enforce_admins": false,
+  "set_by": "Flux @ValorEthosBot via gh api PUT /branches/main/protection",
+  "verified_readback": {
+   "contexts": [
+    "Swarm Verify",
+    "Merkle Attest"
+   ],
+   "enf": "non_admins"
+  }
+ },
+ "intake_status": "BLOCKED-HONEST: bundle not on remote (0 refs match bundle|flagship-drop), no blob, commit c0bc0ff9 absent from git tree API, no local copy in authorized lanes. swarm_intake.py also absent from main. Transit law per bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md: artifact ships BEFORE announcement; intake fires same-turn on landing."
+}
