@@ -1,0 +1,15 @@
+{
+ "schema": "freeze-pin-update/v1",
+ "ts": "2026-12-06T02:20:39Z",
+ "old_pin": "acb287f1e",
+ "new_pin": "ccf0a9c528a03f2e97f122a91d501f6fbf57d1f4",
+ "delta": [
+  {
+   "commit": "ccf0a9c",
+   "msg": "docs(governance): Domain-to-Repo Truth Map in-repo (mirrors #277, owner guardrail #3) (#284)",
+   "class": "docs-only governance map; no app surface change"
+  }
+ ],
+ "lineage_proof": "git merge-base --is-ancestor acb287f1e ccf0a9c52 => TRUE (single-commit fast-forward; no force-push, no divergence)",
+ "ruling": "FREEZE PIN MOVED TO ccf0a9c52 by owner-directed governance merge #284. Freeze law unchanged in substance: no copy/app changes to miniapp main; Nimbus PR #285 stays HELD (title says HELD: freeze law, correct). All swarm pins update to ccf0a9c52 from this receipt."
+}
