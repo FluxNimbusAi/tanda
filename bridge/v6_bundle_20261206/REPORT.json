@@ -1,0 +1,26 @@
+{
+  "schema": "v6-zero-fee-hbs-bundle-report/v1",
+  "ts": "2026-12-06T17:52:00Z",
+  "v5_predecessor_dir": "bridge/v5_bundle_20261205/ag_task_v5_ship_r1-r2",
+  "acceptance_bar_ref": "tandabill-website/bridge/HARLEY_LANE3_CLOSE_20261206.json",
+  "checks": {
+    "fee_strings_remaining": 0,
+    "claim_fn": "claimSettlement()",
+    "support_email": "support@fluxnimbusai.com",
+    "tandahbs_bands_human": [
+      50,
+      250,
+      1500,
+      5000,
+      15000
+    ],
+    "tandahbs_bands_bistander": [
+      25,
+      100,
+      300,
+      500,
+      500
+    ],
+    "dom_sinks": 0
+  }
+}

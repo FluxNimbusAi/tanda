@@ -1,0 +1,71 @@
+{
+ "schema": "tanda-hbs-ssot/v1",
+ "source_of_truth": "docs/TANDAHBS_TRUST_BANDS_V03.md (caps) + docs/TANDAHBS_VOCABULARY_LOCK.md (naming/classes/river) in FluxNimbusAi/tanda",
+ "updated_utc": "2026-12-06T17:50:00Z",
+ "bands": {
+  "human": [50, 250, 1500, 5000, 15000],
+  "bistander": [25, 100, 300, 500, 500],
+  "standalone_bot_ceiling": 250,
+  "bistander_psti_ceiling": 500,
+  "note": "BiStander caps 25/100/300/500/500 per bands doc bc49d4242 L12-16 (column saturates at B4); absolute BiStander ceiling 500 is CODEC-level; standalone-bot permanent cap 250 (no A5 mandate). Any surface shipping 25/100/500/1000/3000 is WRONG."
+ },
+ "zero_fee_mvp": true,
+ "fee_honesty_law": "contracts are fee-free MVP at main tip (FastTandaBillV2.sol L28); present-tense fee strings (12c/$5) are banned; River copy may be design-direction only until R7 ships",
+ "miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
+ "retired_miniapp_ids": [
+  "app_d3f03e8bce15b7c4580069bf4ea882c2",
+  "app_037888545fd6af21d686a535524c0e11"
+ ],
+ "claim_fn": "claimSettlement()",
+ "banned_terms": [
+  "$WLD",
+  "TBTS",
+  "pays out on its own",
+  "pays itself",
+  "streaks",
+  "loyalty perks",
+  "12\u00a2",
+  "flat $5",
+  "$5 service fee",
+  "the host pulled",
+  "host pulled it"
+ ],
+ "allowlist_patterns": [
+  "no streaks",
+  "zero streaks",
+  "streak wording removed",
+  "retire streaks",
+  "settlement streaks",
+  "streaks? (and|\\\")?(circle )?perks (launching|removed)",
+  "docs/TANDAHBS_VOCABULARY_LOCK.md",
+  "V3_COLDTEST_FRICTION_LEDGER",
+  "docs/TANDA_RIVER_COPY_WATERMARK.md"
+ ],
+ "archive_exempt_prefixes": [
+  "bridge/v2_bundle_20261205/",
+  "bridge/v3_bundle_20261205/",
+  "bridge/v5_bundle_20261205/"
+ ],
+ "archive_exempt_files": [
+  "docs/TANDAHBS_VOCABULARY_LOCK.md",
+  "docs/TANDA_RIVER_COPY_WATERMARK.md",
+  "docs/VALUE_ADD_RESEARCH_2026-11-16.md",
+  "docs/V2_MINIAPP_UX_POLISH_TICKET.md",
+  "docs/adr/ADR-0012-worldid-key-rotation-20261126.md"
+ ],
+ "allowlist_law": "a banned-term hit is legal ONLY inside a sentence matching an allowlist pattern (law-describing/meta reference) or an explicit pre-lock archive path; bridge/v6_bundle_20261206/ is NEVER exempt",
+ "required_where_present": {
+  "app_id_single_value": true,
+  "claimSettlement_on_settlement_copy": true
+ },
+ "enforcement_scope": [
+  "contracts",
+  "services",
+  "tools",
+  "docs",
+  "bridge/v6_bundle_20261206",
+  "scripts"
+ ],
+ "support_email": "support@fluxnimbusai.com",
+ "support_email_law": "public canonical = support@fluxnimbusai.com; agentmail.to is internal intake pipe only"
+}

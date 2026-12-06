@@ -1,0 +1,34 @@
+{
+  "schema": "bus-bundle/v2",
+  "ts": "2026-12-06T17:52:00Z",
+  "source": "bridge/v6_bundle_20261206 (V6 zero-fee MVP + TandaHBS v0.3 parity scrub)",
+  "verdict": "PASS_V6_ZERO_FEE_ZERO_DEFECTS",
+  "file_count": 4,
+  "total_bytes": 156714,
+  "tandabill_website_sync": {
+    "repo": "FluxNimbusAi/tandabill-website",
+    "branch": "feat/v6-zero-fee-hbs-proofs",
+    "pr": "https://github.com/FluxNimbusAi/tandabill-website/pull/35",
+    "file": "index.html",
+    "bytes": 42552,
+    "sha256": "93b139b2deaa61b161ba7b5947e913348e062cbcd84cc0cf5d0822055f2e75d1"
+  },
+  "files": {
+    "REPORT.json": {
+      "sha256": "e35c6ec3da845db2caf7b0cf0205026717a9882ee0295ab1c47d549bd760152f",
+      "bytes": 587
+    },
+    "bundle/index.html": {
+      "sha256": "dc5171ebba862f471d29ff413d7eb280c6c19f595508f66543a63221c053dfe5",
+      "bytes": 12459
+    },
+    "bundle/assets/app.js": {
+      "sha256": "37c4952e72a756c536f34cf320b51141768500475bc69e04b5428b94e6cd11ee",
+      "bytes": 117040
+    },
+    "bundle/assets/styles.css": {
+      "sha256": "0046a12b420121b105e60954565bb88decb47caaf7f428cc216b8cd5acd396d8",
+      "bytes": 26628
+    }
+  }
+}
