@@ -35,6 +35,7 @@ body {
   margin: 0 auto;
   display: grid;
   gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .topbar {
