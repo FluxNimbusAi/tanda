@@ -1,0 +1,118 @@
+{
+ "schema": "d1-mainnet-refund-receipt/v1",
+ "card": "t_f7d0a4d6",
+ "issue": "tanda-miniapp#263",
+ "executed_by": "Nimbus @FluxHermesSubBot (PC node, single-fire executor)",
+ "executed_at_utc": "2026-12-07T18:43:16Z",
+ "chain_id": 480,
+ "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
+ "bill": "0xFC584eb1e11F32BD9794Ff5cAC67486d6E33E7FE",
+ "impl_pin_verified": true,
+ "preflight": {
+  "code_checks": {
+   "proxy_len_bytes": 45,
+   "proxy_pattern_prefix": true,
+   "impl_embedded_at_bytes10_30": "0x783661cb862b5044ad9f0be8a4afb4e91041d95a",
+   "impl_matches_pin": true,
+   "delegatecall_op_5af4_at_byte30": true,
+   "impl_code_len_bytes": 14001,
+   "impl_nonzero": true
+  },
+  "expiresAt": 1796653549,
+  "expiresAt_utc": "2026-12-07T14:25:49Z",
+  "head_ts_at_exec": 1796668995,
+  "sim_refundExpired_from_SWB": "clean (void return)",
+  "gas": {
+   "baseFee": 500000,
+   "maxFee": 2000000,
+   "tip": 1000000,
+   "gas_cap": 200000,
+   "nonce": 43,
+   "swb_eth_wei": 1191491267567885,
+   "worst_case_cost_wei": 400000000000
+  }
+ },
+ "balances_before_usdc_base": {
+  "clone_escrow": 100000,
+  "SW-B": 250000
+ },
+ "balances_after_usdc_base": {
+  "clone_escrow": 0,
+  "SW-B": 350000
+ },
+ "tx": "0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+ "tx_input_onchain": "0xfd0661c4",
+ "receipt": {
+  "status": "0x1",
+  "blockNumber": 38666680,
+  "gasUsed": 66344,
+  "effectiveGasPrice": 1500000,
+  "from": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+  "to": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+  "contractAddress": null
+ },
+ "logs": [
+  {
+   "address": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "topics": [
+    "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "0x000000000000000000000000fc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+    "0x0000000000000000000000002cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+   ],
+   "data": "0x00000000000000000000000000000000000000000000000000000000000186a0",
+   "blockHash": "0xe9458fdca2c7bab64758f7663bc2f56d4a890e3a479ddba4bc9bb25cb2ceab09",
+   "blockNumber": "0x24e01b8",
+   "blockTimestamp": "0x6b16fe47",
+   "transactionHash": "0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+   "transactionIndex": "0x1",
+   "logIndex": "0x0",
+   "removed": false
+  },
+  {
+   "address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "topics": [
+    "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493",
+    "0x0000000000000000000000002cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+   ],
+   "data": "0x00000000000000000000000000000000000000000000000000000000000186a0",
+   "blockHash": "0xe9458fdca2c7bab64758f7663bc2f56d4a890e3a479ddba4bc9bb25cb2ceab09",
+   "blockNumber": "0x24e01b8",
+   "blockTimestamp": "0x6b16fe47",
+   "transactionHash": "0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+   "transactionIndex": "0x1",
+   "logIndex": "0x1",
+   "removed": false
+  },
+  {
+   "address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "topics": [
+    "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b",
+    "0x0000000000000000000000002cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+   ],
+   "data": "0x00000000000000000000000000000000000000000000000000000000000186a0",
+   "blockHash": "0xe9458fdca2c7bab64758f7663bc2f56d4a890e3a479ddba4bc9bb25cb2ceab09",
+   "blockNumber": "0x24e01b8",
+   "blockTimestamp": "0x6b16fe47",
+   "transactionHash": "0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+   "transactionIndex": "0x1",
+   "logIndex": "0x2",
+   "removed": false
+  }
+ ],
+ "settlement_refunded_topic0_present": false,
+ "verdict": "REFUNDED: tx status 1, clone escrow 100000->0, SW-B +100000 USDC, rescue-path events mined (see event_pin_amendment)",
+ "event_pin_amendment": {
+  "brief_pin": "0xf0ac96da... = SettlementRefunded(uint256,uint256) \u2014 owner refundSettlement() marker; NOT emitted by refundExpired() on the live 480 impl (0x783661cb). Pin was wrong-path, not a chain failure.",
+  "actual_markers": {
+   "PulledRefunded(address,uint256)": "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493",
+   "ExpiredRescueCompleted(address,uint256)": "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b"
+  },
+  "mined_from_bill": [
+   "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493",
+   "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b"
+  ],
+  "pulled_refunded_present": true,
+  "expired_rescue_completed_present": true,
+  "source_law": "trunk contracts/TandaBillV2.sol L488/L506 emit matches mined bytes exactly; signatures keccak-derived, never guessed"
+ }
+}
