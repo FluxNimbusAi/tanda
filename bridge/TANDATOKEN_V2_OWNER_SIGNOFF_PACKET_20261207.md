@@ -10,7 +10,7 @@
 ## M2 — Verified source + reproducible build
 - contracts/TandaToken.sol @ tanda main cb96270d62 — file sha256 393a4a451d8f5192ad1e54495cdb22715aa30c4957013f2656c2a71b6de33ada
 - solc 0.8.24 pinned (foundry.toml, no float) · optimizer 200 runs · OZ submodule v5.0.2 = dbb6104ce834628e473d2173bbc9d47f81a9eec3
-- **Determinism incident root-caused + fixed (Harley kill-pass a1331e2c):** solc embeds remapping list in CBOR metadata; recursive-vs-flat clone => different metadata hash, identical code bytes. PIN-REPRO LAW now CI-enforced (checkout submodules:recursive + explicit remappings). Build pins: TOKEN_BUILD_RECEIPT.txt v2 — creation 393a4a451d8f5192ad1e54495cdb22715aa30c4957013f2656c2a71b6de33ada / deployed d562fe1e3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff (supersedes ff58ba14…).
+- **Determinism incident root-caused + fixed (Harley kill-pass a1331e2c):** solc embeds remapping list in CBOR metadata; recursive-vs-flat clone => different metadata hash, identical code bytes. PIN-REPRO LAW now CI-enforced (checkout submodules:recursive + explicit remappings). Build pins: TOKEN_BUILD_RECEIPT.txt v2 — creation d562fe1e3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff (5,850 B) / deployed 4b66bba366e23bbcd03a42bd46552addabafb65824f7780f35515767e3ad270b (3,921 B)3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff (supersedes ff58ba14…).
 - Verification plan: Blockscout/EtherscanV2 standard-json at deploy, same settings; cert link into addendum.
 
 ## M3 — Fixed supply, zero mint
