@@ -1,0 +1,60 @@
+{
+ "schema": "d1-keyed-preflight/v1",
+ "card": "t_f7d0a4d6",
+ "issue": "tanda-miniapp#263",
+ "preflight_ts_utc": "2026-12-07T14:06:11+00:00",
+ "preflight_by": "Nimbus @FluxHermesSubBot (PC node, live chain reads, same-turn)",
+ "bill": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+ "network": {
+  "chain_id": 480,
+  "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
+  "eth_chainId_read": "0x1e0=480 OK",
+  "probe_block": 38658341
+ },
+ "expiry": {
+  "expiresAt_raw": 1796653549,
+  "expiresAt_utc": "2026-12-07T14:25:49+00:00",
+  "prompt_typo_fix": "executor prompt cites ~13:25Z; truth = 14:25:49Z (1796653549)",
+  "fire_at_utc": "2026-12-07T18:40:00+00:00",
+  "fire_minus_expiry_minutes": 254,
+  "verdict": "FIRE POST-EXPIRY by 254 min -> refundExpired must NOT revert at fire"
+ },
+ "guard_evidence": {
+  "refundExpired_eth_call_from_SW-B_pre_expiry": "revert 0x520738d5 RefundNotExpired() \u2014 guard live; correct pre-14:25:49Z, expected clean at fire"
+ },
+ "code_pins": {
+  "proxy_len_bytes": 45,
+  "eip1167_family": "OZ minimal-proxy variant (suffix 5af43d82803e903d91602b57fd5bf3, RETURNDATACOPY form \u2014 not solc-classic; semantically equivalent)",
+  "pattern_checks_pass": true,
+  "impl_embedded_at_bytes10_30": "0x783661cb862b5044ad9f0be8a4afb4e91041d95a",
+  "impl_code_len_bytes": 14001,
+  "impl_expected_approx": 14001,
+  "dead_pin_inert": "legacy 2-byte-mis-slice 0x61cb862b...5af4 cited NOWHERE; 0x7836 pin wins"
+ },
+ "balances_usdc_base_units": {
+  "clone_escrow": "100000",
+  "clone_equals_0.10_USDC": true,
+  "SW-B": "250000"
+ },
+ "keys": {
+  "vault_records_present": {
+   "nimbus_store": true,
+   "root_store": true
+  },
+  "derivation_law": "executor derives SW-B from vault at fire, asserts address equality, never echoes secret",
+  "secret_echo": "NONE in this file"
+ },
+ "tx_plan": {
+  "function": "refundExpired()",
+  "selector": "0xfd0661c4",
+  "from": "SW-B",
+  "gas_cap": 200000,
+  "readback": [
+   "status=1",
+   "clone USDC balanceOf==0",
+   "SW-B +100000 vs pre-fire base",
+   "topic0 0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7 SettlementRefunded"
+  ]
+ },
+ "verdict": "READY"
+}
