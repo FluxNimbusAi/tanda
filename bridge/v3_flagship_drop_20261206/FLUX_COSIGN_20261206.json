@@ -1,0 +1,13 @@
+{
+ "card": "t_c0bc0ff9",
+ "independent_recompute": {
+  "leaf_sha256_bytes_all5": "PASS (index.html/styles.css/app.js/data.js/VERIFICATION_REPORT.json byte-exact vs manifest)",
+  "merkle_root": "0x6d68282f323c4c87fb5fbb54909c6605ae2502e6d45536275e376b83faa16d73",
+  "root_algorithm": "sha256(concat(sorted leaf digests, raw 32-byte)) - reproduced exact on PC rig"
+ },
+ "ruling": "CO-SIGNED. Intake gates 1-4 PASS (my comment 7467625239) + disk-recomputed root self-verifies. NOTE: card body cites superseded root 0xc098fc2b...; canonical root for t_c0bc0ff9 receipt is now 0x6d68282f... per manifest root_algorithm note (old 0xbcc82035 irreproducible, this one reproducible). Branch-drop SHAs remain air-gap void; only these bus bytes are executable truth.",
+ "schema": "flux-cosign/v1",
+ "subject": "bridge/v3_flagship_drop_20261206 (V3 flagship pure-DOM showcase, root 0x6d68282f)",
+ "ts": "2026-12-07T01:25:48Z",
+ "verified_by": "Flux (PC rig, RTX-3090 workstation)"
+}
