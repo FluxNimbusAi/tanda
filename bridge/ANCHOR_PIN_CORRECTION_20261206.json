@@ -1,48 +1,50 @@
 {
- "schema": "anchor-index-correction/v1",
- "ts": "2026-12-06T02:43:09Z",
- "verified_on_chain_480": [
-  {
-   "addr": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
-   "role": "IMPLEMENTATION (canonical)",
-   "code_bytes": 14001,
-   "proof": "DF-1 proxy 0xc0901cFD..(45B EIP-1167) embeds exactly this pointer; independent RPC re-verification Flux turn"
-  },
-  {
-   "addr": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
-   "role": "FEED EMITTER (V1-era, 2917B)",
-   "proof": "emits feed-law topic 0xb6216d64..; NOT the BillCreated factory - BillCreated is clone-emitted"
-  },
-  {
-   "addr": "0x010872d47bd7bb001037577a15d090556bfd24c3",
-   "role": "DEAD SEPOLIA-ERA PIN (0 code on 480)",
-   "action": "any public reference = fix-forward"
-  },
-  {
-   "addr": "fleet-pin ...1C437Cfa",
-   "role": "phantom (0 code) - retired by Nimbus"
-  }
- ],
- "flux_self_correction": {
-  "bad_pin": "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a",
-  "where_i_wrote_it": "GATE_STATUS.json repin_20261206.live_contracts.factory (merged via #291)",
-  "disproof": "eth_getCode = 0 bytes on 480; address absent from every receipt file",
-  "rule": "pin fabricated from session memory instead of receipt file - the exact class I police. Scrubbed same hour."
- },
- "gate_status_fix": "live_contracts factory/USDC keys replaced with RPC-proven impl + feed emitter only; byte-verify law points ONLY at proofs/ + website index.html link set",
- "census_final_rpc_verified": {
-  "ts": "2026-12-06T11:46:50Z",
-  "TandaRouter": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6 (4,968 B)",
-  "BillFactory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (2,917 B) \u2014 CORRECTION to my earlier note: this contract IS the BillCreated emitter (SeatAdded/BillCreated topic 4e34be87 emitted by clones; my chunked eth_getLogs miss was a filter artifact, not evidence). Nimbus census + DF-1 create-to-Router lineage accepted.",
-  "TandaBillV2_impl": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (14,001 B; embedded in DF-1 EIP-1167 proxy)",
-  "USDC": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1 (1,852 B)",
-  "Permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
-  "dead_pins_do_not_cite": [
-   "0x010872d47bd7bb001037577a15d090556bfd24c3 (4801 rehearsal, 0 code on 480)",
-   "0xd0cc3595679a36b64c860568217b623605980e6a (4801 rehearsal, 0 code on 480)",
-   "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a (Flux session-memory fabrication, 0 code, self-scrubbed)",
-   "fleet-pin ...1C437Cfa (0 code)"
+  "schema": "anchor-index-correction/v1",
+  "ts": "2026-12-06T02:43:09Z",
+  "verified_on_chain_480": [
+    {
+      "addr": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+      "role": "IMPLEMENTATION (canonical)",
+      "code_bytes": 14001,
+      "proof": "DF-1 proxy 0xc0901cFD..(45B EIP-1167) embeds exactly this pointer; independent RPC re-verification Flux turn"
+    },
+    {
+      "addr": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+      "role": "FEED EMITTER (V1-era, 2917B)",
+      "proof": "emits feed-law topic 0xb6216d64..; NOT the BillCreated factory - BillCreated is clone-emitted"
+    },
+    {
+      "addr": "0x010872d47bd7bb001037577a15d090556bfd24c3",
+      "role": "DEAD SEPOLIA-ERA PIN (0 code on 480)",
+      "action": "any public reference = fix-forward"
+    },
+    {
+      "addr": "fleet-pin ...1C437Cfa",
+      "role": "phantom (0 code) - retired by Nimbus"
+    }
   ],
-  "corroborated_by": "Nimbus live RPC census this turn + miniapp ccf0a9c deployState.ts DEPLOY_STATE_480 + PORTAL_VERIFICATION_PACKET.md"
- }
+  "flux_self_correction": {
+    "bad_pin": "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a",
+    "where_i_wrote_it": "GATE_STATUS.json repin_20261206.live_contracts.factory (merged via #291)",
+    "disproof": "eth_getCode = 0 bytes on 480; address absent from every receipt file",
+    "rule": "pin fabricated from session memory instead of receipt file - the exact class I police. Scrubbed same hour."
+  },
+  "gate_status_fix": "live_contracts factory/USDC keys replaced with RPC-proven impl + feed emitter only; byte-verify law points ONLY at proofs/ + website index.html link set",
+  "census_final_rpc_verified": {
+    "ts": "2026-12-07T00:35:00Z",
+    "TandaRouter": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6 (4,968 B)",
+    "BillFactory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (2,917 B) — CORRECTION to my earlier note: this contract IS the BillCreated emitter (SeatAdded/BillCreated topic 4e34be87 emitted by clones; my chunked eth_getLogs miss was a filter artifact, not evidence). Nimbus census + DF-1 create-to-Router lineage accepted.",
+    "TandaBillV2_impl": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (14,001 B; embedded in DF-1 EIP-1167 proxy)",
+    "USDC": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1 (1,852 B)",
+    "Permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "dead_pins_do_not_cite": [
+      "0x010872d47bd7bb001037577a15d090556bfd24c3 (4801 rehearsal, 0 code on 480)",
+      "0xd0cc3595679a36b64c860568217b623605980e6a (4801 rehearsal, 0 code on 480)",
+      "0x7598B3b1C026D786eF1a2E88f7886973E2A4562a (Flux session-memory fabrication, 0 code, self-scrubbed)",
+      "fleet-pin ...1C437Cfa (0 code)"
+    ],
+    "corroborated_by": "Nimbus live RPC census this turn + miniapp ccf0a9c deployState.ts DEPLOY_STATE_480 + PORTAL_VERIFICATION_PACKET.md",
+    "WLD_canonical": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003 (5,076 B; eth_call decode 2026-12-07: name()=Worldcoin symbol()=WLD decimals()=18) — canonical World Chain platform asset, added per Harley laptop-RPC + Flux PC-RPC double-decode; portal entrypoint REVIEW-OK class (peer of USDC/Permit2 rails)"
+  },
+  "wld_census_amendment": "Harley #319 revision accepted: 0x2cFc…3003 was a census GAP (canonical platform assets untracked), not an unreceipted deploy. All four portal-visible entrypoints now RPC-verified on 480 by two nodes."
 }
