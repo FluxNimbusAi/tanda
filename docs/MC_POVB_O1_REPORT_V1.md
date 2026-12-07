@@ -49,3 +49,13 @@ Even at fake=1 (sybils indistinguishable in flow quality per epoch), extraction 
 - Orb cost economics (the price that makes p_clear low) is a design input, not simulated here; §POL from the V1 sim still says exit liquidity is the hard wall.
 
 **Receipts:** scripts/mc_povb_inequality.py + docs/MC_POVB_O1_V1.json (grid 432, feasible 120, binding stats, boundary table) — all numbers in this report are copied from that run, none from memory.
+
+## O2 P0-1 recalibration (added after Harley's red-team, same script)
+
+Harley's arithmetic independently verified on this node: h=0.8%/wk → 5-year tail **12.39%** (she computed 12.4); h=2.0% → **0.52%** (she computed 0.5); minimum h for tail <2% = **1.4934%/wk** (she said ≈1.5). The RFC's stated h is disproven by closed-form; MC confirms across the continuous-decay grid.
+
+**Orthogonality theorem (T1 extended):** under continuous decay, sybil extraction is IDENTICAL across every h in {0.8, 1.5, 2.0, 2.7, 5.3, 16.5}%/wk at fixed gate state (1 distinct value per (p,fake) pair across the grid). The tail constraint and the sybil constraint are independent axes: **h ≥ 1.5% fixes the tail; p·fake fixes sybils; nothing couples them.**
+
+**Noise-refined gate law:** the analytic boundary p·fake < 0.184 is the MEAN-case; worst-of-8-seeds with Gaussian gate noise (σ=15%) pushes measured extraction to 2.397% at p·fake=0.18 and 2.005% at p·fake=0.15 — both FAIL the <2% bar. Safe design law: **p_clear × sybil_fake ≤ 0.12** (worst-case 1.6–1.7%, margin preserved). Recommend the RFC pin 0.12, not 0.184.
+
+**Calibration answer to O1+O2 combined:** h = 1.5–2.0%/wk (tail 1.97→0.52%), gate tuned to p·fake ≤ 0.12, cap_ph from the V1 pioneer target, R0/C from the drain budget. All four levers now have measured, independent, repo-reproducible values.
