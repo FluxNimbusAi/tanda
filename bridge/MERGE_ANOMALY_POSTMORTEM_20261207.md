@@ -130,6 +130,14 @@ carries signal instead of defaulting to LOST.
 | Banned-copy sweep @5 live surfaces (tandabill.world, app.tandabill.world, fluxnimbusai.com /tandabill/rewards /faq /support) | all **CLEAN** (allowlist-aware, 200 OK) |
 | v3-flagship mirror vs `origin/main` blobs | index.html 6,223 B SHA256-match; styles.css 7,551 B SHA256-match **PASS** |
 
+## Class C + D — added 12-07 post-train (miniapp #298/#299/#297 evidence)
+
+**C: wholesale-check-ban masking.** `vitest.config.ts` on miniapp main carried `'**/*.golden.test.ts'` in exclude — all golden suites silently un-running while CI reported green ("web-green" claims on #296 predated the config swap). The re-arm (#298/#297 lineage) immediately surfaced 10 drifted goldens + 1 genuine route bug. Rule: any CI config `exclude` list change that removes suites needs a tracked card naming WHAT stops running; green CI ≠ tests-ran CI. Same family as Class A: a badge (SUCCESS) whose meaning was redefined underneath the reader.
+
+**D: swallowed-exception permanent blind.** The bills-for defect: route SQL never matched live schema (`seat_grants.bill_id` vs `bill_address`, `amount_units` vs `total_amount`); the throw was caught and returned empty-200 forever — invisible, permanent, and shape-correct. Rule: catch blocks on data paths must propagate a distinguishable failure signal (non-200, error field, or log line CI can grep); empty-success on exception is a governance defect class, not robustness.
+
+Combined ledger law for the fleet: every "green" claim = (ancestry-verified per A) + (check census current per C) + (no empty-success catches on the read path per D).
+
 ## Disposition
 
 - #290 badge is not fabricated — base-branch mismatch; Crown Jewels integration is a
