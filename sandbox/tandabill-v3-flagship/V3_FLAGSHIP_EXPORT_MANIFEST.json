@@ -1,0 +1,44 @@
+{
+  "schema": "v3-flagship-export-manifest/v1",
+  "ts": "2026-12-06T23:06:52Z",
+  "drop_dir": "sandbox/tandabill-v3-flagship",
+  "spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
+  "bundle_82a7d79e_note": "Bundle sha 82a7d79e24b8c02705b21d6ed54dcf32c0876d5c93c1cd8defc9954eb029e850 was not attached to this VM; built cleanly off origin/main and computed digests directly from disk.",
+  "merkle_root_sha256": "0xc098fc2b8edccfe32642811fa82a686180a1399ed13c8a57d0fb5009fd536556",
+  "root_algorithm": "sha256(concat(sorted(leaf sha256 digests, ascending, raw 32-byte form)))",
+  "files": [
+    {
+      "file": "index.html",
+      "bytes": 6223,
+      "sha256": "53365838fd754b65d5f9bcf008d6bee176714d4425efe8709aa6c4787ccff95a"
+    },
+    {
+      "file": "styles.css",
+      "bytes": 7510,
+      "sha256": "cb139e282dce239062665803e4df94b9853e9d760548a67ca8e1c932a8c92595"
+    },
+    {
+      "file": "data.js",
+      "bytes": 19052,
+      "sha256": "c6a7404f78d305a501b5a72511b6c24fc96ebf3047520f07406eac05b80a04f4"
+    },
+    {
+      "file": "app.js",
+      "bytes": 12071,
+      "sha256": "7432f3e15805c587c90aa4abfd0d63f6af32111691ffa340f6a01336949ca747"
+    },
+    {
+      "file": "tandabill-v3-flagship.html",
+      "bytes": 44806,
+      "sha256": "46a9838d67f9714ac09dea7caee544cc32e21510ab2b5b10d0dda16136e08795"
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "pt",
+    "id"
+  ],
+  "dom_sink_hits": 0,
+  "external_cdn_hits": 0
+}

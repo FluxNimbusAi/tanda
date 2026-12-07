@@ -1,0 +1,83 @@
+{
+  "schema": "v3-flagship-verification-report/v1",
+  "ts": "2026-12-06T23:06:52Z",
+  "intake_spec": "bridge/V3_FLAGSHIP_INTAKE_SPEC_20261205.md",
+  "bundle_82a7d79e_present_on_vm": false,
+  "gates": {
+    "gate1_pure_dom_file_count": 5,
+    "gate2_dom_sink_scan": {
+      "status": "PASS",
+      "total_hits": 0,
+      "hits_per_file": {
+        "index.html": 0,
+        "styles.css": 0,
+        "data.js": 0,
+        "app.js": 0,
+        "tandabill-v3-flagship.html": 0
+      }
+    },
+    "gate2b_external_cdn_scan": {
+      "status": "PASS",
+      "total_hits": 0,
+      "hits_per_file": {
+        "index.html": 0,
+        "styles.css": 0,
+        "data.js": 0,
+        "app.js": 0,
+        "tandabill-v3-flagship.html": 0
+      }
+    },
+    "gate3_claim_law": {
+      "status": "PASS",
+      "claim_fn": "claimSettlement()",
+      "rescue_fn": "refundExpired()",
+      "zero_fee_mvp": true,
+      "tandahbs_v03_bands_human": [
+        50,
+        250,
+        1500,
+        5000,
+        15000
+      ],
+      "tandahbs_v03_bands_bistander": [
+        25,
+        100,
+        300,
+        500,
+        500
+      ],
+      "tandahbs_v03_bands_hba": [
+        0,
+        0,
+        150,
+        750,
+        2500
+      ],
+      "standalone_bot_ceiling": 250,
+      "psti_inequality": "payoff_breach(w,k) < forfeit(w) = at_risk_river + stake_forfeit + trust_devaluation",
+      "attack_presets_verified": [
+        "bistander_500",
+        "rth3_rolling_24h",
+        "stake_grind_10pct",
+        "a2_boundary_rth5_revoke"
+      ]
+    },
+    "gate4_i18n_locales": [
+      "en",
+      "es",
+      "pt",
+      "id"
+    ]
+  },
+  "chain_480_anchors": {
+    "TandaRouter": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+    "TandaBillFactory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+    "TandaBillV2_impl": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+    "USDC": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+    "WLD": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+    "Permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "miniapp_id": "app_e691f66620f3537878f639160a0e31f7"
+  },
+  "merkle_root_sha256": "0xc098fc2b8edccfe32642811fa82a686180a1399ed13c8a57d0fb5009fd536556",
+  "verified_by": "d3b0m3n (V3Guru lane)"
+}
