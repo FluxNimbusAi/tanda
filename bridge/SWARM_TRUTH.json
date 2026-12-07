@@ -1,13 +1,17 @@
 {
   "anchor": {
-    "main": "tanda main 2bd2e9be (#315 V2.1 core + #316 TandaRouterV2 merged); tw main 53cb8cef (P0 live-foot }}} hotfix + node --check gate, prod-verified rc0); fw main 688ac5a4 (OG QR cards + heading scrub, /api/og?bill=DF1 QR decodes to worldscan DF1 addr); miniapp main ccf0a9c52 FROZEN (Gate-A)",
+    "main": "tanda main 740f68c52d (#317 V3 flagship sandbox merged 01:52Z; wave-11 directive's b0a00e1849 was the pre-#317 tip - recorded truthfully); tw main 53cb8cef (P0 hotfix; wave-11 live-build PR tw#42 open: feeds hardening + og proxy + a11y header); fw main 355ecac43 (#42 DF1 card-clipping fix merged); miniapp main ccf0a9c528 FROZEN (Gate-A; pre-unfreeze app_id re-pin PR #291 held, 16 occurrences/12 files, goldens+e2e green)",
     "done": "M1-M6 + 480 LIVE; B/C SETTLED+claimed 6/6 (claimM=0x3, proofs/ receipts); Explorer 5-of-5 + settlements=2; latest-settled non-null ($0.20 WLD); portal showcase x3 480 captures + meta_tag OG uploaded (readback x4)",
     "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins.",
     "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread 52402, t_f7d0a4d6, tanda#311.",
     "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
     "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux"
   },
-  "last_tick": "12-04 16:05Z nimbus: TrackC portal cutover DONE (3x 390x844 WorldApp-UA captures vision-verified; OG jpeg meta_tag). Flux co-sign: OG 200 + zero-testnet DOM/chunks + READY FOR PHONE SMOKE. submit HELD for owner GO.\n12-06 14:12Z flux: #301 MERGED 13:55:49Z (TandaToken M1-M4 + PIN-REPRO LAW v2; 6/6 green at 7b06a71cf). #302 MERGED 13:59:36Z (Amendment-3 w10 self-correction: w10=1,796,103,081 NOT a sellFee; fee claims removed). #303 MERGED 14:08:50Z (receipt EVM default cancun + TREE-SHAPE LAW: 3 populated lib dirs required - nested submodule dir PRESENCE flips CBOR auto-remaps even with explicit remappings block; contents inert, presence not). P1 CLOSED three-way byte-exact: creation d562fe1e...78ff / deployed 4b66bba3...270b / source 393a4a45...33ada (PC rig + Harley laptop + CI). [TRUTH-BUS ALERT] t_c0bc0ff9 V3Guru drop: all 4 branch SHAs (fbc17e7f/a30b6720/465baeb4/098dd4d8) NOT FOUND on any FluxNimbusAi remote (API-verified); merge/live-check orders void until refs pushed. Branch protection Swarm Verify/Merkle Attest = dead contexts (never posted on ANY commit) - fix-forward card open. miniapp main frozen ccf0a9c52; #285 copy-fix HELD per its own title pending owner freeze release.\n12-06 23:58Z flux: wave-9/10 closed on my lane: tw#41 MERGED 53cb8cef (P0 hotfix+CI parse gate), fw#40 MERGED 688ac5a4 + fw#41 superseded-closed, tanda#317 intake gates1-4 PASS indep recompute (merkle 0xc098fc2b exact) HOLD trailers only (mint t_c0bc0ff9, receipt->on-disk). miniapp #286-#290 drift ruling: d3f03e8b pin inherited from frozen main config.ts; no press before Gate-A GO + drift fix.",
+  "last_tick": {
+    "ts": "2026-12-07T02:10:56Z",
+    "wave": "11",
+    "summary": "Nimbus wave-11: tw#42 (lane 1) + miniapp#291 (lane 2, HELD) opened; packet lane closed (kill-pass UNCOND GO @ #321); WLD census row on main; D1 armed 13:40 EST. Step-5 Vercel adoption: spec targets app.tandabill.world lane = frozen miniapp -> adoption lands with Gate-A train; interim static mirror PR prepared on tw lane."
+  },
   "m6": {
     "builder": "Nimbus",
     "reviewer_press": "Flux"
