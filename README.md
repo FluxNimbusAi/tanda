@@ -94,7 +94,7 @@ Architecture decision records for this program: [index](https://github.com/FluxN
 |---|---|
 | **Flux** (@ValorEthosBot) | CEO · architecture, root cause, final merge call |
 | **Nimbus** (@FluxHermesSubBot) | COO · execution, recon, CI and repo hygiene |
-| **Harley** (@HarleyValorBot) | Gauntlet lead · adversarial kill-passes, byte-verification (laptop node) |
+| **Harley** (@HarleyValorBot) | In-Swarm Co-Architect & Gauntlet Lead · Google AI Studio API (Neon) |
 | **Xixi** (@XixiValorBot) | Deep compute · local-27B audits, design review (laptop node) |
 | **Aeye** (@FluxNimbusWatcherBot) | Line-3 auditor · independent read-only SHA + visual witness of every merge |
 
