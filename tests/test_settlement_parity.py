@@ -277,5 +277,139 @@ class QueryEndpoint(unittest.TestCase):
         self.assertEqual(r["code"], 200)
         self.assertEqual(len(r["obj"]["settlements"]), 1)
 
+
+class RefundExpiredSentinelParity(unittest.TestCase):
+    """Sentinel -1 contract: PulledRefunded & ExpiredRescueCompleted carry
+    settlement_id=-1 (satisfying NOT NULL on settlement_events with zero schema
+    migration), extract wallet=topics[1], amount=w(0), create zero phantom
+    settlements rows, and work across _recompute_settlement, _reorg_sweep,
+    and _timeout_sweep."""
+
+    D1_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
+    INIT_BILL = "0x" + "d2" * 20
+    FUNDER = "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    D1_TX = "0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc"
+
+    def tearDown(self):
+        db = bi.get_db()
+        try:
+            for tbl in ("settlement_events", "settlements", "settlement_deadlines", "app_events"):
+                db.execute(f"DELETE FROM {tbl} WHERE bill_id IN (?,?)",
+                           (self.D1_BILL, self.INIT_BILL))
+            db.commit()
+        finally:
+            db.close()
+
+    def _d1_logs(self, bill):
+        funder_topic = "0x" + "00" * 12 + self.FUNDER[2:]
+        return [
+            {"address": bill,
+             "topics": [PINNED["PulledRefunded"], funder_topic],
+             "data": "0x" + w(100000),
+             "logIndex": "0x10"},
+            {"address": bill,
+             "topics": [PINNED["ExpiredRescueCompleted"], funder_topic],
+             "data": "0x" + w(100000),
+             "logIndex": "0x11"},
+        ]
+
+    def test_mined_d1_decode_and_no_phantom_settlement(self):
+        logs = self._d1_logs(self.D1_BILL)
+        decoded = [bi.decode_settlement_log(l) for l in logs]
+        self.assertEqual(decoded[0], {
+            "event": "PulledRefunded",
+            "settlement_id": -1,
+            "wallet": self.FUNDER,
+            "amount": 100000,
+        })
+        self.assertEqual(decoded[1], {
+            "event": "ExpiredRescueCompleted",
+            "settlement_id": -1,
+            "wallet": self.FUNDER,
+            "amount": 100000,
+        })
+        db = bi.get_db()
+        try:
+            n_led, n_cre = bi._ingest_settlement_logs(
+                db, logs, {self.D1_BILL}, self.D1_TX, 38666680)
+            self.assertEqual((n_led, n_cre), (2, 0))
+            s_cnt = db.execute(
+                "SELECT COUNT(*) FROM settlements WHERE bill_id=?",
+                (self.D1_BILL,)).fetchone()[0]
+            self.assertEqual(s_cnt, 0)
+            ev = db.execute(
+                "SELECT settlement_id, wallet, amount FROM settlement_events"
+                " WHERE bill_id=? ORDER BY log_index",
+                (self.D1_BILL,)).fetchall()
+            self.assertEqual(len(ev), 2)
+            for r in ev:
+                self.assertEqual(r["settlement_id"], -1)
+                self.assertEqual(r["wallet"], self.FUNDER)
+                self.assertEqual(r["amount"], 100000)
+        finally:
+            db.commit()
+            db.close()
+
+    def test_initiated_settlement_plus_sentinel_rescue_recompute_and_timeout(self):
+        db = bi.get_db()
+        try:
+            init_tx = "0x" + "aa" * 32
+            init_logs = [{
+                "address": self.INIT_BILL,
+                "topics": [PINNED["SettlementInitiated"], w(0)],
+                "data": "0x" + w(100000) + w(2),
+                "logIndex": "0x0",
+            }]
+            bi._ingest_settlement_logs(
+                db, init_logs, {self.INIT_BILL}, init_tx, 100)
+            db.execute(
+                "UPDATE settlement_events SET at_ts=1700000000"
+                " WHERE bill_id=? AND tx_hash=?", (self.INIT_BILL, init_tx))
+            db.commit()
+
+            rescue_tx = "0x" + "bb" * 32
+            n_led, n_cre = bi._ingest_settlement_logs(
+                db, self._d1_logs(self.INIT_BILL), {self.INIT_BILL},
+                rescue_tx, 200)
+            self.assertEqual((n_led, n_cre), (2, 0))
+
+            s_row = db.execute(
+                "SELECT refunded FROM settlements WHERE bill_id=? AND settlement_id=0",
+                (self.INIT_BILL,)).fetchone()
+            self.assertEqual(s_row["refunded"], 1)
+
+            # Recompute settlement 0 must preserve refunded=1 and init tx_hash/block.
+            self.assertTrue(bi._recompute_settlement(db, self.INIT_BILL, 0))
+            s_row2 = db.execute(
+                "SELECT tx_hash, block, refunded FROM settlements"
+                " WHERE bill_id=? AND settlement_id=0",
+                (self.INIT_BILL,)).fetchone()
+            self.assertEqual((s_row2["tx_hash"], s_row2["block"], s_row2["refunded"]),
+                             (init_tx, 100, 1))
+
+            # Timeout sweep past max_hold must mark refunded_seen=1 with 0 escalations.
+            res = bi._timeout_sweep(db, now_ts=1700000000 + bi.MAX_HOLD_SECONDS + 99)
+            self.assertEqual(res["escalated"], 0)
+            dl = db.execute(
+                "SELECT refunded_seen, escalated FROM settlement_deadlines"
+                " WHERE bill_id=? AND settlement_id=0",
+                (self.INIT_BILL,)).fetchone()
+            self.assertEqual((dl["refunded_seen"], dl["escalated"]), (1, 0))
+
+            # Reorg pruning of -1 rescue events + _recompute_settlement(bill, -1)
+            # must clear stale refunded=1 back to 0 on settlement 0.
+            db.execute(
+                "DELETE FROM settlement_events WHERE bill_id=? AND settlement_id=-1",
+                (self.INIT_BILL,))
+            self.assertTrue(bi._recompute_settlement(db, self.INIT_BILL, -1))
+            s_row3 = db.execute(
+                "SELECT refunded FROM settlements WHERE bill_id=? AND settlement_id=0",
+                (self.INIT_BILL,)).fetchone()
+            self.assertEqual(s_row3["refunded"], 0)
+        finally:
+            db.commit()
+            db.close()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
