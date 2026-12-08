@@ -55,7 +55,7 @@ contract TandaBillFactory {
     error ZeroConfig();
     error TokenNotAllowed();
 
-    /// @notice Canonical constructor. Legacy W6-era sites (existing tests, 4801 scripts)
+    /// @notice Canonical constructor. Legacy W6-era sites (existing tests, deploy scripts)
     ///         deploy with the (0, 0) token pair: no allowlist mode, createBill keeps exact
     ///         historical semantics (arbitrary test tokens, router-less records). The Phase 2A
     ///         PRODUCTION constructor (480) pins the frozen USDC/WLD pair (SC10); a
