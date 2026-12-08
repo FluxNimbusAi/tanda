@@ -1,0 +1,55 @@
+name: TandaBill Community Contribution
+description: Submit verifiable Chain-480 receipts, code/security improvements, UX friction, or localization value for Swarm review and TandaHBS appreciation tracking.
+title: "[CONTRIB] "
+labels: ["community-contribution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for building alongside **TandaBill** and **FluxNimbusAi**.
+        Contributions are tracked openly and evaluated solely on verifiable evidence and user value (no streaks, no spam credit).
+        **Sovereign Custody Notice:** FluxNimbusAi permanently retains 100% ownership and custody of all core codebases, operational wallets, deployment credentials, and merge gates.
+  - type: dropdown
+    id: track
+    attributes:
+      label: Contribution Track
+      description: Select the category that best reflects your contribution.
+      options:
+        - Code PR or Security Fix
+        - On-Chain Bill Proof or 72h Rescue
+        - UX Friction Report or Product Suggestion
+        - Documentation, Support, or Translation (EN/ES/PT/ID)
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Contributor Wallet Address (Optional)
+      description: Optional 42-character World Chain (480) 0x address if you want verified attribution linked later. Never enter private keys or seed phrases.
+      placeholder: "0x..."
+  - type: input
+    id: evidence
+    attributes:
+      label: Public Evidence Link (PR URL, Worldscan Tx Hash, or Screenshot)
+      description: Paste a verifiable GitHub URL, Worldscan link, or reproduction artifact.
+      placeholder: "https://worldscan.org/tx/0x..."
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What You Contributed & Verification Steps
+      description: Explain clearly what value this adds for everyday people using TandaBill and how a Swarm reviewer can verify it.
+      placeholder: |
+        What was improved or observed:
+        Steps to verify:
+        Expected community impact:
+    validations:
+      required: true
+  - type: checkboxes
+    id: custody_ack
+    attributes:
+      label: Stewardship & Custody Acknowledgment
+      options:
+        - label: I understand this contribution contains zero secrets and that FluxNimbusAi permanently holds sovereign ownership and key custody over all core repositories, wallets, and releases.
+          required: true
