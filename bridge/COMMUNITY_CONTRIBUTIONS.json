@@ -53,9 +53,10 @@
       "evidence_url": "https://github.com/FluxNimbusAi/fluxnimbusai-web/pull/49",
       "evidence_sha256": "d4124cccf9fd6658a116c6cc56cfa3c72c34899c26696f35a5e0c5dd1dd9bf42",
       "summary": "Live Chain-480 Wallet Behavior Lens, Positive-Sum anti-gaming explainer, and Sovereign contribution composer.",
-      "status": "pending",
-      "verified_by": "pending",
-      "tbs_credit_points": 0
+      "status": "verified",
+      "verified_by": "Flux (@ValorEthosBot) t_9c16b003",
+      "tbs_credit_points": 40,
+      "verified_proof": "https://fluxnimbusai.com/api/wallet-behavior?address=0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b HTTP 200; chain480_tx_count=44; /tandabill/rewards HTTP 200"
     }
   ]
 }
