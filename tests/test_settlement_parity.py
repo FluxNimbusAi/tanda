@@ -32,6 +32,10 @@ PINNED = {
     "SettlementExecuted": "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858",
     "SeatPayoutClaimed": "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea",
     "SettlementRefunded": "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7",
+    # t_13a0f101 (D1 0xa5f918d2 autopsy): refundExpired() markers, keccak-recomputed
+    # from contracts/TandaBillV2.sol L488/L506 and matched against mined logs.
+    "PulledRefunded": "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493",
+    "ExpiredRescueCompleted": "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b",
 }
 
 
@@ -40,7 +44,7 @@ def w(i):
 
 
 class TopicPin(unittest.TestCase):
-    def test_six_topics_byte_exact(self):
+    def test_eight_topics_byte_exact(self):
         fwd = {v: k for k, v in bi.SETTLEMENT_TOPICS.items()}  # name -> topic0
         self.assertEqual(set(fwd), set(PINNED))
         for name, t0 in PINNED.items():
