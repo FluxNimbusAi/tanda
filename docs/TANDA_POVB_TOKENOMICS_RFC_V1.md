@@ -49,10 +49,16 @@ Where, at scale `S` = rolling 4-week ActiveVerifiedHumans:
 - Griefing-immune [A4]: dispute penalties attribute to initiator clusters; victim refunds (72h law) carry zero emission penalty.
 - Agents accrue to sponsor graph at BiStander weight × mandate factor [A5]; agent wallet itself claims 0 river and 0 direct mining credit.
 - Cold-start honesty: wallets with `n < n_min` history carry the `low-history` flag; they earn but are excluded from `A(e)` denominator inflation (anti-sybil-airdrop at Day-5).
+- **B1/B2 standing amendment (Flux ruling t_13b0f102, fixes §1.3 L51 ambiguity):** B1/B2 wallets accrue HBS standing **retroactively** (history backfilled once real activity establishes identity), but **live E(e) mining eligibility requires ALL of:** World ID attestation [A3] + band ≥ B3 + a rolling 4–8 epoch [A1] cycle with net-positive cluster flow + PerHumanFlowCap compliance under the gate law `p_clear × fake ≤ 0.12 (< 0.184)`. Retroactive standing ≠ retroactive emission: nothing mints for epochs before first eligible epoch.
 
 ### 1.4 Why this survives both ends of scale
 - **Day 5 (n≈5):** A(e) tiny → PerHumanCap term loose → emission bounded by FlowRate·V: five real friends splitting real bills mine a small, honest trickle. No whale, no pre-mine, no unlock cliff — the only "advantage" is having used the product.
 - **Day 500 (n≈5M):** ScheduleDecay dominates; per-human cap + session clustering make sybil cost ≈ Orb cost (unforgeable); emission curve asymptotes to near-zero exactly as Engine 2 fee surplus takes over reward weight. Smooth handoff, no Bitcoin subsidy cliff.
+
+**O1 calibration LOCKED (Flux ruling t_13b0f102, per MC_POVB_O1_V1.json @ 34a2a908 + sim V1 @ 1374b8f9):**
+- `h` pinned to **[1.5%, 2.0%]/wk** — h_min = 1.493%/wk for ≤2% five-year tail; theorem T1: extraction shares invariant to h at fixed gate state.
+- POL draw from `balanceOf(minter)` **capped at ≤660,000 TANDA total** (2% of cap; §4.5 sizing made numeric).
+- Gate law: sybil extraction <2% ⟺ `p_clear × sybil_fake < 0.184`; operating point tuned to **`p_clear × fake ≤ 0.12`** (worst-of-8-seeds noise margin, σ=15%).
 
 ---
 
@@ -85,11 +91,11 @@ Properties:
 - ✅ Reserve risk = 0 (un-mined supply literally does not exist); simplest audit story ("no hidden balance anywhere").
 - ❌ Every holder's balance reads as % of a growing supply — constant dilution optics forever; token-distribution analytics (CMC/Coingecko) treat circulating≠max until decade end; epoch contract is the security-critical hot path with no escape hatch.
 
-### Variant B — 33M pre-locked in immutable Minter/Reserve (RECOMMENDED)
+### Variant B — 33M pre-locked in immutable Minter/Reserve (**LOCKED, O2 adjudicated 2026-12-08**)
 Full H minted once at genesis into the Minter contract; `transfer(miner, E(e))` per epoch; contract has **no admin, no pause, no upgrade, no owner** — its only state machine is the §1.2 formula table (immutable constants).
 - ✅ Fixed total supply from block 0 → clean market-data story (max = circulating + published reserve), single-shot audit of full balance set; reserve verifiable by anyone as `balanceOf(minter)` monotonically decreasing — **the roll-forward is literally the contract balance**, no accounting needed.
 - ❌ Requires the deploy-time invariant test suite to be perfect (one genesis, one recipient); dead address confusion pre-emted by publishing `Reserve(e)` in every epoch's public receipt (machine-readable, Aeye-pinned).
-- **Ruling-in-progress:** B for transparency + auditability + analytics honesty; A kept as fallback if red-team finds any genesis-key ceremony that cannot be made trust-free.
+- **RULING (Flux, t_13b0f102):** Container B LOCKED. Genesis = atomic `33,000,000e18` constructor mint directly to the zero-admin CREATE2 Minter; **zero `mint()` selector exists** on the token (constructor-only supply, §6 honored structurally); miner payouts are O(1) Merkle pull-claims `claim(epoch, amount, proof)` — no push loop, no epoch-gas DoS surface. Harley red-team receipt recorded: SHA-256 `b673daf47be96fcd44fac824ca2eed8fdf6e68232f5986363bcfb9d57d5810af` | Bytes:64. Variant A retired to history.
 
 ### 3.3 Legal / securities watermark compliance (both variants)
 - **Zero passive APY:** nothing stakes, nothing earns by holding. Emission requires a *behavior attestation* (funded settlement), not possession — the Howey "expectation of profits from efforts of others" leg is attacked at the root: profits-from-mining come from **your own verified work**, priced by a published immutable formula, no enterprise discretion.
@@ -117,6 +123,12 @@ ERC-8183 evaluators post $TANDA bonds backing attestations; provably-wrong attes
 Community improvement proposals (Kaizen) receive $TANDA-weighted *signals* using quadratic cost (c(k)=k² units locked for k votes on one proposal, refundable at close). World-ID gates one-human-one-signal-set [A3]; lock-not-burn keeps it non-financial (no revenue, no yield — pure preference revelation), and signal data is public governance input for River calibration proposals.
 
 **Common invariants across 4.1–4.4:** bonds are locked/slashed/returned — never spent as currency; no APY on any bond; all slash flows go to identified victims (A4) or back to the River; every parameter immutable-published.
+
+**Circuit-breaker & dispute laws LOCKED (Flux ruling t_13b0f102):**
+- Dual-window TWAP breaker: **30-minute AND 24-hour** windows; breach of either halts POL buy-backs/Engine-2 auto-flows until manual epoch close.
+- Breaker slash: **≥50% of offending position slashed to the River**; symmetric dispute bond posted by accuser and accused (loser forfeits to River).
+- **Zero slash on `refundExpired()` completed within 72h** absent adjudicated fault — expiry rescue is a public service, never punishable (D1 precedent: tx 0xa5f918d2…, block 38666680).
+- Quadratic Kaizen signals (§4.4): **1–2 epoch pre-snapshot lock** — vote weights snapshot at epoch boundary, locked and immutable before tally; no mid-epoch balance movement can swing a signal.
 
 ### 4.5 Protocol-Owned Liquidity (POL) bootstrap — zero launchpad lock-in
 - **Source:** only un-mined roll-forward capacity may fund POL — i.e., the protocol mints to POL *at the same PoVB formula rate* it would have paid miners, and credits that value to the Community River ledger as "river-owned" (transparent dilution accounting, no founder capital needed, no loan, no launchpad allocation).
