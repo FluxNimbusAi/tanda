@@ -13,16 +13,16 @@
   "total_provisional_bistander_tanda": 0.039852,
   "reserve_before_tanda": 32340000.0,
   "reserve_after_tanda": 32339999.070484,
-  "merkle_root": "0xdeb7c0528028ffb817f5bb2d1dcae0643793cd2f4794083e132e1357f0bba2d0",
+  "merkle_root": "0x96cea28b09fecf83640774edde1f4e0a5bf1b4685674b3788632e525cb64129c",
   "leaf_count": 3,
   "verified_leaves": [
     {
       "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
       "role_class": "verified_human",
-      "credit_units": "382565502146695552",
+      "credit_units": "382565502147000000",
       "credit_tanda": 0.382566,
       "ascent_bitmap_after": 0,
-      "leaf_hash": "5d2409676960172f7c46625c854bc2c78395dbc00f6d1600224057c8ef9720c4",
+      "leaf_hash": "7025366ecb2c528d3eb4fc775db9a7d333dd7643854181e7c205f0a9f3e0d877",
       "breakdown": {
         "spring1_work_tanda": 0.333276,
         "spring2_trickle_tanda": 0.018305,
@@ -33,10 +33,10 @@
     {
       "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
       "role_class": "verified_human",
-      "credit_units": "102069751920439568",
+      "credit_units": "102069751920000000",
       "credit_tanda": 0.10207,
       "ascent_bitmap_after": 0,
-      "leaf_hash": "c59944e6cd8390833605472eb2484c26393300c853700db1b160c1a2c74265fb",
+      "leaf_hash": "9608e64497e09550d9f8decd0a06e5af77629ff619be695abb75c62f07260f41",
       "breakdown": {
         "spring1_work_tanda": 0.055874,
         "spring2_trickle_tanda": 0.015212,
@@ -47,10 +47,10 @@
     {
       "entity_id": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
       "role_class": "verified_human",
-      "credit_units": "405028718371575360",
+      "credit_units": "405028718372000000",
       "credit_tanda": 0.405029,
       "ascent_bitmap_after": 0,
-      "leaf_hash": "621c3084a7cd059392feffb74f55f30c3748191e954015a19eee70e931041461",
+      "leaf_hash": "bbb7df482c6b11763a3b0bbf1d2e8916d81d8af963e6c7a1b557450133f9eab8",
       "breakdown": {
         "spring1_work_tanda": 0.388468,
         "spring2_trickle_tanda": 0.016561,
@@ -63,7 +63,7 @@
     {
       "entity_id": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
       "role_class": "bistander",
-      "provisional_units": "39852030651069784",
+      "provisional_units": "39852030651000000",
       "provisional_tanda": 0.039852,
       "unlock_condition": "Retroactive one-time unlock upon World ID verification (A3)"
     }
@@ -131,6 +131,6 @@
     }
   ],
   "ascent_fifo_queue": [],
-  "receipt_sha256": "89cbf1c3d1ed0381b1f70c76ca0b50c35ccf4e173e843795d26d19a70eec2952",
+  "receipt_sha256": "df5cf5d65f886199f46403044c054ce29a2a5c7f591328dd54b5c1c2c0af4354",
   "receipt_bytes": 3336
 }
