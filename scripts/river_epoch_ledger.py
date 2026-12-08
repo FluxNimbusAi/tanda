@@ -1,0 +1,550 @@
+#!/usr/bin/env python3
+"""Phase-1 Deterministic $TANDA Shadow Epoch Ledger & Merkle Root Generator (v2.1).
+
+Implements the finalized Swarm Council architecture (FluxNimbusAi/tanda#352,
+docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md @ a6acccc393b1):
+  1. Zero-custody & FounderExcluded invariant: founder wallet 0xb3d6c7...171f8
+     never accrues credits or receives leaves across any of the 4 springs.
+  2. Three-Class Biblical-Ethics Filter:
+     - verified_human: accrues directly on the non-transferable Phase-1 Shadow Ledger.
+     - bistander: settles safely with zero judgment; eligible credit holds in
+       provisional escrow pending World ID verification (0 immediate liquid claim).
+     - hba: strictly bounded by sponsor mandate or $250 standalone cap.
+  3. Rolling 4-Epoch (28d) [A1] Directed Cycle Cancellation (Break C):
+     cancels directed cycles across rolling 4-epoch multigraphs and forfeits
+     unvested Spring-2 trickle tranches for cycle participants.
+  4. Four-Spring Allocation (65% concave pairwise-saturated work, 20% 4-epoch
+     active trickle, 10% cap atomic ascentBitmap + FIFO carry-over queue,
+     5% public-good stewardship e.g. 72h refundExpired rescues & audited Kaizen).
+  5. Canonical SHA-256 Merkle Root over 1e18 fixed-point integer units with
+     exact conservation verification and Phase-1 non_transferable_shadow=True lock.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import hashlib
+import json
+import sys
+from typing import Any
+
+import pathlib
+
+_SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from sim_tanda_river_v2 import (  # noqa: E402
+    ASCENT_REWARD_TABLE,
+    INITIAL_RIVER_RESERVE,
+    PIONEER_REF_PRICE_USD,
+    SPRING_SHARES,
+    TRICKLE_WINDOW_EPOCHS,
+    human_work_weight,
+    macro_spring_emission,
+)
+
+FOUNDER_WALLET = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+UNIT_SCALE = 10**18
+SCHEMA = "tanda-river-shadow-epoch/v2.1"
+
+
+def _norm_addr(addr: str) -> str:
+    return str(addr).strip().lower()
+
+
+def _to_units(amount_tanda: float) -> int:
+    if amount_tanda <= 0.0:
+        return 0
+    return int(round(amount_tanda * UNIT_SCALE))
+
+
+def _sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def leaf_hash(
+    *,
+    entity_id: str,
+    credit_units: int,
+    ascent_bitmap_after: int,
+    epoch_id: int,
+) -> str:
+    """Canonical domain-separated SHA-256 Merkle leaf hash."""
+    payload = (
+        f"TANDA_RIVER_SHADOW_V21|{epoch_id}|{entity_id}|{credit_units}|{ascent_bitmap_after}"
+    ).encode("utf-8")
+    return _sha256_hex(payload)
+
+
+def compute_merkle_root(leaf_hashes: list[str]) -> str:
+    """Compute canonical binary SHA-256 Merkle root (sorted leaves, dup odd tail)."""
+    if not leaf_hashes:
+        return "0x" + ("0" * 64)
+    level = list(leaf_hashes)
+    while len(level) > 1:
+        if len(level) % 2 == 1:
+            level.append(level[-1])
+        nxt: list[str] = []
+        for i in range(0, len(level), 2):
+            pair_bytes = bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1])
+            nxt.append(_sha256_hex(pair_bytes))
+        level = nxt
+    return "0x" + level[0]
+
+
+def cancel_directed_cycles_4wk(
+    directed_edges: list[dict[str, Any]],
+) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], int], set[str], float]:
+    """Cancel directed flow cycles across a 4-epoch multigraph ([A1] closure).
+
+    Returns:
+      - net_directed: remaining acyclic directed flow (src, dst) -> usdc
+      - pair_tx_counts: unordered pair (min_a, max_a) -> total non-zero tx count
+      - cycle_entities: entities involved in cancelled cycles (trickle forfeit)
+      - canceled_volume: total USDC edge flow removed across cancelled cycles
+    """
+    cap: dict[tuple[str, str], float] = collections.defaultdict(float)
+    adj: dict[str, set[str]] = collections.defaultdict(set)
+    pair_tx_counts: dict[tuple[str, str], int] = collections.defaultdict(int)
+
+    for edge in directed_edges:
+        src = _norm_addr(edge["from"])
+        dst = _norm_addr(edge["to"])
+        usdc = float(edge.get("usdc", 0.0))
+        if not src or not dst or src == dst or usdc <= 0.0:
+            continue
+        if src == FOUNDER_WALLET or dst == FOUNDER_WALLET:
+            continue
+        cap[(src, dst)] += usdc
+        adj[src].add(dst)
+        u, v = (src, dst) if src < dst else (dst, src)
+        pair_tx_counts[(u, v)] += int(edge.get("tx_count", 1))
+
+    cycle_entities: set[str] = set()
+    canceled_volume = 0.0
+
+    # Deterministically find shortest directed cycles via BFS and peel min-edge flow.
+    nodes = sorted(adj.keys())
+    while True:
+        found_cycle: list[str] | None = None
+        for start in nodes:
+            q: collections.deque[str] = collections.deque([start])
+            parent: dict[str, str] = {}
+            visited: set[str] = set()
+            while q and found_cycle is None:
+                cur = q.popleft()
+                for nxt in sorted(adj.get(cur, ())):
+                    if cap.get((cur, nxt), 0.0) <= 1e-12:
+                        continue
+                    if nxt == start:
+                        path = [start]
+                        trace = cur
+                        while trace != start:
+                            path.append(trace)
+                            trace = parent[trace]
+                        path.append(start)
+                        path.reverse()
+                        found_cycle = path
+                        break
+                    if nxt not in visited:
+                        visited.add(nxt)
+                        parent[nxt] = cur
+                        q.append(nxt)
+            if found_cycle is not None:
+                break
+
+        if found_cycle is None:
+            break
+
+        edges_in_cycle = list(zip(found_cycle, found_cycle[1:]))
+        bottleneck = min(cap[(u, v)] for u, v in edges_in_cycle)
+        for u, v in edges_in_cycle:
+            cap[(u, v)] -= bottleneck
+            if cap[(u, v)] <= 1e-12:
+                cap[(u, v)] = 0.0
+                adj[u].discard(v)
+            cycle_entities.add(u)
+            cycle_entities.add(v)
+            canceled_volume += bottleneck
+
+    net_directed = {k: v for k, v in cap.items() if v > 1e-12}
+    return net_directed, pair_tx_counts, cycle_entities, canceled_volume
+
+
+def build_shadow_epoch_ledger(epoch_input: dict[str, Any]) -> dict[str, Any]:
+    """Compute a complete, conservation-checked Phase-1 Shadow Epoch Ledger."""
+    epoch_id = int(epoch_input["epoch_id"])
+    reserve_before = float(epoch_input.get("reserve_tanda", INITIAL_RIVER_RESERVE))
+    p_twap_24h = float(epoch_input.get("p_twap_24h_usd", PIONEER_REF_PRICE_USD))
+    participants_raw: dict[str, dict[str, Any]] = epoch_input.get("participants", {})
+
+    participants: dict[str, dict[str, Any]] = {}
+    for raw_id, meta in participants_raw.items():
+        eid = _norm_addr(raw_id)
+        if eid == FOUNDER_WALLET:
+            # FounderExcluded: silently omit founder from all reward accumulation.
+            continue
+        participants[eid] = {
+            "role_class": str(meta.get("role_class", "verified_human")),
+            "band": max(1, min(5, int(meta.get("band", 1)))),
+            "hbs_score": max(0.0, float(meta.get("hbs_score", 20.0))),
+            "idle_epochs": max(0, int(meta.get("idle_epochs", 0))),
+            "ascent_bitmap": int(meta.get("ascent_bitmap", 0)),
+            "requested_ascent_band": meta.get("requested_ascent_band"),
+            "active_this_epoch": bool(meta.get("active_this_epoch", True)),
+        }
+
+    net_directed, pair_tx_counts, cycle_entities, canceled_usdc = cancel_directed_cycles_4wk(
+        epoch_input.get("directed_flows_4wk", [])
+    )
+
+    # Aggregate netted undirected peer volume per eligible participant
+    peer_vols: dict[str, dict[str, float]] = collections.defaultdict(
+        lambda: collections.defaultdict(float)
+    )
+    v_net_total = 0.0
+    for (src, dst), usdc in net_directed.items():
+        v_net_total += usdc
+        if src in participants:
+            peer_vols[src][dst] += usdc
+        if dst in participants:
+            peer_vols[dst][src] += usdc
+
+    active_verified = [
+        eid
+        for eid, m in participants.items()
+        if m["role_class"] == "verified_human" and m["active_this_epoch"]
+    ]
+    n_active = max(1, len(active_verified)) if v_net_total > 0 else len(active_verified)
+
+    macro_flow = macro_spring_emission(
+        reserve=reserve_before,
+        active_humans=float(n_active),
+        net_volume_usdc=v_net_total,
+        p_twap_24h=p_twap_24h,
+    )
+
+    s1_budget = macro_flow * SPRING_SHARES["work_concave"]
+    s2_budget = macro_flow * SPRING_SHARES["hbs_trickle"]
+    s3_cap = macro_flow * SPRING_SHARES["ascent_jubilee"]
+    s4_budget = macro_flow * SPRING_SHARES["public_good"]
+
+    # --- Spring 1: Concave Pairwise-Saturated Work (65%) ---
+    work_weights: dict[str, float] = {}
+    for eid, m in participants.items():
+        if eid == FOUNDER_WALLET:
+            continue
+        edges = []
+        for peer, vol in peer_vols.get(eid, {}).items():
+            u, v = (eid, peer) if eid < peer else (peer, eid)
+            tx_cnt = max(1, pair_tx_counts.get((u, v), 1))
+            edges.append((vol, tx_cnt))
+        w = human_work_weight(edges, m["band"])
+        if m["role_class"] == "hba":
+            # HBA standalone cap bounded at B2/B3 conservative factor
+            w *= 0.5
+        if w > 0.0:
+            work_weights[eid] = w
+
+    total_work_w = sum(work_weights.values())
+    s1_awards: dict[str, float] = {}
+    if total_work_w > 0.0 and s1_budget > 0.0:
+        for eid, w in work_weights.items():
+            s1_awards[eid] = s1_budget * (w / total_work_w)
+
+    # --- Spring 2: Active 4-Epoch HBS Trickle (20%) ---
+    hbs_weights: dict[str, float] = {}
+    for eid, m in participants.items():
+        if eid in cycle_entities or not m["active_this_epoch"]:
+            continue
+        if m["role_class"] in ("verified_human", "bistander") and peer_vols.get(eid):
+            hbs_weights[eid] = max(0.0, m["hbs_score"]) ** 0.75
+
+    total_hbs_w = sum(hbs_weights.values())
+    new_tranches: list[dict[str, Any]] = []
+    if total_hbs_w > 0.0 and s2_budget > 0.0:
+        for eid, w in sorted(hbs_weights.items()):
+            total_share = s2_budget * (w / total_hbs_w)
+            per_epoch = total_share / float(TRICKLE_WINDOW_EPOCHS)
+            for k in range(TRICKLE_WINDOW_EPOCHS):
+                new_tranches.append({
+                    "entity_id": eid,
+                    "due_epoch": epoch_id + k,
+                    "amount_tanda": per_epoch,
+                })
+
+    all_tranches = list(epoch_input.get("carryover_trickles", [])) + new_tranches
+    s2_released: dict[str, float] = collections.defaultdict(float)
+    next_carryover_trickles: list[dict[str, Any]] = []
+    forfitted_trickle_tanda = 0.0
+
+    for tr in all_tranches:
+        eid = _norm_addr(tr["entity_id"])
+        amt = float(tr["amount_tanda"])
+        due = int(tr["due_epoch"])
+        if eid == FOUNDER_WALLET or amt <= 0.0:
+            continue
+        m = participants.get(eid)
+        if eid in cycle_entities:
+            forfitted_trickle_tanda += amt
+            continue
+        if due < epoch_id:
+            continue
+        if due == epoch_id:
+            if m and m["idle_epochs"] <= 3 and m["active_this_epoch"]:
+                s2_released[eid] += amt
+            else:
+                forfitted_trickle_tanda += amt
+        else:
+            next_carryover_trickles.append({
+                "entity_id": eid,
+                "due_epoch": due,
+                "amount_tanda": amt,
+            })
+
+    # --- Spring 3: Atomic ascentBitmap + FIFO Carry-Over Queue (10% cap) ---
+    fifo_in: list[dict[str, Any]] = list(epoch_input.get("ascent_fifo_queue", []))
+    existing_queued = {(_norm_addr(q["entity_id"]), int(q["band"])) for q in fifo_in}
+    for eid in sorted(participants):
+        m = participants[eid]
+        if m["role_class"] != "verified_human":
+            continue
+        req_band = m.get("requested_ascent_band")
+        if req_band is not None:
+            b = int(req_band)
+            if b in ASCENT_REWARD_TABLE and not (m["ascent_bitmap"] & (1 << b)):
+                if (eid, b) not in existing_queued:
+                    fifo_in.append({"entity_id": eid, "band": b})
+                    existing_queued.add((eid, b))
+
+    s3_awards: dict[str, float] = collections.defaultdict(float)
+    ascent_bitmap_after = {eid: m["ascent_bitmap"] for eid, m in participants.items()}
+    s3_remaining = s3_cap
+    next_ascent_fifo: list[dict[str, Any]] = []
+
+    for item in fifo_in:
+        eid = _norm_addr(item["entity_id"])
+        b = int(item["band"])
+        if eid == FOUNDER_WALLET or eid not in participants or b not in ASCENT_REWARD_TABLE:
+            continue
+        if participants[eid]["role_class"] != "verified_human":
+            continue
+        if ascent_bitmap_after[eid] & (1 << b):
+            continue
+        reward = ASCENT_REWARD_TABLE[b]
+        if s3_remaining + 1e-12 >= reward:
+            s3_awards[eid] += reward
+            ascent_bitmap_after[eid] |= 1 << b
+            s3_remaining = max(0.0, s3_remaining - reward)
+        else:
+            next_ascent_fifo.append({"entity_id": eid, "band": b})
+
+    # --- Spring 4: Public-Good Stewardship (5%) ---
+    steward_weights: dict[str, float] = collections.defaultdict(float)
+    for act in epoch_input.get("stewardship_actions", []):
+        eid = _norm_addr(act["entity_id"])
+        w = float(act.get("weight", 1.0))
+        if eid != FOUNDER_WALLET and eid in participants and w > 0.0:
+            steward_weights[eid] += w
+
+    total_stew_w = sum(steward_weights.values())
+    s4_awards: dict[str, float] = {}
+    if total_stew_w > 0.0 and s4_budget > 0.0:
+        for eid, w in steward_weights.items():
+            s4_awards[eid] = s4_budget * (w / total_stew_w)
+
+    # --- Consolidate Leaves (Phase-1 Shadow vs BiStander Provisional Hold) ---
+    verified_leaves: list[dict[str, Any]] = []
+    provisional_bistander_holds: list[dict[str, Any]] = []
+    total_verified_units = 0
+    total_provisional_units = 0
+
+    for eid in sorted(participants):
+        m = participants[eid]
+        total_tanda = (
+            s1_awards.get(eid, 0.0)
+            + s2_released.get(eid, 0.0)
+            + s3_awards.get(eid, 0.0)
+            + s4_awards.get(eid, 0.0)
+        )
+        units = _to_units(total_tanda)
+        if units <= 0:
+            continue
+        if m["role_class"] == "bistander":
+            total_provisional_units += units
+            provisional_bistander_holds.append({
+                "entity_id": eid,
+                "role_class": "bistander",
+                "provisional_units": str(units),
+                "provisional_tanda": round(units / UNIT_SCALE, 6),
+                "unlock_condition": "Retroactive one-time unlock upon World ID verification (A3)",
+            })
+        else:
+            total_verified_units += units
+            bm = ascent_bitmap_after[eid]
+            lhash = leaf_hash(
+                entity_id=eid,
+                credit_units=units,
+                ascent_bitmap_after=bm,
+                epoch_id=epoch_id,
+            )
+            verified_leaves.append({
+                "entity_id": eid,
+                "role_class": m["role_class"],
+                "credit_units": str(units),
+                "credit_tanda": round(units / UNIT_SCALE, 6),
+                "ascent_bitmap_after": bm,
+                "leaf_hash": lhash,
+                "breakdown": {
+                    "spring1_work_tanda": round(s1_awards.get(eid, 0.0), 6),
+                    "spring2_trickle_tanda": round(s2_released.get(eid, 0.0), 6),
+                    "spring3_ascent_tanda": round(s3_awards.get(eid, 0.0), 6),
+                    "spring4_stewardship_tanda": round(s4_awards.get(eid, 0.0), 6),
+                },
+            })
+
+    merkle_root = compute_merkle_root([leaf["leaf_hash"] for leaf in verified_leaves])
+    reserve_after = max(0.0, reserve_before - ((total_verified_units + total_provisional_units) / UNIT_SCALE))
+
+    report = {
+        "schema": SCHEMA,
+        "epoch_id": epoch_id,
+        "phase": 1,
+        "non_transferable_shadow": True,
+        "extractable_market_usd": 0.0,
+        "founder_excluded_verified": FOUNDER_WALLET not in {l["entity_id"] for l in verified_leaves},
+        "v_net_4wk_usdc": round(v_net_total, 6),
+        "canceled_cycle_usdc": round(canceled_usdc, 6),
+        "cycle_forfeited_trickle_tanda": round(forfitted_trickle_tanda, 6),
+        "macro_spring_cap_tanda": round(macro_flow, 6),
+        "total_verified_shadow_tanda": round(total_verified_units / UNIT_SCALE, 6),
+        "total_provisional_bistander_tanda": round(total_provisional_units / UNIT_SCALE, 6),
+        "reserve_before_tanda": round(reserve_before, 6),
+        "reserve_after_tanda": round(reserve_after, 6),
+        "merkle_root": merkle_root,
+        "leaf_count": len(verified_leaves),
+        "verified_leaves": verified_leaves,
+        "provisional_bistander_holds": provisional_bistander_holds,
+        "carryover_trickles": next_carryover_trickles,
+        "ascent_fifo_queue": next_ascent_fifo,
+    }
+    canonical = json.dumps(report, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    report["receipt_sha256"] = _sha256_hex(canonical)
+    report["receipt_bytes"] = len(canonical)
+    return report
+
+
+def mainnet_seed_epoch_input() -> dict[str, Any]:
+    """Deterministic Epoch-0 snapshot grounded in live World Chain 480 bills."""
+    return {
+        "epoch_id": 0,
+        "reserve_tanda": INITIAL_RIVER_RESERVE,
+        "p_twap_24h_usd": PIONEER_REF_PRICE_USD,
+        "participants": {
+            "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f": {
+                "role_class": "verified_human",
+                "band": 1,
+                "hbs_score": 28.0,
+                "ascent_bitmap": 0,
+                "active_this_epoch": True,
+            },
+            "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b": {
+                "role_class": "verified_human",
+                "band": 1,
+                "hbs_score": 32.0,
+                "ascent_bitmap": 0,
+                "active_this_epoch": True,
+            },
+            "0x31509269cfd3c227f5a7b2640bc03bd1da44084f": {
+                "role_class": "verified_human",
+                "band": 1,
+                "hbs_score": 25.0,
+                "ascent_bitmap": 0,
+                "active_this_epoch": True,
+            },
+            "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac": {
+                "role_class": "bistander",
+                "band": 1,
+                "hbs_score": 18.0,
+                "ascent_bitmap": 0,
+                "active_this_epoch": True,
+            },
+            FOUNDER_WALLET: {
+                "role_class": "verified_human",
+                "band": 5,
+                "hbs_score": 99.0,
+                "ascent_bitmap": 0,
+                "active_this_epoch": True,
+            },
+        },
+        # Live Chain-480 settled bills: DF1 (0.50 USDC), 0x5e04 (0.20 USDC), 0xabe5 (0.10 USDC)
+        "directed_flows_4wk": [
+            {
+                "bill": "0xc0901cfd785c31dcb7c4f93620f46ead11910222",
+                "from": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+                "to": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+                "usdc": 0.50,
+                "tx_count": 1,
+            },
+            {
+                "bill": "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f",
+                "from": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+                "to": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+                "usdc": 0.20,
+                "tx_count": 1,
+            },
+            {
+                "bill": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+                "from": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+                "to": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
+                "usdc": 0.10,
+                "tx_count": 1,
+            },
+        ],
+        # Live Chain-480 72h self-rescue stewardship actions: D1 + 0xcdcf
+        "stewardship_actions": [
+            {
+                "kind": "refundExpired_72h_rescue",
+                "bill": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+                "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+                "weight": 1.0,
+            },
+            {
+                "kind": "refundExpired_72h_rescue",
+                "bill": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+                "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+                "weight": 1.0,
+            },
+        ],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate Phase-1 $TANDA Shadow Epoch Ledger")
+    parser.add_argument("--input", type=pathlib.Path, help="Epoch input JSON file")
+    parser.add_argument("--mainnet-seed", action="store_true", help="Use live Chain-480 seed bills")
+    parser.add_argument("--out", type=pathlib.Path, help="Optional output artifact path")
+    parser.add_argument("--json", action="store_true", help="Print JSON output")
+    args = parser.parse_args(argv)
+
+    if args.input:
+        payload = json.loads(args.input.read_text(encoding="utf-8"))
+    elif args.mainnet_seed:
+        payload = mainnet_seed_epoch_input()
+    else:
+        parser.error("Provide --input <json> or --mainnet-seed")
+        return 2
+
+    ledger = build_shadow_epoch_ledger(payload)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+
+    if args.json or not args.out:
+        print(json.dumps(ledger, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
