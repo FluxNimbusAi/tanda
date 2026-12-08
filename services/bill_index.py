@@ -900,6 +900,37 @@ def _overlay_check(db, bill, index_rows):
     return ("DEFECT" if defects else "OK"), payload, defects
 
 
+def _overlay_terminal_status(bill):
+    """#366 (Guru rank-1): chain truth COMPOSES terminal state for event-less
+    Router self-rescues. refundExpired() via the Router emits no settlement
+    event the ledger scans, so _recompute_settlement never writes a refunded
+    row and the bill stays 'created'/'joined' forever in /bills-for (the
+    Closeout Hub / roster feed) — the core 72h trust promise goes invisible.
+
+    Returns 'refunded'/'executed' when the CACHED chain probe reports a terminal
+    settlement for this bill, else None. Ledger-first is preserved: this only
+    supplies the STATUS word, never forges tx_hash/block (those stay ledger-only).
+    Probe failure (free-RPC 429 / timeout) -> None == UNCHECKED: the caller keeps
+    the ledger state and still answers 200, never a 5xx (Guru condition 2). The
+    probe cache (_overlay_probe_cached) satisfies the terminal-state caching
+    condition (Guru condition 1) — a settled/refunded bill is stable, so repeat
+    reads inside the TTL never re-hit the RPC."""
+    if not OVERLAY_ENABLED:
+        return None
+    try:
+        probe = _overlay_probe_cached(bill)
+    except Exception:
+        return None  # UNCHECKED — degrade to ledger state, never raise/5xx
+    if probe.get("truncated"):
+        return None
+    for cs in probe["settlements"]:
+        if cs["refunded"]:
+            return "refunded"
+        if cs["settled_at"]:
+            return "executed"
+    return None
+
+
 def resolve_userop(db, user_op_hash):
     """Poll userop endpoint -> tx hash -> receipt -> decode. Idempotent; returns row."""
     row = db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (user_op_hash,)).fetchone()
@@ -1313,14 +1344,18 @@ class Handler(BaseHTTPRequestHandler):
                     " AND bill_address IS NOT NULL", (addr,)):
                 if r["b"] not in seen:
                     seen.add(r["b"])
-                    bills.append({"bill_id": r["b"], "status": "created",
+                    # #366: an event-less Router self-rescue has no ledger row;
+                    # let cached chain truth compose the terminal status word.
+                    bills.append({"bill_id": r["b"],
+                                  "status": _overlay_terminal_status(r["b"]) or "created",
                                   "amount_units": None, "tx_hash": None})
             for r in db.execute(
                     "SELECT lower(bill_address) b FROM seat_grants"
                     " WHERE lower(wallet_address)=?", (addr,)):
                 if r["b"] not in seen:
                     seen.add(r["b"])
-                    bills.append({"bill_id": r["b"], "status": "joined",
+                    bills.append({"bill_id": r["b"],
+                                  "status": _overlay_terminal_status(r["b"]) or "joined",
                                   "amount_units": None, "tx_hash": None})
         except sqlite3.Error:
             pass
