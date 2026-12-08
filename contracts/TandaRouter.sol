@@ -7,7 +7,7 @@ import {TandaBillFactory} from "./TandaBillFactory.sol";
 /// @notice Full Permit2 AllowanceTransfer surface the Phase 2A bundle legs exercise.
 ///         Extends the lineage's pull-only IPermit2Transfer (TandaBillV2.sol) — same
 ///         canonical deployment, no new external dependency. AllowanceTransfer semantics
-///         pinned by the production runtime fixture (test/lib/permit2-4801.hex, ADR-0010):
+///         pinned by the production Permit2 runtime fixture (ADR-0010):
 ///         an approve() with expiration==0 stores a same-block fuse (never a live
 ///         unlimited slot), and transferFrom validates `expiration >= block.timestamp`.
 interface IPermit2 is IPermit2Transfer {
@@ -53,7 +53,7 @@ interface IPermit2 is IPermit2Transfer {
 ///     (SC10, frozen token pair — no registry, no setter, no upgrade hook) and the constructor
 ///     rejects zero addresses outright.
 contract TandaRouter {
-    // ─── Canonical constants (§3.3 — same address on 480 and 4801, byte-verified 9,152 B) ───
+    // ─── Canonical constants (§3.3 — chain-invariant address, byte-verified 9,152 B) ───
 
     address public constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 

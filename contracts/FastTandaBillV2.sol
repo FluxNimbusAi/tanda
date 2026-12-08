@@ -342,8 +342,8 @@ contract FastTandaBillV2 {
 
     // ─── Permit2 single-tap funding (ADR-0010 · W2.5-1; parity with TandaBillV2) ──
 
-    /// @notice Canonical Uniswap Permit2 — identical CREATE2 address on every chain incl.
-    ///         World Chain Sepolia 4801 (runtime verified live 2026-11-19, 9152 B).
+    /// @notice Canonical Uniswap Permit2 — identical CREATE2 address on every chain
+    ///         (runtime verified live 2026-11-19, 9152 B; ADR-0010).
     address public constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
     /// @notice Amount exceeds Permit2's uint160 allowance domain: the explicit downcast
