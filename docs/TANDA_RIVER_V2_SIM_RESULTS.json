@@ -1,0 +1,321 @@
+{
+  "schema": "tanda-river-sim/v2.1",
+  "constants": {
+    "total_supply": 33000000.0,
+    "pol_allocation_cap": 660000.0,
+    "initial_river_reserve": 32340000.0,
+    "h_weekly_decay": 0.0175,
+    "cap_min_per_human": 12.0,
+    "cap_max_per_human": 1200.0,
+    "cap_half_active": 5000.0,
+    "flow_coef": 0.8,
+    "pair_half_sat_usdc": 250.0,
+    "single_peer_mult": 0.5,
+    "max_tranche_pool_impact": 0.01,
+    "max_twap_deviation": 0.05,
+    "spring_shares": {
+      "work_concave": 0.65,
+      "hbs_trickle": 0.2,
+      "ascent_jubilee": 0.1,
+      "public_good": 0.05
+    },
+    "max_safe_sybil_product": 0.12
+  },
+  "scale_regimes": [
+    {
+      "regime": "pioneer_5_humans_500_usdc",
+      "n_active": 5,
+      "v_net_usdc": 500.0,
+      "p_twap_24h_usd": 0.1,
+      "weekly_spring_tanda": 40.0,
+      "per_active_human_tanda": 8.0,
+      "reserve_pct_used_weekly": 0.000124,
+      "gini_active": 0.2217,
+      "gini_with_blocked_sybils": 0.2217,
+      "sybil_extract_pct": 0.0,
+      "pioneer_wash_roi": 0.6627
+    },
+    {
+      "regime": "early_circle_500_humans_50k_usdc",
+      "n_active": 500,
+      "v_net_usdc": 50000.0,
+      "p_twap_24h_usd": 0.1,
+      "weekly_spring_tanda": 4000.0,
+      "per_active_human_tanda": 8.0,
+      "reserve_pct_used_weekly": 0.012369,
+      "gini_active": 0.2177,
+      "gini_with_blocked_sybils": 0.293,
+      "sybil_extract_pct": 0.724,
+      "pioneer_wash_roi": 0.6627
+    },
+    {
+      "regime": "growth_50k_humans_5m_usdc",
+      "n_active": 50000,
+      "v_net_usdc": 5000000.0,
+      "p_twap_24h_usd": 0.1,
+      "weekly_spring_tanda": 400000.0,
+      "per_active_human_tanda": 8.0,
+      "reserve_pct_used_weekly": 1.236858,
+      "gini_active": 0.2177,
+      "gini_with_blocked_sybils": 0.293,
+      "sybil_extract_pct": 0.724,
+      "pioneer_wash_roi": 0.6627
+    },
+    {
+      "regime": "viral_500k_humans_250m_usdc",
+      "n_active": 500000,
+      "v_net_usdc": 250000000.0,
+      "p_twap_24h_usd": 0.1,
+      "weekly_spring_tanda": 565950.0,
+      "per_active_human_tanda": 1.1319,
+      "reserve_pct_used_weekly": 1.75,
+      "gini_active": 0.2065,
+      "gini_with_blocked_sybils": 0.2828,
+      "sybil_extract_pct": 0.5904,
+      "pioneer_wash_roi": 0.0
+    },
+    {
+      "regime": "planetary_5m_humans_5b_usdc",
+      "n_active": 5000000,
+      "v_net_usdc": 5000000000.0,
+      "p_twap_24h_usd": 0.1,
+      "weekly_spring_tanda": 565950.0,
+      "per_active_human_tanda": 0.1132,
+      "reserve_pct_used_weekly": 1.75,
+      "gini_active": 0.2233,
+      "gini_with_blocked_sybils": 0.298,
+      "sybil_extract_pct": 0.5582,
+      "pioneer_wash_roi": 0.0
+    }
+  ],
+  "multi_seed_worst_case": {
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505,
+      606,
+      707,
+      808
+    ],
+    "sybil_extract_pct_max": 0.964,
+    "gini_active_max": 0.2233,
+    "gini_with_blocked_sybils_max": 0.2981
+  },
+  "break_a_price_sweep_wash": {
+    "phase1_zero_fee_mvp_shadow_only": true,
+    "phase1_extractable_market_usd": 0.0,
+    "phase2_price_sweep": [
+      {
+        "p_twap_24h_usd": 0.1,
+        "flow_coef_eff": 0.8,
+        "weekly_spring_tanda": 40.0,
+        "pioneer_wash_roi": 0.6627
+      },
+      {
+        "p_twap_24h_usd": 0.5,
+        "flow_coef_eff": 0.16,
+        "weekly_spring_tanda": 8.0,
+        "pioneer_wash_roi": 0.6627
+      },
+      {
+        "p_twap_24h_usd": 5.0,
+        "flow_coef_eff": 0.016,
+        "weekly_spring_tanda": 0.8,
+        "pioneer_wash_roi": 0.6627
+      },
+      {
+        "p_twap_24h_usd": 50.0,
+        "flow_coef_eff": 0.0016,
+        "weekly_spring_tanda": 0.08,
+        "pioneer_wash_roi": 0.6627
+      }
+    ],
+    "max_wash_roi_across_prices": 0.6627
+  },
+  "break_b_coalition_capture": {
+    "honest_weight": 0.3483,
+    "coalition_weight_50": 0.3483,
+    "coalition_weight_1500": 1.1451,
+    "coalition_share_before": 0.4,
+    "coalition_share_after": 0.6867,
+    "extra_tanda_extracted_at_050": 7.3485,
+    "extra_usd_extracted": 3.6743,
+    "coalition_friction_usd": 14.5,
+    "coalition_wash_roi": 0.2534
+  },
+  "break_c_staggered_ring": {
+    "wk1_single_epoch_net": 1500.0,
+    "wk2_two_epoch_net": 3000.0,
+    "wk3_gross_cumulative": 4500.0,
+    "wk3_net_after_4wk_cycle_netting": 0.0,
+    "cycle_flow_canceled_usdc": 4500.0,
+    "unvested_trickle_forfeited_pct": 62.5
+  },
+  "challenge_1_viral_fifo": {
+    "week1_arrivals": 6000,
+    "week1_full_payouts": 3773,
+    "week1_carried_over_fifo": 2227,
+    "week2_arrivals": 1200,
+    "week2_full_payouts": 3427,
+    "total_bitmap_set": 7200,
+    "expected_total_climbers": 7200,
+    "partial_haircuts": 0,
+    "lost_climbs": 0
+  },
+  "band_oscillation_attack": {
+    "honest_lifetime_b2_b5_tanda": 480.0,
+    "adversary_pre_drop_b2_b4_tanda": 180.0,
+    "adversary_post_reclimb_tanda": 180.0,
+    "band_oscillation_extra_mint": 0.0
+  },
+  "trickle_cadence": {
+    "earned_inputs_per_epoch": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "trickle_releases_per_epoch": [
+      25.0,
+      50.0,
+      75.0,
+      100.0,
+      75.0,
+      50.0,
+      25.0,
+      0.0,
+      0.0
+    ],
+    "sum_earned": 400.0,
+    "sum_released": 400.0,
+    "epoch_8_idle_release": 0.0
+  },
+  "lifecycle_20yr": {
+    "years": 20,
+    "epochs": 1040,
+    "initial_reserve": 32340000.0,
+    "final_reserve": 3.26,
+    "min_reserve_seen": 3.26,
+    "reserve_underflow_count": 0,
+    "total_spring_minted": 32339996.74,
+    "total_recycled_flow": 34505527.99,
+    "year_20_weekly_flow": 677.73,
+    "year_20_clearing_price_usd": 2513.5156,
+    "year_20_supply_pct_recycled_wk": 0.0021,
+    "checkpoints": [
+      {
+        "epoch": 1,
+        "year": 0.02,
+        "active_humans": 5,
+        "v_net_usdc": 587.73,
+        "clearing_price_usd": 0.1,
+        "spring_tanda_wk": 44.8,
+        "recycled_tanda_wk": 0.0,
+        "total_river_flow_wk": 44.8,
+        "supply_pct_recycled_wk": 0.0,
+        "fee_rollover_usd": 0.0,
+        "reserve_remaining_tanda": 32339955.2
+      },
+      {
+        "epoch": 13,
+        "year": 0.25,
+        "active_humans": 6,
+        "v_net_usdc": 418.99,
+        "clearing_price_usd": 0.1,
+        "spring_tanda_wk": 38.71,
+        "recycled_tanda_wk": 0.0,
+        "total_river_flow_wk": 38.71,
+        "supply_pct_recycled_wk": 0.0,
+        "fee_rollover_usd": 0.0,
+        "reserve_remaining_tanda": 32339421.67
+      },
+      {
+        "epoch": 52,
+        "year": 1.0,
+        "active_humans": 9,
+        "v_net_usdc": 1279.84,
+        "clearing_price_usd": 0.1,
+        "spring_tanda_wk": 87.2,
+        "recycled_tanda_wk": 0.0,
+        "total_river_flow_wk": 87.2,
+        "supply_pct_recycled_wk": 0.0,
+        "fee_rollover_usd": 0.38,
+        "reserve_remaining_tanda": 32337162.2
+      },
+      {
+        "epoch": 104,
+        "year": 2.0,
+        "active_humans": 461,
+        "v_net_usdc": 190606.81,
+        "clearing_price_usd": 0.1026,
+        "spring_tanda_wk": 7331.38,
+        "recycled_tanda_wk": 558.31,
+        "total_river_flow_wk": 7889.7,
+        "supply_pct_recycled_wk": 0.0017,
+        "fee_rollover_usd": 0.0,
+        "reserve_remaining_tanda": 32276298.57
+      },
+      {
+        "epoch": 260,
+        "year": 5.0,
+        "active_humans": 4874975,
+        "v_net_usdc": 3315800431.85,
+        "clearing_price_usd": 7.9724,
+        "spring_tanda_wk": 55464.62,
+        "recycled_tanda_wk": 269580.71,
+        "total_river_flow_wk": 325045.33,
+        "supply_pct_recycled_wk": 0.8169,
+        "fee_rollover_usd": 53229287.8,
+        "reserve_remaining_tanda": 3113942.27
+      },
+      {
+        "epoch": 520,
+        "year": 10.0,
+        "active_humans": 4999999,
+        "v_net_usdc": 5778667927.54,
+        "clearing_price_usd": 390.5745,
+        "spring_tanda_wk": 562.97,
+        "recycled_tanda_wk": 4448.58,
+        "total_river_flow_wk": 5011.54,
+        "supply_pct_recycled_wk": 0.0135,
+        "fee_rollover_usd": 0.0,
+        "reserve_remaining_tanda": 31606.46
+      },
+      {
+        "epoch": 1040,
+        "year": 20.0,
+        "active_humans": 5000000,
+        "v_net_usdc": 5672862602.2,
+        "clearing_price_usd": 2513.5156,
+        "spring_tanda_wk": 0.06,
+        "recycled_tanda_wk": 677.67,
+        "total_river_flow_wk": 677.73,
+        "supply_pct_recycled_wk": 0.0021,
+        "fee_rollover_usd": 0.0,
+        "reserve_remaining_tanda": 3.26
+      }
+    ]
+  },
+  "invariants": {
+    "no_reserve_underflow": true,
+    "worst_active_gini_le_030": true,
+    "worst_full_gini_with_blocked_sybils_le_035": true,
+    "pioneer_wash_roi_lt_1_all_prices": true,
+    "coalition_intra_pool_roi_lt_1": true,
+    "staggered_3wk_ring_net_zero": true,
+    "viral_fifo_zero_lost_climbs": true,
+    "sybil_extraction_lt_2pct": true,
+    "band_oscillation_extra_zero": true,
+    "trickle_zero_idle_release": true,
+    "year_20_flow_positive": true,
+    "year_20_recycled_non_dilutive_lt_1pct": true
+  },
+  "all_invariants_passed": true
+}

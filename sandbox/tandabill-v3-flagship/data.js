@@ -1,5 +1,5 @@
 window.V3_FLAGSHIP_DATA = {
-  miniappId: "app_e691f66620f3537878f639160a0e31f7",
+  miniappId: "app_d3f03e8bce15b7c4580069bf4ea882c2",
   chainId: 480,
   zeroFeeMvp: true,
   protocolFeeLabel: "$0.00 (0 bps)",

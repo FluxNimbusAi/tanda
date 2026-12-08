@@ -91,3 +91,22 @@ The World Developer Portal is now bound to the ROTATED signer public address **0
 - [ ] IF the Portal signer is rotated again: update `RP_SIGNING_KEY` to the matching private key AND redeploy IMMEDIATELY, else World ID verification fails with signer mismatch (rotation revokes the old Vercel value's usefulness instantly). The prior RP_SIGNING_KEY value is unrecoverable (sensitive delete+recreate, no Vercel history) — keep an owner-side backup.
 - [ ] Team API key hygiene: DOC1 (vault_3725a5d007c3) verified live @16:59:20Z but auth is time-indexed/fragile — mint a fresh Portal team key when convenient (owner UI lane), re-point this handle; the sync_watch_rp4fbd.py daemon already resolves from vault (zero cleartext) + browser-UA (its old curl UA was CF-1010-blocked).
 - NEVER print raw private-key/API-secret prefixes in chat — public addresses, vault handles, and SHA-256 only (owner guardrail 2026-12-03).
+
+---
+## 6. 2026-12-08 V3Guru Screenshot & Live Chain-480 Entrypoint Audit (card t_d3f0480a)
+
+Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrome.jpg`, URL `team_30b103c1037c89eaedee7bd7687550b5 / apps / app_d3f03e8bce15b7c4580069bf4ea882c2 / configuration`):
+
+1. **Permit2 Tokens — VERIFIED EXACT (Chain 480):**
+   - `0x79A0...24d1` -> `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1` (Circle USDC, World Chain 480)
+   - `0x2cFc...3003` -> `0x2cFc85d8E48F8EAB294be644d9E25C3030863003` (WLD, World Chain 480)
+2. **Contract Entrypoints visible in UI — VERIFIED EXACT:**
+   - `0x720f...a0b6` -> `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6` (`TandaRouter`, Chain 480)
+   - `0x0000...8BA3` -> `0x000000000022D473030F116dDEE9F6B43aC78BA3` (`PERMIT2`, canonical CREATE2 singleton)
+   - `"Show 2 more"` dropdown must read back via Developer Portal MCP as `[USDC 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1, WLD 0x2cFc85d8E48F8EAB294be644d9E25C3030863003]` (required because virgin wallets send Leg 1 `erc20.approve(PERMIT2, amount)` directly to `to: token`).
+3. **5-Address Canonical Entrypoint Upgrade (`TandaBillFactory` restored):**
+   - Live `eth_call` on Chain-480 `DF1` (`0xc0901cFD785c31DCB7c4f93620f46EAd11910222`) confirms clones deployed via `TandaRouter.createBill` store `factory = 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691` and accept `factory.callBill(bill, data)` in `_caller()` for `addExpense(uint256)` and `initiateSettlement()`, as well as batched `ClaimSweep` (`claimSettlement`).
+   - Whitelisting the **5-address static entrypoint set** `[TandaRouter 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6, PERMIT2 0x000000000022D473030F116dDEE9F6B43aC78BA3, USDC 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1, WLD 0x2cFc85d8E48F8EAB294be644d9E25C3030863003, TandaBillFactory 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691]` lets `addExpense`, `initiateSettlement`, and `ClaimSweep` run end-to-end inside World App with zero contract redeploy.
+4. **App ID Fleet Split-Brain Resolved:**
+   - Earlier fleet PRs accidentally repinned `app_e691f66620f3537878f639160a0e31f7` (deleted personal account app). Fleet repinned back to `app_d3f03e8bce15b7c4580069bf4ea882c2` across `tanda`, `tanda-miniapp` (+ Vercel `NEXT_PUBLIC_APP_ID` / `MINIKIT_APP_ID`), `tandabill-website`, and `fluxnimbusai-web`.
+
