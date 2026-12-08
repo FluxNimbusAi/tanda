@@ -30,9 +30,11 @@ DB_PATH = Path(os.environ.get("BILL_INDEX_DB")
 RPC_URL = os.environ.get("BILL_INDEX_RPC_URL",
                          "https://worldchain-sepolia.g.alchemy.com/public")   # 4801
 USEROP_API = "https://developer.world.org/api/v2/minikit/userop/{h}"
-# W10: three mint eras are decodable (prod forwarder, fast twin, pre-forwarder).
+# W10: 4801 rehearsal eras + canonical Chain 480 mainnet factory.
+# Preserve index 0 (4801 prod test anchor) and index -1 (self_test FACTORY anchor).
 FACTORIES = [
-    "0x96B6Ebc35aD760561d26a6C57d5b3F491B524332".lower(),  # canonical prod
+    "0x96B6Ebc35aD760561d26a6C57d5b3F491B524332".lower(),  # canonical prod (4801)
+    "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691".lower(),  # canonical Chain 480 mainnet TandaBillFactory (#372)
     "0x65Ba0bB4959c2b6121d9e4Da822452aEEC6e61e6".lower(),  # fast rehearsal twin
     "0x010872d47bd7bb001037577a15d090556bfd24c3".lower(),  # V3 hardened main (SafeERC20 #32 + CEI golden #33), 4801 block 37375560
     "0x70A5dC7Ea69D19618335D89d84a32c2a605c2Ac6".lower(),  # pre-forwarder (legacy bills)
@@ -1318,8 +1320,11 @@ class Handler(BaseHTTPRequestHandler):
                 " FROM settlements s WHERE EXISTS (SELECT 1 FROM seat_grants g"
                 "  WHERE lower(g.bill_address)=lower(s.bill_id)"
                 "  AND lower(g.wallet_address)=?)"
+                " OR EXISTS (SELECT 1 FROM bill_index b"
+                "  WHERE lower(b.bill_address)=lower(s.bill_id)"
+                "  AND lower(b.creator)=? AND b.status='success')"
                 " ORDER BY COALESCE(s.settled_at, s.fully_confirmed_at) DESC,"
-                "  s.settlement_id DESC", (addr,)).fetchall()
+                "  s.settlement_id DESC", (addr, addr)).fetchall()
             for r in rows:
                 bid = str(r["bill_id"]).lower()
                 if bid in seen:
