@@ -7,36 +7,23 @@
    "blocker": "deployer wallet 0 wei on chain 480; requires @d3b0m3n transfer decision"
   },
   {
-   "id": "V3-4801",
+   "id": "V3-480",
    "type": "EXECUTABLE (reclassified by Flux ruling 2026-11-28)",
    "status": "assigned to Nimbus via [COMMAND]",
    "evidence": "funded signer dust TX 11:54:58Z, balance 2.7e-6 ETH >= cost 2e-7, nonce 0",
-   "deliverable": "tx hash + receipt SHA in Decision-Packet shape"
+   "deliverable": "tx hash + receipt SHA in Decision-Packet shape",
+   "note_2026_12_06": "Re-keyed: evidence under this gate mined on mainnet 480 (receipts 8f1806a7...), rehearsal-era label retired."
   }
  ],
  "ratified_by": "Flux (@ValorEthosBot)",
  "date_utc": "2026-11-28T13:35Z",
- "updated_utc": "2026-12-06T02:35:48Z",
- "APP-5": "BLOCKED_BY_SEPOLIA_SPRINT \u2014 funding frozen by owner 2026-11-29 until 4 screens live on Sepolia; NOT the active blocker",
+ "updated_utc": "2026-11-29T05:48:22Z",
+ "APP-5": "BLOCKED_BY_SEPOLIA_SPRINT — funding frozen by owner 2026-11-29 until 4 screens live on Sepolia; NOT the active blocker",
  "active_lane": "SEPOLIA_4SCREEN_SPRINT | Flux: src/lib/world web3 layer + ADR-001 | Nimbus: 4-screen UI (src/app, src/components) | Xeon: landing copy",
- "SSOT_4801": {
+ "SSOT_480": {
   "factory": "0x010872d47bd7bb001037577a15d090556bfd24c3",
   "impl": "0xd0cc3595679a36b64c860568217b623605980e6a",
   "usdc": "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88",
   "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
- },
- "repin_20261206": {
-  "chain_status": "LIVE on World Chain MAINNET 480 (mainnet deployments DONE; DEPLOY_RECEIPT*.json 4801 entries are historical Sepolia rehearsal records, kept as archive per bridge-archive rule)",
-  "live_contracts": {
-   "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a (RPC-proven 14001B; embedded in DF-1 EIP-1167 proxy)",
-   "feed_emitter": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691 (V1-era 2917B, feed-law topic)",
-   "canonical_pointer": "proofs/ + tandabill-website index.html link set (byte-verify law)"
-  },
-  "miniapp_id": {
-   "current": "app_e691f66620f3537878f639160a0e31f7",
-   "retired": "app_d3f03e8bce15b7c4580069bf4ea882c2 (CTA repinned via tandabill-website#27, live-verified 0/1)"
-  },
-  "SSOT_4801_note": "DEPRECATED block: Sepolia-era addresses; retained for audit lineage only. Canonical = mainnet 480 receipt file above.",
-  "self_correction": "factory pin 0x7598B3b1.. was unverified session-memory; 0 code on 480; removed same hour added - see bridge/ANCHOR_PIN_CORRECTION_20261206.json"
  }
 }
