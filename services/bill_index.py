@@ -208,12 +208,18 @@ def decode_settlement_log(log):
     elif name == "SettlementRefunded":           # data: amount
         out["amount"] = w(0)
     elif name in ("PulledRefunded", "ExpiredRescueCompleted"):
-        # contracts/TandaBillV2.sol L488/L506: address indexed {payer|triggerer},
-        # uint256 amount — mined D1 receipt 0xa5f918d2 confirms 2 topics, ONE
-        # data word. amount = data word0; topics[1] is a WALLET, never a sid.
-        out["settlement_id"] = None
+        # settlement_events.settlement_id is NUMERIC NOT NULL (INSERT OR IGNORE
+        # silently drops None with rowcount=0!). Use sentinel -1: satisfies NOT NULL
+        # with zero schema migration on live :8096 and skips settlements table insert.
+        out["settlement_id"] = -1
+        if len(topics) > 1:
+            out["wallet"] = "0x" + topics[1][-40:].lower()
         out["amount"] = w(0)
     return out
+
+
+def _is_sentinel_sid(sid):
+    return sid is None or (isinstance(sid, int) and not isinstance(sid, bool) and sid < 0) or sid == "-1"
 
 
 def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
@@ -246,7 +252,7 @@ def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
             continue
         n_ledger += 1
         bill, sid = l["address"].lower(), d["settlement_id"]
-        if sid is not None:
+        if not _is_sentinel_sid(sid):
             scur = db.execute("INSERT OR IGNORE INTO settlements (bill_id, settlement_id, tx_hash)"
                               " VALUES (?,?,?)", (bill, sid, tx_hash))
             n_created += scur.rowcount
@@ -477,11 +483,22 @@ def _recompute_settlement(db, bill_id, settlement_id):
     Used by the reorg sweep only; the ingest fast path keeps its incremental
     deltas. Ledger-first = deterministic: same surviving events always fold
     to the same summary, regardless of insert order or lane."""
+    if _is_sentinel_sid(settlement_id):
+        sids = [r["settlement_id"] for r in db.execute(
+            "SELECT settlement_id FROM settlements WHERE bill_id=?", (bill_id,)
+        ).fetchall()]
+        for sid in sids:
+            _recompute_settlement(db, bill_id, sid)
+        return bool(sids)
     rows = db.execute(
-        "SELECT event, tx_hash, log_index, block, amount, at_ts FROM settlement_events"
-        " WHERE bill_id=? AND settlement_id=? ORDER BY block, log_index",
+        "SELECT settlement_id, event, tx_hash, log_index, block, amount, at_ts"
+        " FROM settlement_events"
+        " WHERE bill_id=? AND (settlement_id=?"
+        "  OR (settlement_id=-1 AND event IN ('PulledRefunded','ExpiredRescueCompleted')))"
+        " ORDER BY block, log_index",
         (bill_id, settlement_id)).fetchall()
-    if not rows:
+    sid_rows = [r for r in rows if not _is_sentinel_sid(r["settlement_id"])]
+    if not sid_rows:
         db.execute("DELETE FROM settlements WHERE bill_id=? AND settlement_id=?",
                    (bill_id, settlement_id))
         db.execute("DELETE FROM seat_claims WHERE bill_id=? AND settlement_id=?",
@@ -506,7 +523,7 @@ def _recompute_settlement(db, bill_id, settlement_id):
         "UPDATE settlements SET tx_hash=?, block=?, initiated_block=?,"
         " total_amount=?, fully_confirmed_at=?, settled_at=?, refunded=?,"
         " claimed_count=?, claimed_amount=? WHERE bill_id=? AND settlement_id=?",
-        ((ex or rows[0])["tx_hash"], (ex or rows[0])["block"],
+        ((ex or sid_rows[0])["tx_hash"], (ex or sid_rows[0])["block"],
          init["block"] if init else None,
          (ex or init)["amount"] if (ex or init) else None,
          fully["at_ts"] if fully else None,
@@ -591,9 +608,8 @@ def _timeout_sweep(db, now_ts=None):
     db.execute(
         "UPDATE settlement_deadlines SET refunded_seen=1 WHERE EXISTS ("
         " SELECT 1 FROM settlement_events e WHERE e.bill_id=settlement_deadlines.bill_id"
-        "  AND e.settlement_id=settlement_deadlines.settlement_id"
-        "  AND e.event IN ('SettlementRefunded','PulledRefunded',"
-        " 'ExpiredRescueCompleted'))")
+        "  AND ((e.event='SettlementRefunded' AND e.settlement_id=settlement_deadlines.settlement_id)"
+        "   OR e.event IN ('PulledRefunded','ExpiredRescueCompleted')))")
     n_esc = 0
     for d in db.execute(
             "SELECT bill_id, settlement_id FROM settlement_deadlines"
