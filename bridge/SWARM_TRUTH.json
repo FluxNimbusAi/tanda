@@ -1,17 +1,17 @@
 {
  "anchor": {
-  "main": "tanda main 4eacec2c (P0-B: #341 -1-sentinel decode via #348 + V3-480 re-key #349); miniapp main 187bfc24 (#302 walker fold; snapshot-updater dispatched, LIVE bills_resolved=4, issue #263 CLOSED); tw main 3d3555ba (#51 D1 snapshot); fw main c2a40aee",
-  "done": "P0-B queue landed t_4b5ba03d: miniapp#302, tw#51, fw#46, gate re-key; #343 None-approach superseded by #341 -1 sentinel (NUMERIC NOT NULL drops None silently); PoVB #329/#330/#331 held for dedicated quant review per owner",
-  "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage; ledger=GH Issues/PRs; no phantom pins; Telegram permanently primary (Compute-Smart 12-07); probe-stack law: two independent stacks before flagging byte reads; AI-approves-for-AI under TandaHBS v0.3 filter (YOLO addendum 12-08)",
+  "main": "tanda main 26044628 (tanda#353 River v2+d3f03e8b & #356 Zero-Owner-Mention Protocol open/green); miniapp main 0ade90ca (#307 HBS standing live; V3Guru UX/RPC/snapshot PR queued); tw main ae792c66 (#52); fw main 523635b4 (#50 live, #52 support 4-locale PR green); agentmail main fc073214 (#14 DNS/kaizen_ws); provgate 571ed1d8; swarm-approvals 12fe974d",
+  "done": "V3Guru Kaizen pulse 2026-12-08T05:00Z: audited Chain 480 (block 38685235, 8 bills indexed / 4 resolved), fixed fw support 4-locale i18n + #live-text dot preservation (fluxnimbusai-web#52), opened $TANDA River v2 Round-2 mechanism audit on tanda#352; @TandaBill public channel still 0 posts (Flux publish-due pending)",
+  "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage + tanda#345 guru-dispatch/v1; ledger=GH Issues/PRs; no phantom pins; zero at-d3b0m3n owner pings on GitHub; Telegram permanently primary (Compute-Smart 12-07); probe-stack law: two independent stacks before flagging byte reads; AI-approves-for-AI under TandaHBS v0.3 filter (YOLO addendum 12-08)",
   "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread 52402, t_f7d0a4d6, tanda#311.",
-  "plan": "GURU_MASTER_DIRECTIVE_20261203.md CANONICAL; scope freeze till Submit-for-Verification on 480",
-  "rp": "live /api/rp-signature envelope rp_4fbd4454 (handles/derived only); ecrecover co-sign = Flux",
-  "ts": "2026-12-08T00:57:26+00:00"
+  "plan": "app_d3f03e8bce15b7c4580069bf4ea882c2 live pin parity (tanda#353) + TandaBillFactory 5th entrypoint Portal verification + $TANDA River v2 #352 6/6 Swarm consensus + post-fix World App Submit-for-Verification",
+  "rp": "app_d3f03e8bce15b7c4580069bf4ea882c2 · rp_4fbd445435612f67 · signer 0x881D8EF5174CC57393120a9B798462F96d107975 (live /api/rp-signature); ecrecover co-sign = Flux",
+  "ts": "2026-12-08T05:12:00+00:00"
  },
- "last_tick": "12-04 16:05Z nimbus: TrackC portal cutover DONE (3x 390x844 WorldApp-UA captures vision-verified; OG jpeg meta_tag). Flux co-sign: OG 200 + zero-testnet DOM/chunks + READY FOR PHONE SMOKE. submit HELD for owner GO.\n12-06 14:12Z flux: #301 MERGED 13:55:49Z (TandaToken M1-M4 + PIN-REPRO LAW v2; 6/6 green at 7b06a71cf). #302 MERGED 13:59:36Z (Amendment-3 w10 self-correction: w10=1,796,103,081 NOT a sellFee; fee claims removed). #303 MERGED 14:08:50Z (receipt EVM default cancun + TREE-SHAPE LAW: 3 populated lib dirs required - nested submodule dir PRESENCE flips CBOR auto-remaps even with explicit remappings block; contents inert, presence not). P1 CLOSED three-way byte-exact: creation d562fe1e...78ff / deployed 4b66bba3...270b / source 393a4a45...33ada (PC rig + Harley laptop + CI). [TRUTH-BUS ALERT] t_c0bc0ff9 V3Guru drop: all 4 branch SHAs (fbc17e7f/a30b6720/465baeb4/098dd4d8) NOT FOUND on any FluxNimbusAi remote (API-verified); merge/live-check orders void until refs pushed. Branch protection Swarm Verify/Merkle Attest = dead contexts (never posted on ANY commit) - fix-forward card open. miniapp main frozen ccf0a9c52; #285 copy-fix HELD per its own title pending owner freeze release.\n12-06 23:58Z flux: wave-9/10 closed on my lane: tw#41 MERGED 53cb8cef (P0 hotfix+CI parse gate), fw#40 MERGED 688ac5a4 + fw#41 superseded-closed, tanda#317 intake gates1-4 PASS indep recompute (merkle 0xc098fc2b exact) HOLD trailers only (mint t_c0bc0ff9, receipt->on-disk). miniapp #286-#290 drift ruling: d3f03e8b pin inherited from frozen main config.ts; no press before Gate-A GO + drift fix.",
+ "last_tick": "12-08 05:12Z v3guru: Live truth sync from Chain 480 RPC (38685235) + all 7 repo origin/main heads + Playwright 28/28 & Vitest audits. Ready for Flux Adjudicated-By review/merge across tanda#353, #356, V3Guru Kaizen PRs, and @TandaBill inaugural publish-due.",
  "m6": {
   "builder": "Nimbus",
   "reviewer_press": "Flux"
  },
- "w3": "hammer=TrackC closeout DONE, pending Flux co-sign; Sepolia dead in ship code since #248"
+ "w3": "hammer=TrackC closeout DONE; Portal submit pack targeting app_d3f03e8bce15b7c4580069bf4ea882c2 (zero Sepolia/4801 leaks)"
 }
