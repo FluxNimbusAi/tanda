@@ -1,0 +1,136 @@
+{
+  "schema": "tanda-river-shadow-epoch/v2.1",
+  "epoch_id": 0,
+  "phase": 1,
+  "non_transferable_shadow": true,
+  "extractable_market_usd": 0.0,
+  "founder_excluded_verified": true,
+  "v_net_4wk_usdc": 0.8,
+  "canceled_cycle_usdc": 0.0,
+  "cycle_forfeited_trickle_tanda": 0.0,
+  "macro_spring_cap_tanda": 1.239355,
+  "total_verified_shadow_tanda": 0.889664,
+  "total_provisional_bistander_tanda": 0.039852,
+  "reserve_before_tanda": 32340000.0,
+  "reserve_after_tanda": 32339999.070484,
+  "merkle_root": "0xdeb7c0528028ffb817f5bb2d1dcae0643793cd2f4794083e132e1357f0bba2d0",
+  "leaf_count": 3,
+  "verified_leaves": [
+    {
+      "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "role_class": "verified_human",
+      "credit_units": "382565502146695552",
+      "credit_tanda": 0.382566,
+      "ascent_bitmap_after": 0,
+      "leaf_hash": "5d2409676960172f7c46625c854bc2c78395dbc00f6d1600224057c8ef9720c4",
+      "breakdown": {
+        "spring1_work_tanda": 0.333276,
+        "spring2_trickle_tanda": 0.018305,
+        "spring3_ascent_tanda": 0.0,
+        "spring4_stewardship_tanda": 0.030984
+      }
+    },
+    {
+      "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+      "role_class": "verified_human",
+      "credit_units": "102069751920439568",
+      "credit_tanda": 0.10207,
+      "ascent_bitmap_after": 0,
+      "leaf_hash": "c59944e6cd8390833605472eb2484c26393300c853700db1b160c1a2c74265fb",
+      "breakdown": {
+        "spring1_work_tanda": 0.055874,
+        "spring2_trickle_tanda": 0.015212,
+        "spring3_ascent_tanda": 0.0,
+        "spring4_stewardship_tanda": 0.030984
+      }
+    },
+    {
+      "entity_id": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+      "role_class": "verified_human",
+      "credit_units": "405028718371575360",
+      "credit_tanda": 0.405029,
+      "ascent_bitmap_after": 0,
+      "leaf_hash": "621c3084a7cd059392feffb74f55f30c3748191e954015a19eee70e931041461",
+      "breakdown": {
+        "spring1_work_tanda": 0.388468,
+        "spring2_trickle_tanda": 0.016561,
+        "spring3_ascent_tanda": 0.0,
+        "spring4_stewardship_tanda": 0.0
+      }
+    }
+  ],
+  "provisional_bistander_holds": [
+    {
+      "entity_id": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
+      "role_class": "bistander",
+      "provisional_units": "39852030651069784",
+      "provisional_tanda": 0.039852,
+      "unlock_condition": "Retroactive one-time unlock upon World ID verification (A3)"
+    }
+  ],
+  "carryover_trickles": [
+    {
+      "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "due_epoch": 1,
+      "amount_tanda": 0.0183054552921238
+    },
+    {
+      "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "due_epoch": 2,
+      "amount_tanda": 0.0183054552921238
+    },
+    {
+      "entity_id": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "due_epoch": 3,
+      "amount_tanda": 0.0183054552921238
+    },
+    {
+      "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+      "due_epoch": 1,
+      "amount_tanda": 0.015211535589345617
+    },
+    {
+      "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+      "due_epoch": 2,
+      "amount_tanda": 0.015211535589345617
+    },
+    {
+      "entity_id": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f",
+      "due_epoch": 3,
+      "amount_tanda": 0.015211535589345617
+    },
+    {
+      "entity_id": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
+      "due_epoch": 1,
+      "amount_tanda": 0.011889741983114628
+    },
+    {
+      "entity_id": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
+      "due_epoch": 2,
+      "amount_tanda": 0.011889741983114628
+    },
+    {
+      "entity_id": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac",
+      "due_epoch": 3,
+      "amount_tanda": 0.011889741983114628
+    },
+    {
+      "entity_id": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+      "due_epoch": 1,
+      "amount_tanda": 0.016561000674734636
+    },
+    {
+      "entity_id": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+      "due_epoch": 2,
+      "amount_tanda": 0.016561000674734636
+    },
+    {
+      "entity_id": "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f",
+      "due_epoch": 3,
+      "amount_tanda": 0.016561000674734636
+    }
+  ],
+  "ascent_fifo_queue": [],
+  "receipt_sha256": "89cbf1c3d1ed0381b1f70c76ca0b50c35ccf4e173e843795d26d19a70eec2952",
+  "receipt_bytes": 3336
+}
