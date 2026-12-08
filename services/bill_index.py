@@ -208,7 +208,11 @@ def decode_settlement_log(log):
     elif name == "SettlementRefunded":           # data: amount
         out["amount"] = w(0)
     elif name in ("PulledRefunded", "ExpiredRescueCompleted"):
-        out["amount"] = w(1)                     # data: (bill, amount)
+        # contracts/TandaBillV2.sol L488/L506: address indexed {payer|triggerer},
+        # uint256 amount — mined D1 receipt 0xa5f918d2 confirms 2 topics, ONE
+        # data word. amount = data word0; topics[1] is a WALLET, never a sid.
+        out["settlement_id"] = None
+        out["amount"] = w(0)
     return out
 
 
@@ -242,9 +246,10 @@ def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
             continue
         n_ledger += 1
         bill, sid = l["address"].lower(), d["settlement_id"]
-        scur = db.execute("INSERT OR IGNORE INTO settlements (bill_id, settlement_id, tx_hash)"
-                          " VALUES (?,?,?)", (bill, sid, tx_hash))
-        n_created += scur.rowcount
+        if sid is not None:
+            scur = db.execute("INSERT OR IGNORE INTO settlements (bill_id, settlement_id, tx_hash)"
+                              " VALUES (?,?,?)", (bill, sid, tx_hash))
+            n_created += scur.rowcount
         if d["event"] == "SettlementExecuted":
             db.execute("UPDATE settlements SET tx_hash=?, block=?,"
                        " total_amount=COALESCE(?, total_amount),"
