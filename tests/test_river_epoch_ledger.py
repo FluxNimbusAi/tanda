@@ -114,6 +114,22 @@ class TestRiverEpochLedger(unittest.TestCase):
         self.assertEqual(a["receipt_sha256"], b["receipt_sha256"])
         self.assertEqual(compute_merkle_root([]), "0x" + ("0" * 64))
 
+    def test_phase1_reference_artifact_exact_parity(self) -> None:
+        import json
+        import pathlib
+
+        ref_path = (
+            pathlib.Path(__file__).resolve().parent.parent
+            / "docs"
+            / "proof"
+            / "river_epoch_ledger_phase1_reference.json"
+        )
+        ref = json.loads(ref_path.read_text(encoding="utf-8"))
+        live = build_shadow_epoch_ledger(mainnet_seed_epoch_input())
+        self.assertEqual(live, ref)
+        self.assertEqual(live["merkle_root"], ref["merkle_root"])
+        self.assertEqual(live["receipt_sha256"], ref["receipt_sha256"])
+
 
 if __name__ == "__main__":
     unittest.main()

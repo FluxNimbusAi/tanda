@@ -19,14 +19,16 @@ docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md @ a6acccc393b1):
   5. Canonical SHA-256 Merkle Root over 1e18 fixed-point integer units with
      exact conservation verification and Phase-1 non_transferable_shadow=True lock.
 
-Regenerate the committed Phase-1 reference artifact (deterministic, artifact-provenance law):
-    python scripts/river_epoch_ledger.py --mainnet-seed --json > docs/proof/river_epoch_ledger_phase1_reference.json
-Reference output sha256 (LF, no trailing newline): c357911b059b4884b4a44e9ae7cfbb7adcdcbd0754ad2259d8ab54ce49520b67
+# Regenerate the committed Phase-1 reference artifact (deterministic, artifact-provenance law):
+#     python scripts/river_epoch_ledger.py --mainnet-seed --json > docs/proof/river_epoch_ledger_phase1_reference.json
+# Reference output sha256 (LF, with trailing newline): 49808efc261a1fd7e4bbc274e076171946632888b92b638246ad6f9a4efd33b1
+# Reference output sha256 (LF, no trailing newline): 6d56d5289b94972d38cdb8db003fae2980f133f1c9269fdf5c941744e897d018
 """
 from __future__ import annotations
 
 import argparse
 import collections
+from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import json
 import sys
@@ -60,7 +62,10 @@ def _norm_addr(addr: str) -> str:
 def _to_units(amount_tanda: float) -> int:
     if amount_tanda <= 0.0:
         return 0
-    return int(round(amount_tanda * UNIT_SCALE))
+    # Quantize to 12 decimal places (1e-12 TANDA = 10^6 base units) so IEEE-754
+    # libm 53-bit float ULP jitter across OS/CPU runtimes never flips units/Merkle roots.
+    quantized = Decimal(f"{float(amount_tanda):.12f}")
+    return int((quantized * Decimal(UNIT_SCALE)).to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def _sha256_hex(data: bytes) -> str:
