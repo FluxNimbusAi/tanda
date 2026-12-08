@@ -208,7 +208,12 @@ def decode_settlement_log(log):
     elif name == "SettlementRefunded":           # data: amount
         out["amount"] = w(0)
     elif name in ("PulledRefunded", "ExpiredRescueCompleted"):
-        out["amount"] = w(1)                     # data: (bill, amount)
+        # refundExpired() markers (D1 autopsy, mined 0xa5f918d2): data = amount
+        # (ONE word); topics[1] = payee address (indexed), NOT a settlement id;
+        # bill = emitting log address. w(1) read past the payload -> None.
+        out["settlement_id"] = 0
+        out["payee"] = "0x" + topics[1][-40:]
+        out["amount"] = w(0)
     return out
 
 
