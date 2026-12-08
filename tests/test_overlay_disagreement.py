@@ -320,6 +320,32 @@ class TestOverlaySurfaces(OverlayBase):
         self.assertEqual(out["integrity"], "DEFECT")
         self.assertEqual(len(out["settlements"]), 2)  # full chain truth, not page-2 slice
 
+    def test_chain_overlay_refunded_composes_state_with_empty_index(self):
+        # #366: chain reports settlements[0].refunded == True while settlements table is empty.
+        self.seed([], [])
+        self.start_rpc({"escrow": escrow_word(0),
+                        "settlements": [{"ret": enc_settlement(total=50000, settled_at=0, refunded=True)}]})
+        st = self.get_json(f"/api/bill-status?bill={BILL}")
+        self.assertEqual(st["state"], "refunded")
+        self.assertTrue(st["refunded"])
+        self.assertEqual(st["integrity"], "DEFECT")
+        settle = self.get_json(f"/api/settlements?bill={BILL}&page=1")
+        self.assertEqual(settle["state"], "refunded")
+        self.assertTrue(settle["refunded"])
+        bf = self.get_json(f"/api/bills-for?address={WALLET}")
+        self.assertEqual(bf["bills"][0]["status"], "refunded")
+        self.assertEqual(bf["bills"][0]["amount_units"], 50000)
+
+    def test_open_draft_stays_draft_negative_control(self):
+        # #366 negative pair: genuinely open draft (0 escrow, 0 settlements, 0 rescue logs) stays draft/created.
+        self.seed([], [])
+        self.start_rpc({"escrow": escrow_word(0), "settlements": []})
+        st = self.get_json(f"/api/bill-status?bill={BILL}")
+        self.assertEqual(st["state"], "draft")
+        self.assertFalse(st["refunded"])
+        bf = self.get_json(f"/api/bills-for?address={WALLET}")
+        self.assertEqual(bf["bills"][0]["status"], "created")
+
 
 class TestOverlayUnits(OverlayBase):
     def test_selector_table_verified(self):

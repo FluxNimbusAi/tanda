@@ -410,6 +410,79 @@ class RefundExpiredSentinelParity(unittest.TestCase):
             db.commit()
             db.close()
 
+    def test_router_self_rescue_zero_settlements_flips_bills_for_and_status(self):
+        # #366: uninitiated Router refundExpired() (0 rows in settlements) must surface
+        # status='refunded' in /api/bills-for and state='refunded' in /api/bill-status,
+        # while a genuinely open sibling draft stays 'created'/'draft'.
+        cdcf = "0xcdcf3689dcd5ec478967a757e48945f38ae2d733"
+        open_bill = "0x" + "77" * 20
+        cdcf_tx = "0x987ca5147a7d1fead014dff79100630fe7d8d960d4d770aba44c9be9a765681c"
+        db = bi.get_db()
+        saved_overlay = bi.OVERLAY_ENABLED
+        bi.OVERLAY_ENABLED = False
+        try:
+            db.execute(
+                "INSERT OR IGNORE INTO bill_index (user_op_hash, bill_address, creator, token, status, synthetic)"
+                " VALUES (?,?,?,?,'success',0)",
+                ("0x" + "1a" * 32, cdcf, self.FUNDER, "0x79a02482a880bce3f13e09da970dc34db4cd24d1"),
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO bill_index (user_op_hash, bill_address, creator, token, status, synthetic)"
+                " VALUES (?,?,?,?,'success',0)",
+                ("0x" + "2b" * 32, open_bill, self.FUNDER, "0x79a02482a880bce3f13e09da970dc34db4cd24d1"),
+            )
+            logs = [
+                {"address": cdcf, "topics": [PINNED["PulledRefunded"], "0x" + "00" * 12 + self.FUNDER[2:]],
+                 "data": "0x" + w(50000), "logIndex": "0x1"},
+                {"address": cdcf, "topics": [PINNED["ExpiredRescueCompleted"], "0x" + "00" * 12 + "31" * 20],
+                 "data": "0x" + w(50000), "logIndex": "0x2"},
+            ]
+            bi._ingest_settlement_logs(db, logs, {cdcf}, cdcf_tx, 38699050)
+            db.commit()
+
+            def call(path):
+                h = bi.Handler.__new__(bi.Handler)
+                h.path = path
+                sent = {}
+                h._json = lambda code, obj: sent.update(code=code, obj=obj)
+                bi.Handler.do_GET(h)
+                self.assertEqual(sent.get("code"), 200, sent)
+                return sent["obj"]
+
+            bf = call(f"/api/bills-for?address={self.FUNDER}")
+            by_id = {b["bill_id"]: b for b in bf["bills"]}
+            self.assertEqual(by_id[cdcf]["status"], "refunded")
+            self.assertEqual(by_id[cdcf]["amount_units"], 50000)
+            self.assertEqual(by_id[cdcf]["tx_hash"], cdcf_tx)
+            self.assertEqual(by_id[open_bill]["status"], "created")
+
+            st_cdcf = call(f"/api/bill-status?bill={cdcf}")
+            self.assertEqual(st_cdcf["state"], "refunded")
+            self.assertTrue(st_cdcf["refunded"])
+            st_open = call(f"/api/bill-status?bill={open_bill}")
+            self.assertEqual(st_open["state"], "draft")
+            self.assertFalse(st_open["refunded"])
+
+            # Recurring bill later initiates a new settlement -> prior rescue clears
+            bi._ingest_settlement_logs(
+                db,
+                [{"address": cdcf, "topics": [PINNED["SettlementInitiated"], w(0)],
+                  "data": "0x" + w(60000) + w(2), "logIndex": "0x0"}],
+                {cdcf},
+                "0x" + "cc" * 32,
+                38699900,
+            )
+            st_reopen = call(f"/api/bill-status?bill={cdcf}")
+            self.assertEqual(st_reopen["state"], "initiated")
+            self.assertFalse(st_reopen["refunded"])
+        finally:
+            bi.OVERLAY_ENABLED = saved_overlay
+            for tbl in ("settlement_events", "settlements", "bill_index"):
+                col = "bill_address" if tbl == "bill_index" else "bill_id"
+                db.execute(f"DELETE FROM {tbl} WHERE {col} IN (?,?)", (cdcf, open_bill))
+            db.commit()
+            db.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

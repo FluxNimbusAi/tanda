@@ -33,6 +33,7 @@ USEROP_API = "https://developer.world.org/api/v2/minikit/userop/{h}"
 # W10: three mint eras are decodable (prod forwarder, fast twin, pre-forwarder).
 FACTORIES = [
     "0x96B6Ebc35aD760561d26a6C57d5b3F491B524332".lower(),  # canonical prod
+    "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691".lower(),  # World Chain Mainnet (480) TandaBillFactory
     "0x65Ba0bB4959c2b6121d9e4Da822452aEEC6e61e6".lower(),  # fast rehearsal twin
     "0x010872d47bd7bb001037577a15d090556bfd24c3".lower(),  # V3 hardened main (SafeERC20 #32 + CEI golden #33), 4801 block 37375560
     "0x70A5dC7Ea69D19618335D89d84a32c2a605c2Ac6".lower(),  # pre-forwarder (legacy bills)
@@ -900,6 +901,62 @@ def _overlay_check(db, bill, index_rows):
     return ("DEFECT" if defects else "OK"), payload, defects
 
 
+def _ledger_terminal_rescue(db, bill_id):
+    """Inspect append-only settlement_events for sentinel -1 refundExpired()
+    markers (PulledRefunded / ExpiredRescueCompleted) and SettlementRefunded
+    so uninitiated bills with zero settlements rows still learn refunded state.
+    Respects recurring bills: a later SettlementInitiated / SettlementExecuted
+    after the rescue event clears the prior rescue flag."""
+    try:
+        rows = db.execute(
+            "SELECT event, tx_hash, amount, block, log_index"
+            " FROM settlement_events"
+            " WHERE lower(bill_id)=lower(?)"
+            "  AND event IN ('PulledRefunded','ExpiredRescueCompleted',"
+            "   'SettlementRefunded','SettlementInitiated','SettlementExecuted')"
+            " ORDER BY COALESCE(block, 0) ASC, log_index ASC",
+            (bill_id,)).fetchall()
+    except sqlite3.Error:
+        return {"refunded": False, "tx_hash": None, "amount": None}
+    refunded = False
+    tx_hash = None
+    amount = None
+    for r in rows:
+        ev = r["event"]
+        if ev in ("SettlementInitiated", "SettlementExecuted"):
+            refunded = False
+            tx_hash = None
+            amount = None
+        elif ev in ("PulledRefunded", "ExpiredRescueCompleted", "SettlementRefunded"):
+            refunded = True
+            tx_hash = r["tx_hash"]
+            if r["amount"] is not None:
+                amount = r["amount"]
+    return {"refunded": refunded, "tx_hash": tx_hash, "amount": amount}
+
+
+def _compose_bill_state(db, bill, settlements_out, escrow_balance=None):
+    """Compose bill lifecycle state from chain-reconciled settlements plus
+    ledger sentinel -1 rescue events (#366). Chain overlay truth overrides empty
+    ledger rows rather than staying stuck at 'draft'."""
+    if any(bool(r.get("refunded")) for r in (settlements_out or [])):
+        return "refunded", True
+    rescue = _ledger_terminal_rescue(db, bill)
+    if rescue["refunded"]:
+        return "refunded", True
+    if any(r.get("settled_at") is not None for r in (settlements_out or [])):
+        return "executed", False
+    if any(r.get("fully_confirmed_at") is not None for r in (settlements_out or [])):
+        return "fully_confirmed", False
+    if any((r.get("initiated_block") is not None or r.get("initiated_at") is not None
+            or (r.get("total_amount") is not None and int(r.get("total_amount") or 0) > 0))
+           for r in (settlements_out or [])):
+        return "initiated", False
+    if escrow_balance is not None and int(escrow_balance) > 0:
+        return "funded", False
+    return "draft", False
+
+
 def resolve_userop(db, user_op_hash):
     """Poll userop endpoint -> tx hash -> receipt -> decode. Idempotent; returns row."""
     row = db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (user_op_hash,)).fetchone()
@@ -1149,6 +1206,9 @@ class Handler(BaseHTTPRequestHandler):
         out["integrity"] = integrity
         if integrity == "UNCHECKED":
             out["chain"] = payload
+            st, ref = _compose_bill_state(db, bill, out.get("settlements"))
+            out["state"] = st
+            out["refunded"] = ref
             return out
         out["chain"] = {"escrow_balance": payload["escrow_balance"],
                         "n_settlements": payload["n_settlements"]}
@@ -1157,6 +1217,11 @@ class Handler(BaseHTTPRequestHandler):
             out["settlements"] = payload["settlements"]
             if "claims" in out:
                 out["claims"] = payload["claims"]
+        st, ref = _compose_bill_state(
+            db, bill, out.get("settlements"), escrow_balance=payload.get("escrow_balance")
+        )
+        out["state"] = st
+        out["refunded"] = ref
         return out
 
     def _handle_health(self):
@@ -1274,7 +1339,9 @@ class Handler(BaseHTTPRequestHandler):
         """RANK15 (t_64696f38 audit leg 3): GET /api/bills-for?address=0x<wallet>
         -> address-keyed bill trail. Shape mirrors the miniapp local lane
         exactly ({address, bills:[{bill_id,status,amount_units,tx_hash}], count}).
-        SR-RV-A1 read posture: table-missing degrades to empty list at 200."""
+        SR-RV-A1 read posture: table-missing degrades to empty list at 200.
+        #366 fix: includes sentinel -1 refundExpired() rescue events and
+        chain-overlay state composition for non-terminal/missing-row bills."""
         addr = self._qp().get("address", "").lower()
         if not ADDR_RE.match(addr):
             return self._json(400, {"error": "address must be 0x + 40 hex"})
@@ -1287,8 +1354,11 @@ class Handler(BaseHTTPRequestHandler):
                 " FROM settlements s WHERE EXISTS (SELECT 1 FROM seat_grants g"
                 "  WHERE lower(g.bill_address)=lower(s.bill_id)"
                 "  AND lower(g.wallet_address)=?)"
+                " OR EXISTS (SELECT 1 FROM bill_index b"
+                "  WHERE lower(b.bill_address)=lower(s.bill_id)"
+                "  AND lower(b.creator)=? AND b.status='success')"
                 " ORDER BY COALESCE(s.settled_at, s.fully_confirmed_at) DESC,"
-                "  s.settlement_id DESC", (addr,)).fetchall()
+                "  s.settlement_id DESC", (addr, addr)).fetchall()
             for r in rows:
                 bid = str(r["bill_id"]).lower()
                 if bid in seen:
@@ -1322,10 +1392,93 @@ class Handler(BaseHTTPRequestHandler):
                     seen.add(r["b"])
                     bills.append({"bill_id": r["b"], "status": "joined",
                                   "amount_units": None, "tx_hash": None})
+            for r in db.execute(
+                    "SELECT DISTINCT lower(bill_id) b FROM settlement_events"
+                    " WHERE lower(wallet)=? AND event IN ('PulledRefunded','ExpiredRescueCompleted')",
+                    (addr,)):
+                if r["b"] not in seen:
+                    seen.add(r["b"])
+                    bills.append({"bill_id": r["b"], "status": "joined",
+                                  "amount_units": None, "tx_hash": None})
         except sqlite3.Error:
             pass
+        for item in bills:
+            bid = item["bill_id"]
+            if item["status"] in ("refunded", "executed"):
+                continue
+            rescue = _ledger_terminal_rescue(db, bid)
+            if rescue["refunded"]:
+                item["status"] = "refunded"
+                if item["amount_units"] is None and rescue["amount"] is not None:
+                    item["amount_units"] = rescue["amount"]
+                if item["tx_hash"] is None and rescue["tx_hash"] is not None:
+                    item["tx_hash"] = rescue["tx_hash"]
+                continue
+            if OVERLAY_ENABLED:
+                try:
+                    probe = _overlay_probe_cached(bid)
+                    cs_list = probe.get("settlements") or []
+                    if cs_list:
+                        latest = cs_list[-1]
+                        if latest.get("refunded"):
+                            item["status"] = "refunded"
+                            item["amount_units"] = latest.get("total_amount")
+                        elif latest.get("settled_at"):
+                            item["status"] = "executed"
+                            item["amount_units"] = latest.get("total_amount")
+                        elif latest.get("fully_confirmed_at"):
+                            item["status"] = "fully_confirmed"
+                            item["amount_units"] = latest.get("total_amount")
+                        elif latest.get("initiated_at"):
+                            item["status"] = "initiated"
+                            item["amount_units"] = latest.get("total_amount")
+                except Exception:
+                    pass  # RPC flaky -> keep ledger status cleanly
         return self._json(200, {"address": addr, "bills": bills,
                                 "count": len(bills), "via": "indexer"})
+
+    def _handle_bill_status(self):
+        """#366 unified status readback: GET /api/bill-status?bill=0x<addr>.
+        Composes chain overlay + ledger sentinel -1 rescue events so Router
+        self-rescues never remain stuck at 'draft' when settlements table is empty."""
+        bill = self._qp().get("bill", "").lower()
+        if not ADDR_RE.match(bill):
+            return self._json(400, {"error": "bad bill"})
+        db = get_db()
+        rows = [dict(r) for r in db.execute(
+            "SELECT * FROM settlements WHERE lower(bill_id)=? ORDER BY settlement_id",
+            (bill,))]
+        integrity, payload, defects = _overlay_check(db, bill, rows)
+        settlements_out = rows
+        escrow_balance = None
+        if integrity == "DEFECT" and payload is not None:
+            settlements_out = payload["settlements"]
+        if payload and "escrow_balance" in payload:
+            escrow_balance = payload["escrow_balance"]
+        state, refunded = _compose_bill_state(
+            db, bill, settlements_out, escrow_balance=escrow_balance
+        )
+        last = settlements_out[-1] if settlements_out else None
+        out = {
+            "exists": True,
+            "bill": bill,
+            "state": state,
+            "refunded": refunded,
+            "settled": state == "executed",
+            "initiated": last is not None and (
+                last.get("initiated_block") is not None
+                or last.get("initiated_at") is not None
+                or state in ("initiated", "fully_confirmed", "executed")
+            ),
+            "amount_units": str(escrow_balance if escrow_balance is not None else 0),
+            "settlement_id": last.get("settlement_id") if last else None,
+            "settlements": settlements_out,
+        }
+        if integrity is not None:
+            out["integrity"] = integrity
+        if defects:
+            out["defects"] = defects
+        return self._json(200, out)
 
     def _handle_claims_addr(self):
         """RANK15 (t_64696f38 audit leg 3): GET /api/claims?address=0x<wallet>
@@ -1370,6 +1523,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/funnel"):
             return self._handle_funnel()
+        if self.path.startswith("/api/bill-status"):
+            return self._handle_bill_status()
         if self.path.startswith("/api/bills-for"):
             return self._handle_bills_for()
         if self.path.startswith("/api/claims"):
