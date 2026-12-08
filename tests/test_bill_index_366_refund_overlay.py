@@ -73,5 +73,63 @@ class RefundOverlay366(unittest.TestCase):
             self.assertEqual(m.call_count, 2)
 
 
+def _w(n):
+    return format(n, "064x")
+
+
+_TOPICS = {v: k for k, v in bi.SETTLEMENT_TOPICS.items()}  # name -> topic0
+
+
+class BothLegs366(unittest.TestCase):
+    """Flux #366 scope amendment (comment 7520131034): regression must cover BOTH
+    rescue legs — (a) a PulledRefunded-emitting rescue folds via the ledger when a
+    settlement row exists; (b) a zero-event draft has no ledger row, so cached
+    chain truth must compose the terminal state via the overlay. Unique bills +
+    cleanup keep the shared temp DB isolated from the other suites."""
+
+    LEG_A = "0x" + "a1" * 20
+    LEG_B = "0x" + "b2" * 20
+
+    def setUp(self):
+        bi.OVERLAY_ENABLED = True
+        self.db = bi.get_db()
+        self._clean()
+
+    def tearDown(self):
+        self._clean()
+
+    def _clean(self):
+        for b in (self.LEG_A, self.LEG_B):
+            self.db.execute("DELETE FROM settlements WHERE bill_id=?", (b,))
+            self.db.execute("DELETE FROM settlement_events WHERE bill_id=?", (b,))
+            self.db.execute("DELETE FROM seat_claims WHERE bill_id=?", (b,))
+        self.db.commit()
+
+    def test_leg_a_pulled_refunded_folds_via_ledger(self):
+        known = {self.LEG_A}
+        init = {"address": self.LEG_A, "topics": [_TOPICS["SettlementInitiated"], _w(0)],
+                "data": "0x" + _w(100) + _w(2), "logIndex": "0x0"}
+        bi._ingest_settlement_logs(self.db, [init], known, "0x" + "aa" * 32, 100)
+        refund = {"address": self.LEG_A, "topics": [_TOPICS["PulledRefunded"], _w(1)],
+                  "data": "0x" + _w(50000), "logIndex": "0x1"}
+        bi._ingest_settlement_logs(self.db, [refund], known, "0x" + "bb" * 32, 200)
+        row = self.db.execute("SELECT refunded FROM settlements WHERE bill_id=?",
+                              (self.LEG_A,)).fetchone()
+        self.assertIsNotNone(row, "leg (a): a prior settlement row must exist")
+        self.assertEqual(row["refunded"], 1, "leg (a): PulledRefunded folds refunded=1 via ledger")
+
+    def test_leg_b_zero_event_draft_no_ledger_row_overlay_composes(self):
+        known = {self.LEG_B}
+        refund = {"address": self.LEG_B, "topics": [_TOPICS["PulledRefunded"], _w(1)],
+                  "data": "0x" + _w(50000), "logIndex": "0x0"}
+        bi._ingest_settlement_logs(self.db, [refund], known, "0x" + "cc" * 32, 300)
+        row = self.db.execute("SELECT refunded FROM settlements WHERE bill_id=?",
+                              (self.LEG_B,)).fetchone()
+        self.assertIsNone(row, "leg (b): zero-event draft has no ledger row to fold")
+        with mock.patch.object(bi, "_overlay_probe_cached", return_value=probe(refunded=True)):
+            self.assertEqual(bi._overlay_terminal_status(self.LEG_B), "refunded",
+                             "leg (b): cached chain truth composes the terminal state")
+
+
 if __name__ == "__main__":
     unittest.main()
