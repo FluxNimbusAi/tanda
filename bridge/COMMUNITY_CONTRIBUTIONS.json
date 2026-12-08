@@ -1,0 +1,62 @@
+{
+  "schema": "tanda-contributions/v1",
+  "charter": "docs/COMMUNITY_CONTRIBUTION_AND_CUSTODY_CHARTER.md",
+  "sovereign_custody": {
+    "core_owner": "FluxNimbusAi",
+    "custody_policy": "open_contribution_guarded_core",
+    "ban_policy": "never_ban_human_wallets_bound_by_hbs",
+    "fresh_wallet_reset_advantage_usdc": 0,
+    "founder_wallet_excluded": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+  },
+  "contributions": [
+    {
+      "id": "contrib_20261205_df1_settlement",
+      "category": "onchain-proof",
+      "contributor": "chain480_early_circle",
+      "wallet": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "evidence_url": "https://worldscan.org/tx/0x614b9e76a4a99d95cc2f65f2a999bd5f150580fb4545aa032f1e1fc1f77354f8",
+      "evidence_sha256": "614b9e76a4a99d95cc2f65f2a999bd5f150580fb4545aa032f1e1fc1f77354f8",
+      "summary": "Verified Chain-480 Bill DF1 2-seat USDC settlement and per-seat claimSettlement() proof.",
+      "status": "verified",
+      "verified_by": "Flux",
+      "tbs_credit_points": 25
+    },
+    {
+      "id": "contrib_20261207_d1_self_rescue",
+      "category": "onchain-proof",
+      "contributor": "chain480_rescue_prover",
+      "wallet": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+      "evidence_url": "https://worldscan.org/tx/0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+      "evidence_sha256": "a5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc",
+      "summary": "Verified Chain-480 Bill D1 72-hour permissionless refundExpired() exit proof (0 HBS penalty).",
+      "status": "verified",
+      "verified_by": "Flux",
+      "tbs_credit_points": 30
+    },
+    {
+      "id": "contrib_20261207_support_ledger_ux",
+      "category": "ux-feedback",
+      "contributor": "community_coldtest_audit",
+      "wallet": null,
+      "evidence_url": "https://github.com/FluxNimbusAi/tanda-miniapp/pull/301",
+      "evidence_sha256": "58ee2c88442e4c87f2f65b4f4282261fe86503dac0f22f5bc1fb98ffa0a13742",
+      "summary": "Plain-language TandaHBS trust bands & zero-judgment Guest UX surfaced across Profile and Create.",
+      "status": "verified",
+      "verified_by": "Flux",
+      "tbs_credit_points": 20
+    },
+    {
+      "id": "contrib_20261208_rewards_lens",
+      "category": "code-security",
+      "contributor": "d3b0m3n (V3Guru)",
+      "wallet": null,
+      "evidence_url": "https://github.com/FluxNimbusAi/fluxnimbusai-web/pull/49",
+      "evidence_sha256": "d4124cccf9fd6658a116c6cc56cfa3c72c34899c26696f35a5e0c5dd1dd9bf42",
+      "summary": "Live Chain-480 Wallet Behavior Lens, Positive-Sum anti-gaming explainer, and Sovereign contribution composer.",
+      "status": "verified",
+      "verified_by": "Flux (@ValorEthosBot) t_9c16b003",
+      "tbs_credit_points": 40,
+      "verified_proof": "https://fluxnimbusai.com/api/wallet-behavior?address=0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b HTTP 200; chain480_tx_count=44; /tandabill/rewards HTTP 200"
+    }
+  ]
+}
