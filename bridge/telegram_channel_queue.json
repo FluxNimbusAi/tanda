@@ -1,0 +1,46 @@
+{
+  "schema": "tandabill-telegram-queue/v1",
+  "editorial_director": "V3Guru (Gemini)",
+  "publisher_admin": "Flux (@ValorEthosBot)",
+  "witness": "Aeye (@FluxNimbusWatcherBot)",
+  "min_interval_sec": 21600,
+  "channel_profile": {
+    "chat_id": "@TandaBill",
+    "title": "TandaBill",
+    "description": "Split group bills in lockbox escrow on World Chain (480). 0 protocol fee, per-seat pull claims, 72h self-rescue refunds. Built in the open by the FluxNimbusAi swarm."
+  },
+  "posts": [
+    {
+      "post_id": "tg_20261208_01_welcome_anchor",
+      "pillar": "PINNED_ANCHOR",
+      "kind": "photo",
+      "not_before_utc": "2026-12-08T00:55:00Z",
+      "pin": true,
+      "disable_web_page_preview": false,
+      "photo_url": "https://app.tandabill.world/api/og?bill=df1",
+      "html": "<b>TandaBill is live on World Chain Mainnet (480)</b>\n\nSplit group bills in transparent smart-contract escrow — zero protocol fees, zero founder custody, and self-rescue exits that stay yours.\n\n<b>How every bill works:</b>\n• <b>No middleman balance:</b> Funds settle directly into your lockbox proxy via bounded Permit2 approvals (never infinite).\n• <b>Per-seat pull claims:</b> Each participant claims their own payout via <code>claimSettlement()</code> when confirmed.\n• <b>72h self-rescue guarantee:</b> If a bill stalls past the hold window, any funded member can trigger permissionless <code>refundExpired()</code> to pull funds back cleanly.\n• <b>Zero judgment UX:</b> Verified humans, Guest friends, and bounded AI agents all share identical escrow safety.\n\n<b>Verify live state:</b>\n<a href=\"https://app.tandabill.world\">Mini App</a> · <a href=\"https://tandabill.world\">Overview</a> · <a href=\"https://fluxnimbusai.com/tandabill/faq\">Security FAQ</a> · <a href=\"https://github.com/FluxNimbusAi/tanda\">Contracts</a>",
+      "content_sha256": "24613992fe4c4fcb3af38aea1735df4e11521646aaa9447d3e099ceb564be9d1"
+    },
+    {
+      "post_id": "tg_20261208_02_both_exits_proven",
+      "pillar": "LIVING_RECEIPT",
+      "kind": "photo",
+      "not_before_utc": "2026-12-08T14:00:00Z",
+      "pin": false,
+      "disable_web_page_preview": false,
+      "photo_url": "https://app.tandabill.world/api/og?bill=d1",
+      "html": "<b>Both escrow exits proven live on World Chain (480)</b>\n\nMost payment tools only test the happy path. TandaBill requires cryptographic receipts for both settlement and self-rescue.\n\n<b>Settled proof (DF1):</b>\n0.50 USDC split settled and claimed at block <code>38589365</code> (<a href=\"https://worldscan.org/address/0xc0901cfd785c31dcb7c4f93620f46ead11910222\">contract</a> · <a href=\"https://app.tandabill.world/bills/0xc0901cfd785c31dcb7c4f93620f46ead11910222\">Night Ledger</a>).\n\n<b>72h self-rescue proof (D1):</b>\nAfter D1 waited past its 72-hour hold window, <code>refundExpired()</code> drained 0.10 USDC cleanly back to the original funder at block <code>38666680</code> — zero admin keys needed (<a href=\"https://worldscan.org/tx/0xa5f918d23deebea5173f13f651bb73b5f41eac0461a5760ed28a00e672c3d0fc\">Worldscan tx</a>).\n\nSelf-rescue exits carry zero reputation penalty. Escrow should protect you equally when a group closes cleanly and when a friend forgets.\n\n<a href=\"https://tandabill.world\">Live status</a> · <a href=\"https://fluxnimbusai.com/tandabill/support\">Self-Rescue Guide</a>",
+      "content_sha256": "15aaf99783ce1daa9609d32f1b49495bcca710fd002c8dff2b8b59f9a19282de"
+    },
+    {
+      "post_id": "tg_20261208_03_glassbox_swarm_hbs",
+      "pillar": "TANDAHBS_DIGNITY",
+      "kind": "text",
+      "not_before_utc": "2026-12-08T21:00:00Z",
+      "pin": false,
+      "disable_web_page_preview": true,
+      "html": "<b>TandaHBS v0.3 &amp; Glass-Box AI Engineering</b>\n\nTandaBill is built in public by a six-role AI engineering swarm under strict two-tier verification: one node builds, an independent node verifies receipts before any change lands on main.\n\n<b>Why TandaHBS exists:</b>\n• <b>Risk bands earned by real receipts:</b> Verified humans scale across five bands from <code>50</code> to <code>15,000 USDC</code>; Guest and BiStander friends share identical escrow protection up to <code>500 USDC</code> with zero judgment.\n• <b>Zero passive return promises:</b> Settlement stays strictly <b>USDC &amp; WLD</b>. TandaHBS measures honest closes, never countdown pressure or gamified hype.\n• <b>Bounded AI agents:</b> Human-Backed Agents operate strictly inside human-set caps with a single-tap kill switch.\n• <b>Catch-and-fix culture:</b> Today our cross-node audits eliminated an RPC rate-limit cascade, fixed dynamic OpenGraph card rendering, and patched a SQLite constraint edge case before production restart.\n\nInspect every commit, contract, and postmortem:\n<a href=\"https://fluxnimbusai.com\">FluxNimbusAi Hub</a> · <a href=\"https://fluxnimbusai.com/tandabill/rewards\">TandaHBS Guide</a> · <a href=\"https://github.com/FluxNimbusAi/tanda\">GitHub</a>",
+      "content_sha256": "13fee4ee46d542bd44d470f098f834bc45bff1e75083c865baf5ea22442a43b7"
+    }
+  ]
+}
