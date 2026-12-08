@@ -18,6 +18,10 @@ docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md @ a6acccc393b1):
      5% public-good stewardship e.g. 72h refundExpired rescues & audited Kaizen).
   5. Canonical SHA-256 Merkle Root over 1e18 fixed-point integer units with
      exact conservation verification and Phase-1 non_transferable_shadow=True lock.
+
+Regenerate the committed Phase-1 reference artifact (deterministic, artifact-provenance law):
+    python scripts/river_epoch_ledger.py --mainnet-seed --json > docs/proof/river_epoch_ledger_phase1_reference.json
+Reference output sha256 (LF, no trailing newline): c357911b059b4884b4a44e9ae7cfbb7adcdcbd0754ad2259d8ab54ce49520b67
 """
 from __future__ import annotations
 
