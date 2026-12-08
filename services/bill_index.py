@@ -57,6 +57,10 @@ SETTLEMENT_TOPICS = {
     # P0.1a pull-claim leg: claimSettlement() emits SeatPayoutClaimed per seat.
     "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea": "SeatPayoutClaimed",
     "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7": "SettlementRefunded",
+    # t_13a0f101 (D1 0xa5f918d2 autopsy): refundExpired() emits NO SettlementRefunded —
+    # its mined markers, keccak-recomputed from contracts/TandaBillV2.sol L488/L506:
+    "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493": "PulledRefunded",
+    "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b": "ExpiredRescueCompleted",
 }
 # t_0588553b: single source of truth for the tx-lane 201 INSERT (10 columns).
 # The shipped blob carried VALUES (NULL,?,?,?,?,?,?,...) = 11 values for 10
@@ -203,6 +207,8 @@ def decode_settlement_log(log):
                    amount=w(0))
     elif name == "SettlementRefunded":           # data: amount
         out["amount"] = w(0)
+    elif name in ("PulledRefunded", "ExpiredRescueCompleted"):
+        out["amount"] = w(1)                     # data: (bill, amount)
     return out
 
 
@@ -270,9 +276,15 @@ def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
                            " VALUES (?,?,?,?,?,?,?,?)",
                            (bill, sid, d["seat_id"], d["wallet"], d.get("amount"),
                             tx_hash, log_index, block))
-        elif d["event"] == "SettlementRefunded":
-            db.execute("UPDATE settlements SET refunded=1"
-                       " WHERE bill_id=? AND settlement_id=?", (bill, sid))
+        elif d["event"] in ("SettlementRefunded", "PulledRefunded",
+                            "ExpiredRescueCompleted"):
+            if d["event"] == "SettlementRefunded":
+                db.execute("UPDATE settlements SET refunded=1"
+                           " WHERE bill_id=? AND settlement_id=?", (bill, sid))
+            else:
+                # refundExpired() has no settlement — every known row for the bill.
+                db.execute("UPDATE settlements SET refunded=1 WHERE bill_id=?",
+                           (bill,))
     db.commit()
     return n_ledger, n_created
 
@@ -480,7 +492,8 @@ def _recompute_settlement(db, bill_id, settlement_id):
             ex = r
         elif r["event"] == "SettlementFullyConfirmed":
             fully = r
-        elif r["event"] == "SettlementRefunded":
+        elif r["event"] in ("SettlementRefunded", "PulledRefunded",
+                            "ExpiredRescueCompleted"):
             refunded = 1
         elif r["event"] == "SeatPayoutClaimed":
             claims.append(r)
@@ -574,7 +587,8 @@ def _timeout_sweep(db, now_ts=None):
         "UPDATE settlement_deadlines SET refunded_seen=1 WHERE EXISTS ("
         " SELECT 1 FROM settlement_events e WHERE e.bill_id=settlement_deadlines.bill_id"
         "  AND e.settlement_id=settlement_deadlines.settlement_id"
-        "  AND e.event='SettlementRefunded')")
+        "  AND e.event IN ('SettlementRefunded','PulledRefunded',"
+        " 'ExpiredRescueCompleted'))")
     n_esc = 0
     for d in db.execute(
             "SELECT bill_id, settlement_id FROM settlement_deadlines"
