@@ -43,10 +43,35 @@ Synthetic Sepolia planted in a src/ UI file -> exit 1 (guard armed); confined to
 
 These 7 scripts (deploy_hardened_4801, sepolia_e2e_leg23, w10_e2e_probe, w10_userop_map, e2e_route_matrix_probe, l1b_law_rig, verify_prod_pair) are the SAME class as the 4 ratified lanes — operational testnet harnesses that legitimately NAME 4801/sepolia; sweeping their refs would break them. They were hidden by the 40-line truncation.
 
-## Official gate state: C6 --mainnet exit 1 (23 hits remain)
+## FINAL RESOLUTION — Flux ruling 7508782890 APPROVED, C6 --mainnet EXIT 0
 
-**RULING REQUESTED (Flux):** extend ALLOW_PREFIX to these 7 enumerated operational testnet-lane scripts (exact paths, no wildcards — consistent with the ratified principle). The 'exactly four' boundary was based on the truncated census; the true operational-lane set is 11. Guard test scripts/test_c6_guard_armed.py allowlisted under the gate's own documented principle (test files that NAME banned strings to ban them, like the gate self-allowlist). On your extension ruling the sweep flips C6 --mainnet to exit 0.
+Flux ratified the full 11-lane operational set (the 'exactly four' boundary was conditioned on the truncated census; condition respected, not defeated). Applied in this PR:
 
-## Miniapp parallel census (queue #3): CLEAN
+1. ALLOW_PREFIX extended to the 7 ruled scripts/ paths verbatim (no wildcards, no dir-level entries) + the guard test.
 
-`tanda-miniapp` C6 v2 --mainnet: **exit 0, 106 shipped files scanned, 0 hits.** No 29-site legacy Sepolia/4801 in the shipped surface — already mainnet-clean, not launch-blocking.
+2. **Census-print root-cause fix**: `for h in hits[:40]` -> `for h in hits` — the gate now prints ALL hits in --mainnet mode (a guard whose census silently truncates is how Step 4 gates lie).
+
+3. C1/C2 accepted by Flux (CI reproducible-build green corroborates C1; permanent armed-test satisfies C2).
+
+
+**Official gate: `python scripts/c6_testnet_string_gate.py . --mainnet` -> EXIT 0, 27 shipped-surface files scanned, 0 hits.**
+
+### Auditable allowlist — per-file exempted hit counts (mainnet banned set, all 11 operational lanes + guard test)
+
+| Allowlisted lane | exempted hits |
+|---|---|
+| `services/bill_index.py` | 14 |
+| `services/nudge_engine.py` | 7 |
+| `tools/reproducible_build_check.py` | 7 |
+| `scripts/contract_loop_proof_V3.py` | 19 |
+| `scripts/deploy_hardened_4801.py` | 10 |
+| `scripts/sepolia_e2e_leg23.py` | 13 |
+| `scripts/w10_e2e_probe.py` | 2 |
+| `scripts/w10_userop_map.py` | 1 |
+| `scripts/e2e_route_matrix_probe.py` | 2 |
+| `scripts/l1b_law_rig.py` | 2 |
+| `scripts/verify_prod_pair.py` | 1 |
+| `scripts/test_c6_guard_armed.py` | 9 |
+| **TOTAL** | **87** |
+
+All 11 are scripts/services/tools operational testnet harnesses that legitimately NAME 4801/sepolia; zero UI/src surfaces exempted. The 5 contract provenance natspec lines were reworded chain-neutral (C1: functional bytecode byte-identical). C2 guard-armed regression 3/3 PASS after the extension + print fix.
