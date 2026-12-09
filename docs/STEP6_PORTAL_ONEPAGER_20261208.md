@@ -2,7 +2,7 @@
 Card: t_step6_1208 (reconciled by V3Guru t_9c501001) | Date: 2026-12-08 | Anchors: miniapp main `8e1f3e1488d97b04c469fcb0b5d5f9d366099b91` · tanda main `f3226ad495`
 
 ## 1. Verified Live State (Chain 480 + 3 Domains — Zero Guesses)
-- **Active Mini App ID (`scripts/ssot.json`):** `app_d3f03e8bce15b7c4580069bf4ea882c2` (`team_30b103c1037c89eaedee7bd7687550b5`). Retired IDs (`app_e691f66620f3537878f639160a0e31f7`, `app_037888545fd6af21d686a535524c0e11`) have zero hits across all 36 live JS chunks and HTML pages.
+- **Active Mini App ID (`scripts/ssot.json`):** `app_d3f03e8bce15b7c4580069bf4ea882c2` (`team_<REDACTED>`). Retired IDs (`app_e691f66620f3537878f639160a0e31f7`, `app_037888545fd6af21d686a535524c0e11`) have zero hits across all 36 live JS chunks and HTML pages.
 - **RP & Active Signer (`bridge/WALLET_GOLDEN_TRUTH.md` + `bridge/PORTAL_VERIFICATION_PACKET.md`):**
   - `rp_id`: `rp_4fbd445435612f67`
   - **LIVE Portal + Vercel `RP_SIGNING_KEY` signer:** `0x881D8EF5174CC57393120a9B798462F96d107975` (`vault_27d57c5bc0d9`).
@@ -24,7 +24,7 @@ Ensure **all 5 live Chain-480 static contracts** are whitelisted in Portal -> Co
 - **Whitelisted Payment Addresses:** EMPTY.
 
 ## 3. AI-Approves-for-AI vs True `[HUMAN_GATE]` Boundaries
-Per `bridge/YOLO_MANDATE_20261205.md` (2026-12-08 Addendum), `Flux` and `Nimbus` hold the Portal team API key (`team_30b103c1037c89eaedee7bd7687550b5`, `DOC1` vault):
+Per `bridge/YOLO_MANDATE_20261205.md` (2026-12-08 Addendum), `Flux` and `Nimbus` hold the Portal team API key (`team_<REDACTED>`, `DOC1` vault):
 1. **Agent-executable (`Flux` / `Nimbus` Portal MCP lane):** Read back live `synced.production`, `synced.staging`, `contract_entrypoints` (all 5 above), and `rp_4fbd445435612f67` action config via Developer Portal MCP / API key first; apply any API-supported entrypoint update directly.
 2. **True `[HUMAN_GATE]` (owner hands ONLY if Portal API lacks permissions or lock is UI-passkey/personal-account-only):**
    - Passkey-locked Portal UI actions if `synced=false` still requires filing/checking a World Portal support ticket (`2026-11-26` rotation) or clicking the final irreversible Store **Submit** button (`app_d3f03e8bce15b7c4580069bf4ea882c2`).

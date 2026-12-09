@@ -26,7 +26,7 @@ Generated 2026-12-03 (owner GURU Golden-Truth directive). **Public addresses, va
 - **Disposition:** (1) sweep + retire 0x78dC32F6 (owner underway); (2) recommend a local session/cache secret scrub of the historical signer + metamask phrases; (3) the LIVE signer key's presence in session logs is a production exposure — flag to owner/Flux for a rotation review (HUMAN_GATE — Portal-bound + Vercel RP_SIGNING_KEY), do not rotate unilaterally.
 
 ## Backup verification
-- Bundle: `<OFFLINE_ENCRYPTED_BACKUP>` (`RECOVERY_MANIFEST.json`, restricted host ACL verified).
+- Bundle: `<OFFLINE_ENCRYPTED_BACKUP>` (`<REDACTED_RECOVERY_MANIFEST>`, restricted host ACL verified).
 - Round-trip decrypt verification against `<OFFLINE_ENCRYPTED_BACKUP>` → fresh deployer present, re-derives `0x31509269…084F`. Manifest sha256 `f3b2ad0fc3dd879c5c98a5f273738457c68c12dc5af1657f3a16e119c5325d19`.
 
 ## Funding instruction (owner)

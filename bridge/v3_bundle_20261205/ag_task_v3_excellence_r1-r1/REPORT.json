@@ -11,14 +11,14 @@
   "ts": "2026-12-05T19:15:51Z",
   "verdict": "PASS_V3_EXCELLENCE_ZERO_DEFECTS",
   "urls": [
-    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
-    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
-    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
-    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm"
+    "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
+    "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
+    "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
+    "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm"
   ],
   "http_status": [
     {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=pizza",
       "status": 200,
       "protocol": "file",
       "content_type": "text/html",
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=tanda",
       "status": 200,
       "protocol": "file",
       "content_type": "text/html",
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=family",
       "status": 200,
       "protocol": "file",
       "content_type": "text/html",
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/index.html?tier=firm",
       "status": 200,
       "protocol": "file",
       "content_type": "text/html",

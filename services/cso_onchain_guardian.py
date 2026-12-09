@@ -28,6 +28,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import sys
 import time
 import urllib.error
@@ -48,6 +49,7 @@ CANONICAL_GUARDIAN = "0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F"
 CANONICAL_USDC = "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1"
 CANONICAL_WLD = "0x2cFc85d8E48F8EAB294be644d9E25C3030863003"
 CANONICAL_PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
 ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
 
 DEFAULT_MAINNET_RPC = os.environ.get(
@@ -71,6 +73,10 @@ RULE_SC2 = "SC2_OWNER_SEAT_ROTATION_HIJACK"
 RULE_SC3 = "SC3_EXPIRY_EXTENSION_STALL"
 RULE_SC4 = "SC4_SPOOFED_ROUTER_CLONE"
 
+RULE_RV1_ROOT_MISMATCH = "RULE_RV1_ROOT_MISMATCH"
+RULE_RV2_SOLVENCY_DRIFT = "RULE_RV2_SOLVENCY_DRIFT"
+RULE_RV3_FOUNDER_ANOMALY = "RULE_RV3_FOUNDER_ANOMALY"
+
 DEFAULT_LOOPBACK_LLM_URLS = (
     "http://127.0.0.1:8080/v1/chat/completions",
     "http://127.0.0.1:13305/api/v1/chat/completions",
@@ -78,6 +84,22 @@ DEFAULT_LOOPBACK_LLM_URLS = (
 DEFAULT_STRATA_MODEL = os.environ.get("STRATA_MODEL", "qwen")
 
 ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+
+
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block 301/302/307/308 redirects so loopback-bound requests cannot bounce off-host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        raise urllib.error.HTTPError(
+            req.full_url,
+            code,
+            f"HTTP redirects forbidden on loopback guardian client ({code})",
+            headers,
+            fp,
+        )
+
+
+_NO_REDIRECT_OPENER = urllib.request.build_opener(NoRedirectHandler())
 
 # ─── Pure-Python EVM Keccak-256 (stdlib-only selector & topic verification) ───
 
@@ -170,6 +192,8 @@ SEL_RPC = {
     "resumeNewActivity": "0x43b7acb1",   # resumeNewActivity()
     "newActivityPaused": "0xa0f41d3a",   # newActivityPaused()
     "guardian": "0x452a9320",            # guardian()
+    "payersLength": selector4("payersLength()"),
+    "payerAt": selector4("payerAt(uint256)"),
 }
 
 TOPIC_SEAT_WALLET_ROTATED = "0x1e2f6984db2084eda9e3291066e17f404a33a6cb4a93c43f63f25730362aea74"
@@ -851,9 +875,10 @@ def build_guardian_response(findings_or_report: list[dict[str, Any]] | dict[str,
     rule_ids = sorted({str(f["rule_id"]) for f in actionable if f.get("rule_id")})
     affected_bills = sorted({str(f["bill"]) for f in actionable if f.get("bill")})
 
+    quoted_rpc = shlex.quote(DEFAULT_MAINNET_RPC)
     cast_sig_cmd = (
         f"cast send --ledger "
-        f"--rpc-url {DEFAULT_MAINNET_RPC} "
+        f"--rpc-url {quoted_rpc} "
         f"--chain {CHAIN_ID_MAINNET} "
         f"--from {CANONICAL_GUARDIAN} "
         f"{CANONICAL_ROUTER} "
@@ -861,7 +886,7 @@ def build_guardian_response(findings_or_report: list[dict[str, Any]] | dict[str,
     )
     cast_raw_cmd = (
         f"cast send --ledger "
-        f"--rpc-url {DEFAULT_MAINNET_RPC} "
+        f"--rpc-url {quoted_rpc} "
         f"--chain {CHAIN_ID_MAINNET} "
         f"--from {CANONICAL_GUARDIAN} "
         f"{CANONICAL_ROUTER} "
@@ -869,7 +894,7 @@ def build_guardian_response(findings_or_report: list[dict[str, Any]] | dict[str,
     )
     cast_verify_cmd = (
         f"cast call "
-        f"--rpc-url {DEFAULT_MAINNET_RPC} "
+        f"--rpc-url {quoted_rpc} "
         f"{CANONICAL_ROUTER} "
         f'"newActivityPaused()(bool)"'
     )
@@ -1027,7 +1052,7 @@ def explain_with_local_ai(
         candidate_urls = [_validate_loopback_llm_url(u) for u in DEFAULT_LOOPBACK_LLM_URLS]
 
     api_key = os.environ.get("STRATA_API_KEY", "").strip()
-    opener = urlopen_fn or urllib.request.urlopen
+    opener = urlopen_fn or _NO_REDIRECT_OPENER.open
 
     compact_context = {
         "chain_id": CHAIN_ID_MAINNET,
@@ -1141,6 +1166,28 @@ def _eth_call(
     return str(payload.get("result") or "0x")
 
 
+def _eth_get_logs(
+    rpc_url: str,
+    filter_obj: dict[str, Any],
+    *,
+    timeout_s: float = 10.0,
+    rpc_fn: Callable[[str, list[Any]], Any] | None = None,
+) -> list[dict[str, Any]]:
+    if rpc_fn is not None:
+        raw = rpc_fn("eth_getLogs", [filter_obj])
+        return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
+    body = json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": "eth_getLogs", "params": [filter_obj]}
+    ).encode("utf-8")
+    req = urllib.request.Request(rpc_url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        payload = json.loads(resp.read(1048576).decode("utf-8", errors="replace"))
+    if "error" in payload:
+        raise RuntimeError(f"JSON-RPC eth_getLogs error: {payload['error']}")
+    res = payload.get("result")
+    return [x for x in res if isinstance(x, dict)] if isinstance(res, list) else []
+
+
 def fetch_bill_via_rpc(
     bill_address: str,
     rpc_url: str = DEFAULT_MAINNET_RPC,
@@ -1151,7 +1198,7 @@ def fetch_bill_via_rpc(
     max_settlements: int = 32,
     rpc_fn: Callable[[str, list[Any]], Any] | None = None,
 ) -> dict[str, Any]:
-    """Read live Mainnet-480 clone state strictly via read-only eth_call (zero keys)."""
+    """Read live Mainnet-480 clone state strictly via read-only eth_call / eth_getLogs (zero keys)."""
     bill = _norm_addr(bill_address)
     if not bill:
         raise ValueError(f"Invalid bill address: {bill_address!r}")
@@ -1248,6 +1295,47 @@ def fetch_bill_via_rpc(
         if addr and addr != ZERO_ADDRESS:
             payers_to_probe.add(addr)
 
+    # Probe explicit payersLength()/payerAt(i) view getters when available on hardened V2 clones
+    try:
+        n_payers = min(512, call_word(SEL_RPC["payersLength"]))
+        for pidx in range(n_payers):
+            p_addr = _int_to_addr(call_word(SEL_RPC["payerAt"], pidx))
+            if p_addr and p_addr != ZERO_ADDRESS:
+                payers_to_probe.add(p_addr)
+    except Exception:  # noqa: BLE001
+        pass
+
+    # Query EscrowFunded and SeatWalletRotated logs so non-seat sponsors & rotated-out co-payers are never missed
+    discovered_logs: list[dict[str, Any]] = []
+    try:
+        raw_logs = _eth_get_logs(
+            rpc_url,
+            {
+                "address": bill,
+                "fromBlock": "0x0",
+                "toBlock": "latest",
+                "topics": [[TOPIC_ESCROW_FUNDED, TOPIC_SEAT_WALLET_ROTATED]],
+            },
+            rpc_fn=rpc_fn,
+        )
+        for lg in raw_logs:
+            topics = [str(t).lower() for t in (lg.get("topics") or []) if isinstance(t, str)]
+            if not topics:
+                continue
+            discovered_logs.append(lg)
+            t0 = topics[0]
+            if t0 == TOPIC_ESCROW_FUNDED and len(topics) >= 2:
+                funder = _norm_addr(topics[1])
+                if funder and funder != ZERO_ADDRESS:
+                    payers_to_probe.add(funder)
+            elif t0 == TOPIC_SEAT_WALLET_ROTATED:
+                for topic_w in topics[2:4]:
+                    rw = _norm_addr(topic_w)
+                    if rw and rw != ZERO_ADDRESS:
+                        payers_to_probe.add(rw)
+    except Exception:  # noqa: BLE001
+        discovered_logs = []
+
     pulled: dict[str, int] = {}
     for payer in sorted(payers_to_probe):
         try:
@@ -1257,7 +1345,7 @@ def fetch_bill_via_rpc(
         except Exception:  # noqa: BLE001
             continue
 
-    return {
+    out: dict[str, Any] = {
         "bill": bill,
         "chainId": CHAIN_ID_MAINNET,
         "owner": owner,
@@ -1274,9 +1362,143 @@ def fetch_bill_via_rpc(
         "settlements": settlements,
         "pulled": pulled,
     }
+    if discovered_logs:
+        out["logs"] = discovered_logs
+    return out
 
 
-def _http_get_json(url: str, *, timeout_s: float = 10.0) -> Any:
+def analyze_river_vault(
+    vault_state: dict[str, Any],
+    reference_ledger: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Audit TandaRiverVault on-chain state against River v2.1 root, solvency, and founder-exclusion laws."""
+    vault_addr = _norm_addr(vault_state.get("vault") or vault_state.get("vault_address")) or ZERO_ADDRESS
+    vault_balance = _to_int(
+        vault_state.get("vault_balance", vault_state.get("token_balance", vault_state.get("balance", 0))),
+        0,
+    )
+    committed_unclaimed = _to_int(
+        vault_state.get("total_committed_unclaimed", vault_state.get("totalCommittedUnclaimed", 0)),
+        0,
+    )
+    publisher = _norm_addr(vault_state.get("epoch_publisher", vault_state.get("epochPublisher")))
+    founder_bal = _to_int(vault_state.get("founder_balance", vault_state.get("founderBalance", 0)), 0)
+    founder_claimed = bool(vault_state.get("founder_claimed", vault_state.get("founderClaimed", False)))
+
+    raw_epochs = vault_state.get("epochs")
+    epochs_by_id: dict[int, dict[str, Any]] = {}
+    if isinstance(raw_epochs, dict):
+        for k, ep in raw_epochs.items():
+            if isinstance(ep, dict):
+                epochs_by_id[_to_int(k, 0)] = ep
+    elif isinstance(raw_epochs, list):
+        for idx, ep in enumerate(raw_epochs):
+            if isinstance(ep, dict):
+                eid = _to_int(ep.get("epoch_id", ep.get("epochId", idx)), idx)
+                epochs_by_id[eid] = ep
+    elif "merkle_root" in vault_state or "merkleRoot" in vault_state:
+        eid = _to_int(vault_state.get("epoch_id", vault_state.get("epochId", 0)), 0)
+        epochs_by_id[eid] = vault_state
+
+    findings: list[dict[str, Any]] = []
+
+    # RULE_RV1_ROOT_MISMATCH: anchored root or budget diverges from deterministic reference ledger
+    if reference_ledger is not None:
+        ref_eid = _to_int(reference_ledger.get("epoch_id", 0), 0)
+        expected_root = str(
+            reference_ledger.get("evm_keccak256_root") or reference_ledger.get("merkle_root") or ""
+        ).strip().lower()
+        if "onchain_anchor_budget_units" in reference_ledger:
+            expected_budget = _to_int(reference_ledger["onchain_anchor_budget_units"], 0)
+        else:
+            expected_budget = sum(
+                _to_int(leaf.get("credit_units", 0), 0)
+                for leaf in (reference_ledger.get("verified_leaves") or [])
+                if isinstance(leaf, dict)
+            )
+        ep_rec = epochs_by_id.get(ref_eid)
+        if ep_rec is not None:
+            onchain_root = str(ep_rec.get("merkle_root", ep_rec.get("merkleRoot", ""))).strip().lower()
+            onchain_max = _to_int(ep_rec.get("max_claimable", ep_rec.get("maxClaimable", 0)), 0)
+            root_mismatch = bool(
+                expected_root
+                and onchain_root
+                and onchain_root != ("0x" + "0" * 64)
+                and onchain_root != expected_root
+            )
+            budget_mismatch = expected_budget > 0 and onchain_max > expected_budget
+            if root_mismatch or budget_mismatch:
+                findings.append(
+                    {
+                        "rule_id": RULE_RV1_ROOT_MISMATCH,
+                        "severity": "CRITICAL",
+                        "vault": vault_addr,
+                        "epoch_id": ref_eid,
+                        "onchain_root": onchain_root,
+                        "expected_root": expected_root,
+                        "onchain_max_claimable": onchain_max,
+                        "expected_budget_units": expected_budget,
+                    }
+                )
+
+    # RULE_RV2_SOLVENCY_DRIFT: vault balance < totalCommittedUnclaimed or per-epoch claim overflow
+    epoch_unclaimed_sum = 0
+    epoch_overflow = False
+    for ep in epochs_by_id.values():
+        ep_max = _to_int(ep.get("max_claimable", ep.get("maxClaimable", 0)), 0)
+        ep_claimed = _to_int(ep.get("claimed", 0), 0)
+        if ep_claimed > ep_max:
+            epoch_overflow = True
+        else:
+            epoch_unclaimed_sum += ep_max - ep_claimed
+
+    if (
+        vault_balance < committed_unclaimed
+        or epoch_overflow
+        or (epochs_by_id and epoch_unclaimed_sum > vault_balance)
+    ):
+        findings.append(
+            {
+                "rule_id": RULE_RV2_SOLVENCY_DRIFT,
+                "severity": "CRITICAL",
+                "vault": vault_addr,
+                "vault_balance": vault_balance,
+                "total_committed_unclaimed": committed_unclaimed,
+                "epoch_unclaimed_sum": epoch_unclaimed_sum,
+                "epoch_claim_overflow": epoch_overflow,
+            }
+        )
+
+    # RULE_RV3_FOUNDER_ANOMALY: founder address holds $TANDA, serves as publisher, or appears in leaves
+    ref_founder_leak = False
+    if reference_ledger is not None:
+        if reference_ledger.get("founder_excluded_verified") is False:
+            ref_founder_leak = True
+        for leaf in reference_ledger.get("verified_leaves") or []:
+            if isinstance(leaf, dict) and _norm_addr(leaf.get("entity_id")) == FOUNDER_EXCLUDED:
+                ref_founder_leak = True
+    if publisher == FOUNDER_EXCLUDED or founder_bal > 0 or founder_claimed or ref_founder_leak:
+        findings.append(
+            {
+                "rule_id": RULE_RV3_FOUNDER_ANOMALY,
+                "severity": "CRITICAL",
+                "vault": vault_addr,
+                "epoch_publisher": publisher,
+                "founder_balance": founder_bal,
+                "founder_claimed": founder_claimed,
+                "reference_founder_leak": ref_founder_leak,
+            }
+        )
+
+    return {
+        "status": "ALERT" if findings else "CLEAN",
+        "vault": vault_addr,
+        "findings_count": len(findings),
+        "findings": findings,
+    }
+
+
+def _http_get_json(url: str, *, timeout_s: float = 10.0, urlopen_fn: Callable[..., Any] | None = None) -> Any:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError(f"Unsupported snapshot URL scheme: {parsed.scheme!r}")
@@ -1284,8 +1506,9 @@ def _http_get_json(url: str, *, timeout_s: float = 10.0) -> Any:
         raise ValueError(
             f"Refusing non-loopback snapshot URL host {parsed.hostname!r}; use local bill_index.py (127.0.0.1:8096) or a local JSON file"
         )
+    opener = urlopen_fn or _NO_REDIRECT_OPENER.open
     req = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    with opener(req, timeout=timeout_s) as resp:
         return json.loads(resp.read(1048576).decode("utf-8", errors="replace"))
 
 

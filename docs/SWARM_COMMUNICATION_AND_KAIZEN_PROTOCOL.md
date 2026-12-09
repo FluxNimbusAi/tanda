@@ -40,7 +40,7 @@ Instead of spinning up a separate 7th "communications bot" that adds extra relay
 | **Fleet Conductor** | **V3Guru (`d3b0m3n`)** | Cross-repo PR execution, 4h cadence direction, live production probing, and continuous Kaizen reflection. |
 
 ### 4-Trigger Cloud-Wake Law (When Flux & Xixi Wake Cloud Agents Immediately)
-Local agents keep cloud compute (`Nimbus` / `Harley`) **ASLEEP** on routine maintenance (`0` wakes) and **WAKE immediately** via BOTH the local Hermes/courier trigger AND an explicit Telegram `#52402` `@tag` (`@FluxHermesSubBot` or `@HarleyValorBot`) whenever any of these 4 triggers fires — without waiting for the 4h V3Guru pulse:
+Local agents keep cloud compute (`Nimbus` / `Harley`) **ASLEEP** on routine maintenance (`0` wakes) and **WAKE immediately** via BOTH the local Hermes/courier trigger AND an explicit Telegram `#<REDACTED>` `@tag` (`@FluxHermesSubBot` or `@HarleyValorBot`) whenever any of these 4 triggers fires — without waiting for the 4h V3Guru pulse:
 
 1. **Production Service / Domain / Portal Drift:** `:8096` health failure, live Vercel runtime 5xx, Portal entrypoint or env mismatch -> **Flux `@FluxHermesSubBot` + courier drop.**
 2. **Stalled Baton (> 45 min with no SHA on active P0/P1 card):** -> **Flux or Xixi `@tag` owner specialist directly (`@FluxHermesSubBot` / `@HarleyValorBot`) with exact card ID + blocker.**

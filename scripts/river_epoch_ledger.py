@@ -31,6 +31,7 @@ import collections
 from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import json
+import re
 import sys
 from typing import Any
 
@@ -51,12 +52,36 @@ from sim_tanda_river_v2 import (  # noqa: E402
 )
 
 FOUNDER_WALLET = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+ZERO_VAULT_ADDRESS = "0x0000000000000000000000000000000000000000"
+VALID_ASCENT_MASK = 0x3C
+MAX_UINT128 = (1 << 128) - 1
 UNIT_SCALE = 10**18
 SCHEMA = "tanda-river-shadow-epoch/v2.1"
 
+_EVM_ADDR_RE = re.compile(r"^0x[0-9a-f]{40}$")
+
 
 def _norm_addr(addr: str) -> str:
-    return str(addr).strip().lower()
+    s = str(addr).strip().lower()
+    if not _EVM_ADDR_RE.fullmatch(s):
+        raise ValueError(f"Invalid canonical 20-byte EVM address: {addr!r}")
+    return s
+
+
+def _validate_ascent_bitmap(ascent_bitmap: Any) -> int:
+    bm = int(ascent_bitmap)
+    if bm < 0 or (bm & ~VALID_ASCENT_MASK) != 0:
+        raise ValueError(
+            f"Invalid ascent_bitmap {ascent_bitmap!r}; only B2..B5 bits (0x3C) are permitted"
+        )
+    return bm
+
+
+def _validate_credit_units(units: Any) -> int:
+    u = int(units)
+    if u < 0 or u > MAX_UINT128:
+        raise ValueError(f"Invalid uint128 credit units: {units!r}")
+    return u
 
 
 def _to_units(amount_tanda: float) -> int:
@@ -65,7 +90,9 @@ def _to_units(amount_tanda: float) -> int:
     # Quantize to 12 decimal places (1e-12 TANDA = 10^6 base units) so IEEE-754
     # libm 53-bit float ULP jitter across OS/CPU runtimes never flips units/Merkle roots.
     quantized = Decimal(f"{float(amount_tanda):.12f}")
-    return int((quantized * Decimal(UNIT_SCALE)).to_integral_value(rounding=ROUND_HALF_UP))
+    return _validate_credit_units(
+        int((quantized * Decimal(UNIT_SCALE)).to_integral_value(rounding=ROUND_HALF_UP))
+    )
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -147,16 +174,30 @@ def _abi_address_word(entity_id: str) -> bytes:
 def evm_leaf_hash(
     *,
     epoch_id: int,
-    entity_id: str,
+    entity_id: str | None = None,
+    claimant: str | None = None,
     credit_units: int,
     ascent_bitmap_after: int,
+    chain_id: int = 480,
+    vault_address: str = ZERO_VAULT_ADDRESS,
 ) -> str:
-    """OpenZeppelin double-hashed leaf: keccak256(bytes.concat(keccak256(abi.encode(...))))."""
+    """OpenZeppelin double-hashed leaf: keccak256(bytes.concat(keccak256(abi.encode(chainId, vault, epochId, claimant, creditUnits, ascentBitmapAfter))))."""
+    target = claimant if claimant is not None else entity_id
+    if target is None:
+        raise ValueError("evm_leaf_hash requires claimant or entity_id")
+    cid = int(chain_id)
+    eid_num = int(epoch_id)
+    if cid < 0 or cid >= (1 << 256) or eid_num < 0 or eid_num >= (1 << 256):
+        raise ValueError("chain_id and epoch_id must be unsigned uint256")
+    cu = _validate_credit_units(credit_units)
+    bm = _validate_ascent_bitmap(ascent_bitmap_after)
     abi_bytes = (
-        int(epoch_id).to_bytes(32, "big")
-        + _abi_address_word(entity_id)
-        + int(credit_units).to_bytes(32, "big")
-        + int(ascent_bitmap_after).to_bytes(32, "big")
+        cid.to_bytes(32, "big")
+        + _abi_address_word(vault_address)
+        + eid_num.to_bytes(32, "big")
+        + _abi_address_word(target)
+        + cu.to_bytes(32, "big")
+        + bm.to_bytes(32, "big")
     )
     return "0x" + keccak256(keccak256(abi_bytes)).hex()
 
@@ -168,10 +209,14 @@ def evm_provisional_leaf_hash(
     provisional_units: int,
 ) -> str:
     """OpenZeppelin double-hashed provisional hold leaf for BiStander PoH unlock."""
+    eid_num = int(epoch_id)
+    if eid_num < 0 or eid_num >= (1 << 256):
+        raise ValueError("epoch_id must be unsigned uint256")
+    pu = _validate_credit_units(provisional_units)
     abi_bytes = (
-        int(epoch_id).to_bytes(32, "big")
+        eid_num.to_bytes(32, "big")
         + _abi_address_word(entity_id)
-        + int(provisional_units).to_bytes(32, "big")
+        + pu.to_bytes(32, "big")
     )
     return "0x" + keccak256(keccak256(abi_bytes)).hex()
 
@@ -330,6 +375,8 @@ def build_shadow_epoch_ledger(
     epoch_input: dict[str, Any],
     *,
     include_proofs: bool = False,
+    chain_id: int = 480,
+    vault_address: str = ZERO_VAULT_ADDRESS,
 ) -> dict[str, Any]:
     """Compute a complete, conservation-checked Phase-1 Shadow Epoch Ledger."""
     epoch_id = int(epoch_input["epoch_id"])
@@ -343,15 +390,37 @@ def build_shadow_epoch_ledger(
         if eid == FOUNDER_WALLET:
             # FounderExcluded: silently omit founder from all reward accumulation.
             continue
+        if eid in participants:
+            raise ValueError(f"Duplicate canonical participant address in epoch_input: {eid}")
         participants[eid] = {
             "role_class": str(meta.get("role_class", "verified_human")),
             "band": max(1, min(5, int(meta.get("band", 1)))),
             "hbs_score": max(0.0, float(meta.get("hbs_score", 20.0))),
             "idle_epochs": max(0, int(meta.get("idle_epochs", 0))),
-            "ascent_bitmap": int(meta.get("ascent_bitmap", 0)),
+            "ascent_bitmap": _validate_ascent_bitmap(meta.get("ascent_bitmap", 0)),
             "requested_ascent_band": meta.get("requested_ascent_band"),
             "active_this_epoch": bool(meta.get("active_this_epoch", True)),
         }
+
+    carried_provisional: dict[str, int] = collections.defaultdict(int)
+    for hold_in in epoch_input.get("carryover_provisional_holds", []):
+        h_eid = _norm_addr(hold_in["entity_id"])
+        if h_eid == FOUNDER_WALLET:
+            continue
+        h_units = _validate_credit_units(hold_in.get("provisional_units", 0))
+        if h_units <= 0:
+            continue
+        carried_provisional[h_eid] = _validate_credit_units(carried_provisional[h_eid] + h_units)
+        if h_eid not in participants:
+            participants[h_eid] = {
+                "role_class": "bistander",
+                "band": 1,
+                "hbs_score": 18.0,
+                "idle_epochs": 0,
+                "ascent_bitmap": 0,
+                "requested_ascent_band": None,
+                "active_this_epoch": False,
+            }
 
     net_directed, pair_tx_counts, cycle_entities, canceled_usdc = cancel_directed_cycles_4wk(
         epoch_input.get("directed_flows_4wk", [])
@@ -517,6 +586,7 @@ def build_shadow_epoch_ledger(
     provisional_bistander_holds: list[dict[str, Any]] = []
     total_verified_units = 0
     total_provisional_units = 0
+    newly_emitted_units = 0
 
     for eid in sorted(participants):
         m = participants[eid]
@@ -526,9 +596,12 @@ def build_shadow_epoch_ledger(
             + s3_awards.get(eid, 0.0)
             + s4_awards.get(eid, 0.0)
         )
-        units = _to_units(total_tanda)
+        fresh_units = _to_units(total_tanda)
+        prior_units = carried_provisional.get(eid, 0)
+        units = _validate_credit_units(fresh_units + prior_units)
         if units <= 0:
             continue
+        newly_emitted_units += fresh_units
         if m["role_class"] == "bistander":
             total_provisional_units += units
             provisional_bistander_holds.append({
@@ -539,8 +612,8 @@ def build_shadow_epoch_ledger(
                 "unlock_condition": "Retroactive one-time unlock upon World ID verification (A3)",
             })
         else:
-            total_verified_units += units
-            bm = ascent_bitmap_after[eid]
+            total_verified_units = _validate_credit_units(total_verified_units + units)
+            bm = _validate_ascent_bitmap(ascent_bitmap_after[eid])
             lhash = leaf_hash(
                 entity_id=eid,
                 credit_units=units,
@@ -563,13 +636,16 @@ def build_shadow_epoch_ledger(
             })
 
     merkle_root = compute_merkle_root([leaf["leaf_hash"] for leaf in verified_leaves])
-    reserve_after = max(0.0, reserve_before - ((total_verified_units + total_provisional_units) / UNIT_SCALE))
+    reserve_after = max(0.0, reserve_before - (newly_emitted_units / UNIT_SCALE))
 
     evm_root: str | None = None
     prov_root: str | None = None
+    norm_vault = _norm_addr(vault_address)
     if include_proofs:
         evm_leaf_hashes = [
             evm_leaf_hash(
+                chain_id=chain_id,
+                vault_address=norm_vault,
                 epoch_id=epoch_id,
                 entity_id=leaf["entity_id"],
                 credit_units=int(leaf["credit_units"]),
@@ -620,6 +696,7 @@ def build_shadow_epoch_ledger(
     if include_proofs:
         report["evm_keccak256_root"] = evm_root
         report["provisional_holds_root"] = prov_root
+        report["onchain_anchor_budget_units"] = str(total_verified_units)
     canonical = json.dumps(report, sort_keys=True, separators=(",", ":")).encode("utf-8")
     report["receipt_sha256"] = _sha256_hex(canonical)
     report["receipt_bytes"] = len(canonical)
@@ -716,6 +793,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", type=pathlib.Path, help="Epoch input JSON file")
     parser.add_argument("--mainnet-seed", action="store_true", help="Use live Chain-480 seed bills")
     parser.add_argument("--with-proofs", action="store_true", help="Attach EVM keccak256 roots and per-leaf inclusion proofs")
+    parser.add_argument("--chain-id", type=int, default=480, help="Target EVM chain ID for domain-separated proofs")
+    parser.add_argument("--vault-address", type=str, default=ZERO_VAULT_ADDRESS, help="Target TandaRiverVault address for domain-separated proofs")
     parser.add_argument("--out", type=pathlib.Path, help="Optional output artifact path")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
     args = parser.parse_args(argv)
@@ -728,7 +807,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Provide --input <json> or --mainnet-seed")
         return 2
 
-    ledger = build_shadow_epoch_ledger(payload, include_proofs=args.with_proofs)
+    ledger = build_shadow_epoch_ledger(
+        payload,
+        include_proofs=args.with_proofs,
+        chain_id=args.chain_id,
+        vault_address=args.vault_address,
+    )
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")

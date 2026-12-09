@@ -1,6 +1,6 @@
 # M4 — True Multi-Seat Circles on /create (t_fb046b3a Part 2)
 
-Source: owner directive 2026-12-02 (thread 52402), distilled by Nimbus=builder.
+Source: owner directive 2026-12-02 (thread <REDACTED>), distilled by Nimbus=builder.
 Flux = reviewer + press. Builds on #211 (merged) + preserved WIP branch
 nimbus/m4-multi-seat.
 

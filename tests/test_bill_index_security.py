@@ -144,6 +144,106 @@ class BillIndexSecurityTests(unittest.TestCase):
         )
         self.assertEqual(r_wrong["code"], 401)
 
+    def test_md02_cross_site_get_rejected_and_unknown_userop_neither_blocks_nor_inserts(self):
+        r_cs = _drive_get("/health", {"Host": "127.0.0.1:8096", "Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(r_cs["code"], 403)
+
+        unknown_hash = "0x" + "fa" * 32
+        r_miss = _drive_get(f"/bills/by-userop/{unknown_hash}", {"Host": "127.0.0.1:8096"})
+        self.assertEqual(r_miss["code"], 404)
+        db = bi.get_db()
+        cnt = db.execute("SELECT COUNT(*) FROM bill_index WHERE user_op_hash=?", (unknown_hash,)).fetchone()[0]
+        self.assertEqual(cnt, 0)
+
+    def test_md02_post_content_length_cap_and_malformed_header(self):
+        auth = {"Host": "127.0.0.1:8096", "Authorization": "Bearer cso-test-write-secret-key"}
+        for path in ("/bills", "/bills/tx", "/grants"):
+            r_bad_cl = _drive_post(path, {}, {**auth, "Content-Length": "not-an-int"})
+            self.assertEqual(r_bad_cl["code"], 400)
+            r_huge = _drive_post(path, {}, {**auth, "Content-Length": "70000"})
+            self.assertEqual(r_huge["code"], 413)
+
+    def test_md02_overlay_sparse_seat_dense_rank_payout_and_grant_wallet_rotation(self):
+        # Seat 1 removed -> expected_mask = 0b101 (seats 0 and 2), payouts has length 2
+        bill = "0x" + "ab" * 20
+        probe = {
+            "escrow_balance": 0,
+            "truncated": False,
+            "settlements": [
+                {
+                    "settlement_id": 0,
+                    "total_amount": 1_000_000,
+                    "settled_at": 1796000000,
+                    "fully_confirmed_at": 1795999900,
+                    "refunded": False,
+                    "expected_mask": 0b101,
+                    "claimed_mask": 0b100,
+                    "claimed_count": 1,
+                    "claimed_seats": [2],
+                    "payouts": [400_000, 600_000],
+                }
+            ],
+        }
+        rows = bi._chain_rows(bill, probe)
+        claims = bi._chain_claims(bill, probe)
+        self.assertEqual(rows[0]["claimed_amount"], 600_000)
+        self.assertEqual(claims[0]["seat_id"], 2)
+        self.assertEqual(claims[0]["amount"], 600_000)
+
+        # Deterministic World ID nullifier wallet rotation in POST /grants
+        auth = {"Host": "127.0.0.1:8096", "Authorization": "Bearer cso-test-write-secret-key"}
+        w1 = "0x" + "11" * 20
+        w2 = "0x" + "22" * 20
+        nul1 = "0x" + "aa" * 32
+        nul2 = "0x" + "bb" * 32
+
+        r1 = _drive_post(
+            "/grants",
+            {
+                "rp_id": "rp_test123",
+                "nonce": "0x" + "01" * 32,
+                "nullifier": nul1,
+                "wallet_address": w1,
+                "bill_address": bill,
+                "signal": f"{bill}:{w1}",
+            },
+            auth,
+        )
+        self.assertEqual(r1["code"], 200)
+        self.assertEqual(r1["obj"]["status"], "granted")
+
+        # Same human nullifier rotating to w2 succeeds
+        r_rot = _drive_post(
+            "/grants",
+            {
+                "rp_id": "rp_test123",
+                "nonce": "0x" + "02" * 32,
+                "nullifier": nul1,
+                "wallet_address": w2,
+                "bill_address": bill,
+                "signal": f"{bill}:{w2}",
+            },
+            auth,
+        )
+        self.assertEqual(r_rot["code"], 200)
+        self.assertEqual(r_rot["obj"]["status"], "rotated")
+        self.assertEqual(r_rot["obj"]["wallet"], w2)
+
+        # Different human nullifier attempting to claim w2 still gets 409
+        r_conflict = _drive_post(
+            "/grants",
+            {
+                "rp_id": "rp_test123",
+                "nonce": "0x" + "03" * 32,
+                "nullifier": nul2,
+                "wallet_address": w2,
+                "bill_address": bill,
+                "signal": f"{bill}:{w2}",
+            },
+            auth,
+        )
+        self.assertEqual(r_conflict["code"], 409)
+
 
 if __name__ == "__main__":
     unittest.main()

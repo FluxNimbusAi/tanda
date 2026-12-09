@@ -39,6 +39,9 @@ on:
         required: false
         default: manual re-trigger
 
+permissions:
+  contents: read
+
 jobs:
   # C6-D1 fix (owner deep review 2026-12-03, card t_4b0a1f32): the string gate was
   # un-wired. It now runs on every PR. Pre-cutover mode is default; at Gate-4 flip set

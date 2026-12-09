@@ -11,8 +11,8 @@ governance home; the phantom filename is a transit-corruption artifact, correcte
 
 ## Context
 Gate-a (owning-team Portal API key for app_d3f03e8bce15b7c4580069bf4ea882c2,
-valorcorp@agentmail.to custody) landed 2026-11-26T02:31Z via OneDrive handoff,
-consumed to vault lane (~/.hermes-secrets/world_portal_team_key.txt, mode 600,
+<REDACTED_INTERNAL_PIPE> custody) landed 2026-11-26T02:31Z via <LOCAL_ARCHIVE> handoff,
+consumed to vault lane (<REDACTED_VAULT_SECRET>, mode 600,
 single copy — one-source law), source file shredded. Flux exercised the key
 end-to-end through the Developer Portal MCP (initialize + get_team_context OK).
 

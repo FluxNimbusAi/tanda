@@ -1,5 +1,7 @@
+import json
 import pathlib
 import sys
+import tempfile
 import unittest
 
 SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "scripts"
@@ -11,6 +13,7 @@ from build_epoch_input_480 import (  # noqa: E402
     CANONICAL_WLD_480,
     FOUNDER_WALLET,
     build_epoch_input_from_sources,
+    main as build_epoch_cli_main,
 )
 from river_epoch_ledger import build_shadow_epoch_ledger  # noqa: E402
 
@@ -33,6 +36,7 @@ class TestBuildEpochInput480(unittest.TestCase):
                     "status": "executed",
                     "token": CANONICAL_USDC_480,
                     "creator": alice,
+                    "usdc_equiv": "inf",  # HI-05: untrusted usdc_equiv override MUST be ignored
                     "legs": [
                         {"what": "seat 0", "who": alice},
                         {"what": "seat 1", "who": bob},
@@ -61,11 +65,31 @@ class TestBuildEpochInput480(unittest.TestCase):
                     "amount_units": str(2 * 10**18),
                 },
                 {
+                    # Legitimate 3rd-party >= $5 rescue (creator=alice, rescuer=carol, $6.00 USDC)
                     "bill_address": "0xaaaa000000000000000000000000000000000004",
+                    "status": "refunded",
+                    "token": CANONICAL_USDC_480,
+                    "creator": alice,
+                    "rescuer": carol,
+                    "amount_units": "6000000",
+                },
+                {
+                    # HI-05: Self-rescue farming (rescuer == creator) MUST be blocked
+                    "bill_address": "0xaaaa000000000000000000000000000000000005",
                     "status": "refunded",
                     "token": CANONICAL_USDC_480,
                     "creator": carol,
                     "rescuer": carol,
+                    "amount_units": "10000000",
+                },
+                {
+                    # HI-05: < $5 dust rescue farming MUST be blocked
+                    "bill_address": "0xaaaa000000000000000000000000000000000006",
+                    "status": "refunded",
+                    "token": CANONICAL_USDC_480,
+                    "creator": alice,
+                    "rescuer": carol,
+                    "amount_units": "4999999",
                 },
             ],
             "settlements": [
@@ -128,6 +152,56 @@ class TestBuildEpochInput480(unittest.TestCase):
         self.assertEqual(epoch_replay["directed_flows_4wk"], [])
         self.assertEqual(epoch_replay["stewardship_actions"], [])
         self.assertEqual(replay_new, [])
+
+    def test_hi05_prev_ledger_and_prior_ids_out_cli_chaining(self) -> None:
+        alice = "0x1111111111111111111111111111111111111111"
+        bob = "0x2222222222222222222222222222222222222222"
+        prev_ledger = {
+            "epoch_id": 0,
+            "reserve_after_tanda": 32_339_500.0,
+            "verified_leaves": [
+                {"entity_id": alice, "ascent_bitmap_after": 0x04, "credit_units": str(10**18)}
+            ],
+            "carryover_trickles": [
+                {"entity_id": alice, "due_epoch": 1, "amount_tanda": 2.5}
+            ],
+        }
+        snap = {
+            "verified_wallets": [alice, bob],
+            "bills": [
+                {
+                    "bill_address": "0xbbbb000000000000000000000000000000000001",
+                    "status": "executed",
+                    "token": CANONICAL_USDC_480,
+                    "creator": alice,
+                    "counterparty": bob,
+                    "amount_units": "10000000",
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory(prefix="epoch480_chain_") as td:
+            p = pathlib.Path(td)
+            snap_file = p / "snap.json"
+            prev_file = p / "prev.json"
+            out_file = p / "epoch1_in.json"
+            ids_out = p / "credited_ids.json"
+            snap_file.write_text(json.dumps(snap), encoding="utf-8")
+            prev_file.write_text(json.dumps(prev_ledger), encoding="utf-8")
+
+            rc = build_epoch_cli_main([
+                "--epoch", "1",
+                "--snapshot", str(snap_file),
+                "--prev-ledger", str(prev_file),
+                "--out", str(out_file),
+                "--prior-ids-out", str(ids_out),
+            ])
+            self.assertEqual(rc, 0)
+            loaded = json.loads(out_file.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["reserve_tanda"], 32_339_500.0)
+            self.assertEqual(loaded["participants"][alice]["ascent_bitmap"], 0x04)
+            self.assertEqual(len(loaded["carryover_trickles"]), 1)
+            saved_ids = json.loads(ids_out.read_text(encoding="utf-8"))
+            self.assertIn("bill:0xbbbb000000000000000000000000000000000001", saved_ids)
 
 
 if __name__ == "__main__":

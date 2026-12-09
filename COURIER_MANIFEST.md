@@ -1,6 +1,6 @@
 # Tanda W1 scaffold — courier manifest (laptop → PC → GitHub)
 Date: 2026-11-12T20:49:38-05:00
-Courier: OneDrive shared folder (Documents/Tanda), verified by Harley (laptop node) 2026-11-12
+Courier: <LOCAL_ARCHIVE> shared folder (Documents/Tanda), verified by Harley (laptop node) 2026-11-12
 Source: profiles/xixi/cache/scratch/tanda (byte-verified: rm out/cache && forge build = zero warnings, Solc 0.8.38; forge test = 11/11 PASS; 232/193/45 lines)
 
 ## Files (77 total)

@@ -2,23 +2,37 @@
 + eth_call per-pool readbacks. Chain ground truth only; computed-keccak topic
 asserted against the constant before any query (no memory-claimed hashes).
 Usage: python dex480_depth_table.py [--days 30]"""
-import argparse, json, os, re, subprocess, time, urllib.request
+import argparse, json, os, re, subprocess, sys, time, urllib.request
 
-VPY = r"C:\Users\dbvis\AppData\Local\hermes\installs\1d539d8b3ab9a148\environments\d4f6af601d5047a5b7120454b103a66e\venv\Scripts\python.exe"
+VPY = os.environ.get("TANDA_VENV_PYTHON") or sys.executable
 V3_SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"  # computed keccak (web3), verified by verify_topic()
 RPC = "https://worldchain-mainnet.g.alchemy.com/public"
 STAKES = {"USDC": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
           "WLD": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
           "WETH": "0x4200000000000000000000000000000000000006"}
 
-KEYS = re.findall(r"([A-Za-z0-9]{24,40})", subprocess.run(
-    'python "C:/Users/dbvis/.hermes-secrets/vault_resolve.py" etherscan_v2_keys.txt',
-    capture_output=True, text=True, timeout=30, shell=True).stdout)
+
+def _load_etherscan_keys():
+    raw_env = os.environ.get("ETHERSCAN_V2_KEYS") or os.environ.get("ETHERSCAN_API_KEY") or ""
+    if raw_env:
+        return re.findall(r"([A-Za-z0-9]{24,40})", raw_env)
+    resolver = os.environ.get("TANDA_VAULT_RESOLVE_SCRIPT", "").strip()
+    if not resolver or not os.path.isfile(resolver):
+        return []
+    out = subprocess.run(
+        [sys.executable, resolver, "etherscan_v2_keys.txt"],
+        capture_output=True, text=True, timeout=30, check=False
+    ).stdout
+    return re.findall(r"([A-Za-z0-9]{24,40})", out)
+
+
+KEYS = _load_etherscan_keys()
+
 
 def verify_topic():
     out = subprocess.run(
-        f'"{VPY}" -c "from web3 import Web3; print(Web3.keccak(text=\'Swap(address,address,int256,int256,uint160,uint128,int24)\').hex())"',
-        capture_output=True, text=True, timeout=60, shell=True).stdout.strip()
+        [VPY, "-c", "from web3 import Web3; print(Web3.keccak(text='Swap(address,address,int256,int256,uint160,uint128,int24)').hex())"],
+        capture_output=True, text=True, timeout=60, check=False).stdout.strip()
     h = out if out.startswith("0x") else "0x" + out
     assert h.lower() == V3_SWAP.lower(), f"topic drift: computed {h} != constant"
     return h

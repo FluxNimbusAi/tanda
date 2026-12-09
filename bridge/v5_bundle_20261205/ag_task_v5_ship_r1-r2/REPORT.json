@@ -22,7 +22,7 @@
   "urls": [
     "https://tandabill-website.vercel.app/api/latest-settled",
     "https://tandabill-website.vercel.app/api/live-status",
-    "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+    "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
     "https://tandabill-website.vercel.app/?tier=pizza&lang=en",
     "https://tandabill-website.vercel.app/?tier=pizza&lang=es",
     "https://tandabill-website.vercel.app/?tier=pizza&lang=pt",
@@ -67,7 +67,7 @@
       }
     },
     {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
       "status": 200,
       "protocol": "file",
       "content_type": "text/html",
@@ -156,7 +156,7 @@
       }
     ],
     "offline_fallback_verified": {
-      "url": "file:///C:/Users/dbvis/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
+      "url": "file:///<LOCAL_WORKSPACE>/antigravity-workbench/sandbox/one-living-object-v2/dist/index.html",
       "viewport": "390x844",
       "truncation_count": 0,
       "doc_overflow": false,

@@ -592,6 +592,125 @@ class CsoOnchainGuardianTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cg.load_snapshot_source("https://evil.example/snapshot.json")
 
+    def test_md03_shlex_quote_no_redirect_log_discovery_and_river_vault_sentinel(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        # 1) shlex.quote protects Ledger cast command against metacharacters in RPC URL
+        orig_rpc = cg.DEFAULT_MAINNET_RPC
+        try:
+            cg.DEFAULT_MAINNET_RPC = "https://rpc.example/v1; echo INJECTED"
+            resp = cg.build_guardian_response([{"rule_id": cg.RULE_SC1, "severity": "CRITICAL", "bill": SAMPLE_BILL}])
+            self.assertIn("'https://rpc.example/v1; echo INJECTED'", resp["cast_send_ledger_command"])
+        finally:
+            cg.DEFAULT_MAINNET_RPC = orig_rpc
+
+        # 2) NoRedirectHandler blocks 302 redirect on loopback endpoint
+        class _RedirectHandler(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                return
+
+            def do_GET(self):
+                self.send_response(302)
+                self.send_header("Location", "http://evil.example/leak")
+                self.end_headers()
+
+        srv = HTTPServer(("127.0.0.1", 0), _RedirectHandler)
+        port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with self.assertRaises(urllib.error.HTTPError):
+                cg._http_get_json(f"http://127.0.0.1:{port}/health")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        # 3) fetch_bill_via_rpc discovers non-seat sponsor via EscrowFunded log
+        init_ts = BASE_TS - (cg.MAX_HOLD_SECONDS - 1800)
+
+        def w(val: int) -> str:
+            return f"{val & ((1 << 256) - 1):064x}"
+
+        def aw(addr: str) -> str:
+            return w(int(addr, 16))
+
+        def log_aware_rpc(method: str, params: list):
+            if method == "eth_getLogs":
+                return [
+                    {
+                        "address": SAMPLE_BILL.lower(),
+                        "topics": [cg.TOPIC_ESCROW_FUNDED, "0x" + aw(THIRD_WALLET)],
+                        "data": "0x" + w(300_000) + w(300_000),
+                    }
+                ]
+            data = params[0]["data"].lower()
+            if data == cg.SEL_RPC["owner"]:
+                return "0x" + aw(OWNER_WALLET)
+            if data == cg.SEL_RPC["router"]:
+                return "0x" + aw(cg.CANONICAL_ROUTER)
+            if data == cg.SEL_RPC["token"]:
+                return "0x" + aw(cg.CANONICAL_USDC)
+            if data == cg.SEL_RPC["settlementInitiated"]:
+                return "0x" + w(1)
+            if data == cg.SEL_RPC["expiresAt"]:
+                return "0x" + w(init_ts + cg.MAX_HOLD_SECONDS)
+            if data == cg.SEL_RPC["MAX_HOLD"]:
+                return "0x" + w(cg.MAX_HOLD_SECONDS)
+            if data == cg.SEL_RPC["seat_at"] + w(0):
+                return "0x" + aw(OWNER_WALLET) + w(init_ts) + w(1)
+            if data.startswith(cg.SEL_RPC["seat_at"]):
+                raise RuntimeError("revert")
+            if data == cg.SEL_RPC["settlement_at"] + w(0):
+                return "0x" + "".join([w(300_000), w(0), w(init_ts), w(1), w(0), w(0), w(0), w(0)])
+            if data.startswith(cg.SEL_RPC["settlement_at"]):
+                raise RuntimeError("revert")
+            if data == cg.SEL_RPC["pulled"] + aw(THIRD_WALLET):
+                return "0x" + w(300_000)
+            return "0x" + w(0)
+
+        state_rpc = cg.fetch_bill_via_rpc(SAMPLE_BILL, rpc_fn=log_aware_rpc)
+        self.assertEqual(state_rpc["pulled"].get(THIRD_WALLET.lower()), 300_000)
+
+        # 4) analyze_river_vault detects RV1 root mismatch, RV2 solvency drift, and RV3 founder anomaly
+        good_root = "0x" + "ab" * 32
+        ref_ledger = {
+            "epoch_id": 0,
+            "evm_keccak256_root": good_root,
+            "onchain_anchor_budget_units": str(100 * 10**18),
+            "founder_excluded_verified": True,
+        }
+        clean_rv = cg.analyze_river_vault(
+            {
+                "vault": SAMPLE_BILL,
+                "vault_balance": 32_340_000 * 10**18,
+                "total_committed_unclaimed": 100 * 10**18,
+                "epoch_publisher": OWNER_WALLET,
+                "founder_balance": 0,
+                "epochs": [{"epoch_id": 0, "merkle_root": good_root, "max_claimable": 100 * 10**18, "claimed": 0}],
+            },
+            ref_ledger,
+        )
+        self.assertEqual(clean_rv["status"], "CLEAN")
+        self.assertEqual(clean_rv["findings_count"], 0)
+
+        bad_rv = cg.analyze_river_vault(
+            {
+                "vault": SAMPLE_BILL,
+                "vault_balance": 50 * 10**18,
+                "total_committed_unclaimed": 100 * 10**18,
+                "epoch_publisher": cg.FOUNDER_EXCLUDED,
+                "founder_balance": 1,
+                "epochs": [{"epoch_id": 0, "merkle_root": "0x" + "cd" * 32, "max_claimable": 100 * 10**18, "claimed": 0}],
+            },
+            ref_ledger,
+        )
+        self.assertEqual(bad_rv["status"], "ALERT")
+        found_rules = {f["rule_id"] for f in bad_rv["findings"]}
+        self.assertEqual(
+            found_rules,
+            {cg.RULE_RV1_ROOT_MISMATCH, cg.RULE_RV2_SOLVENCY_DRIFT, cg.RULE_RV3_FOUNDER_ANOMALY},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

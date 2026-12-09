@@ -31,7 +31,7 @@ Every address below re-verified 2026-12-03 by Nimbus via `eth_getCode` on `https
 Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single readback, report as [HUMAN_GATE]-class item per plan §A.
 
 ## LIVE PORTAL READBACK — 2026-12-03T02:1xZ via Developer Portal MCP get_team_context + get_world_id_registration_status (Nimbus lane, values recomputed from live API response, NOT from memory)
-- team_id: team_30b103c1037c89eaedee7bd7687550b5 (FluxNimbusAi)
+- team_id: team_<REDACTED> (FluxNimbusAi)
 - app_id: app_d3f03e8bce15b7c4580069bf4ea882c2 — status ACTIVE, is_staging false, created 2026-11-24
 - app_meta: meta_0ce72f5c4385c233ba2dcc3c57a15ae4 — mini-app / Finance / integration_url https://app.tandabill.world / verification_status: UNVERIFIED  <- the ⚠️ this packet serves
 - rp_id: rp_4fbd445435612f67 — mode managed, status registered (production AND staging)
@@ -56,7 +56,7 @@ Alternative (rejected): per-bill portal edits — impossible at scale, sync brea
 Router SHIPPED 2026-12-03 (#241 stamp; §2 carries the live-address census): the entrypoints field IS complete — do not flip synced=true until the portal write pass itself lands and reads back. In the same Permissions pass whitelist the Permit2 Tokens (USDC, WLD) AND Contract Entrypoints = the LOCKED 4-ADDRESS LIST (Guru Catch #1, X1+F18, GURU_MASTER_DIRECTIVE_20261203.md §3.1): [TandaRouter 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6, PERMIT2 0x000000000022D473030F116dDEE9F6B43aC78BA3, USDC 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1, WLD 0x2cFc85d8E48F8EAB294be644d9E25C3030863003] in ONE submission — World App validates EVERY to address in the bundle, and the conditional Leg 1 erc20.approve(PERMIT2) targets the TOKEN itself on virgin wallets, so a router+permit2-only list invalid_contract-blocks first deposits (F18). 'Sole router' still holds: one static router entrypoint for all bill ops; two approval legs; four whitelisted targets. ZERO PLACEHOLDER LAW (Guru Catch #2 / A10): never register 0x0000...0000 or a dead-pubkey stub — Portal validation flags it; exit censorship is solved structurally in Solidity instead (deposit-only pause on createBill/fundFrom + permissionless post-MAX_HOLD refundExpired() directly on the clone — see MAINNET_MASTER_PLAN.md 2A).
 MECHANISM LAW (MiniKit v2, Guru docs audit + Flux audit 2026-12-03, disk-verified): SignatureTransfer is unsupported — the Router keeps the existing Permit2 **AllowanceTransfer** mechanism (anchors contracts/TandaBillV2.sol L326 / contracts/FastTandaBillV2.sol L282 in FluxNimbusAi/tanda@main — zero .sol in the miniapp repo; ADR-0010) or standard approve() (World App auto-revokes post-tx). PULL-SITE (LOCKED + DISPOSITIONED 12-03): bundle = [erc20.approve(token, PERMIT2) — _transfer ends with ERC20(token).safeTransferFrom, so Permit2 needs the REAL token allowance too (X1)], [permit2.approve(token, TandaRouter, amount, expiration = uint48 window — NEVER 0: _transfer reverts AllowanceExpired when block.timestamp > expiration (X2)], [router call]; TandaRouter is SPENDER and sole transferFrom caller: permit2.transferFrom(user, billClone, uint160, token) — a clone may NEVER call transferFrom: allowance[from][token][msg.sender] makes that a guaranteed InsufficientAllowance revert. Funds land AT THE CLONE with zero router custody; clone acts only via router-only callback (msg.sender == router) + balance-delta check + explicit actor. PERMIT2 := 0x000000000022D473030F116dDEE9F6B43aC78BA3 — 9152-byte deploy byte-verified on Mainnet 480 AND Sepolia 4801 (X12); the ethereum-canonical 0x…6cE28Bc48 variant is EMPTY on World Chain and must never be hardcoded. userOpHash resolves upstream at developer.world.org/api/v2/minikit/userop/{h} (flat shape) BEFORE receipt polling — userOpHash is never a tx hash for waitForTransactionReceipt. Verification path = @worldcoin/idkit 4.6.0 (no deprecated MiniKit verify command — confirmed zero in src).
 
-### Additional Domains — canonical list (Guru realignment 2026-12-03, thread 52402)
+### Additional Domains — canonical list (Guru realignment 2026-12-03, thread <REDACTED>)
 tandabill.world, app.tandabill.world, fluxnimbusai.com, worldscan.org, x.com, t.me
 fluxnimbusai.com is MANDATORY: the global footer tagline links to it on every tab —
 without the entry World App blocks the link on all five tabs.
@@ -83,7 +83,7 @@ NEVER $TANDA (loyalty token is not a payment rail; V1.1 scope).
 Contract Entrypoints must contain ZERO placeholder addresses. STAMPED 2026-12-03: the 4-address list in §2 is the complete submission value — router/factory/impl/USDC/WLD/PERMIT2 all eth_getCode-verified live on 480 (cutover-verified @ tanda 998c45c6b, miniapp card #241 / PR #246).
 
 ---
-## 5. STEP 4 CHECKLIST — RP signing-key sync (added 2026-12-03, owner realignment thread 52402)
+## 5. STEP 4 CHECKLIST — RP signing-key sync (added 2026-12-03, owner realignment thread <REDACTED>)
 The World Developer Portal is now bound to the ROTATED signer public address **0x881D8EF5174CC57393120a9B798462F96d107975** (live MCP readback, supersedes the 02:1xZ snapshot's 0xaB7dFA7a below). `/api/rp-signature` on app.tandabill.world signs World ID requests with the private half in Vercel env `RP_SIGNING_KEY` (route.ts reads process.env.RP_SIGNING_KEY), NOT the on-chain ADR-0012 signer.
 - [x] Vercel tanda-miniapp → Env Vars → `RP_SIGNING_KEY` (Production) holds the private key whose derived address == the Portal signer 0x881d8ef5… — DONE 2026-12-03 (sensitive entry FNgUdAs5br1SfDoK, targets production+preview); live mint+ecrecover == 0x881d8ef5.
 - [x] Redeploy after the env change so the running build bakes the new value — DONE (git-event commit c33c58d4 → prod dpl_9FYwjKpqyVAL READY). Env change alone never reaches a running build.
@@ -95,7 +95,7 @@ The World Developer Portal is now bound to the ROTATED signer public address **0
 ---
 ## 6. 2026-12-08 V3Guru Screenshot & Live Chain-480 Entrypoint Audit (card t_d3f0480a)
 
-Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrome.jpg`, URL `team_30b103c1037c89eaedee7bd7687550b5 / apps / app_d3f03e8bce15b7c4580069bf4ea882c2 / configuration`):
+Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrome.jpg`, URL `team_<REDACTED> / apps / app_d3f03e8bce15b7c4580069bf4ea882c2 / configuration`):
 
 1. **Permit2 Tokens — VERIFIED EXACT (Chain 480):**
    - `0x79A0...24d1` -> `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1` (Circle USDC, World Chain 480)

@@ -320,8 +320,8 @@ def read_bill(rpc, bill):
     out["expenses_tail"] = [decode_expense(_words(rpc(bill, calldata(SEL["expense_at"], i))))
                             for i in range(out["exp_count"] - scan, out["exp_count"])]
     out["last_set"] = None
-    if out["set_count"]:
-        sid = out["set_count"] - 1
+    out["unresolved_settlements"] = []
+    for sid in range(out["set_count"]):
         s = decode_settlement(_words(rpc(bill, calldata(SEL["settlement_at"], sid))))
         # SR-003 F2: getter omits payouts — fetch the vector separately.
         # Revert-tolerant: pre-W6-V2 deployments lack the explicit accessor;
@@ -331,7 +331,13 @@ def read_bill(rpc, bill):
                 _words(rpc(bill, calldata(SEL["settlement_payouts"], sid))))
         except RpcError:
             s["payouts"] = []
-        out["last_set"] = s
+        if sid == out["set_count"] - 1:
+            out["last_set"] = s
+        is_terminal = s["refunded"] or (
+            s["settledAt"] != 0 and s["claimedMask"] == s["expectedMask"]
+        )
+        if not is_terminal:
+            out["unresolved_settlements"].append((sid, s))
     return out
 
 
@@ -359,22 +365,27 @@ def due_ok(kind, now_ts, due_ts, initiated_at, max_hold):
 
 
 def evaluate_bill(b, now_ts, grants):
-    """Return candidates for one bill (case 7: only the LAST settlement drives N2/N3)."""
+    """Return candidates for one bill across all unresolved settlements."""
     cands, bill = [], b["bill"]
-    s = b["last_set"]
     seats = b["seats"]
     # index -> seatId contract order
     active = {i: w["wallet"] for i, w in enumerate(seats) if w["active"]}
 
-    pending = s is not None and s["settledAt"] == 0 and not s["refunded"]
-    hold = pending and s["fullyConfirmedAt"] != 0
-    awaiting = pending and s["fullyConfirmedAt"] == 0
-    terminal = (s is None) or s["refunded"] or (
-        s["settledAt"] != 0 and s["claimedMask"] == s["expectedMask"])  # cases 1–2
+    unresolved = list(b.get("unresolved_settlements") or [])
+    last_s = b.get("last_set")
+    last_sid = max(0, int(b.get("set_count", 1)) - 1)
+    if last_s is not None and not any(sid == last_sid for sid, _ in unresolved):
+        last_terminal = last_s["refunded"] or (
+            last_s["settledAt"] != 0 and last_s["claimedMask"] == last_s["expectedMask"]
+        )
+        if not last_terminal:
+            unresolved.append((last_sid, last_s))
+
+    any_pending = any(s["settledAt"] == 0 and not s["refunded"] for _, s in unresolved)
 
     # N1 weekly digest: unsettled expense older than 7d, no pending settlement;
     # Monday 15:00 UTC run window only, 6 h catch-up grace (case 8).
-    if not pending:
+    if not any_pending:
         mon15 = _monday15_utc(now_ts)
         iso = _now_dt(now_ts).isocalendar()
         if iso[2] == N1_DOW + 1 and 0 <= now_ts - mon15 <= OVERDUE_SUPPRESS:
@@ -385,61 +396,57 @@ def evaluate_bill(b, now_ts, grants):
                 for w in sorted(set(active.values()) & grants):
                     cands.append(Candidate("N1", bill, 0, w, "", mon15, week))
 
-    if s is None or terminal:
-        return cands  # nothing to announce; case 2 re-init yields fresh sid next run
+    for sid, s in unresolved:
+        pending = s["settledAt"] == 0 and not s["refunded"]
+        hold = pending and s["fullyConfirmedAt"] != 0
+        awaiting = pending and s["fullyConfirmedAt"] == 0
 
-    sid = b["set_count"] - 1
-
-    if awaiting:
-        need = [w for i, w in active.items()
-                if (s["expectedMask"] >> i) & 1 and not (s["confirmedMask"] >> i) & 1
-                and w in grants]
-        k = len(need)
-        if k:
-            for base, key in ((2 * 3600, "N2a"), (20 * 3600, "N2b"), (60 * 3600, "N2c")):
-                due = s["initiatedAt"] + base
-                if not due_ok(key, now_ts, due, s["initiatedAt"], b["max_hold"]):
-                    continue
-                if key == "N2a":
-                    # G2G card 3 (docs.world.org notification guidelines, fetched 11-27):
-                    # World substitutes ${username} per RECIPIENT server-side, so one
-                    # chunked POST personalizes every wallet in the batch. Suffix
-                    # placement keeps the pinned lead substring stable for tests.
-                    msg = f"You're 1 of {k} holding up {short_bill(bill)}, ${{username}} — tap to confirm"
-                elif key == "N2b":
-                    h = max(0, b["max_hold"] // 3600 - (now_ts - s["initiatedAt"]) // 3600)
-                    msg = (f"Settlement expires in {h}h — confirm now or escrow "
-                           f"auto-refunds")
-                else:
-                    if now_ts < s["initiatedAt"] + 60 * 3600:
+        if awaiting:
+            need = [w for i, w in active.items()
+                    if (s["expectedMask"] >> i) & 1 and not (s["confirmedMask"] >> i) & 1
+                    and w in grants]
+            k = len(need)
+            if k:
+                for base, key in ((2 * 3600, "N2a"), (20 * 3600, "N2b"), (60 * 3600, "N2c")):
+                    due = s["initiatedAt"] + base
+                    if not due_ok(key, now_ts, due, s["initiatedAt"], b["max_hold"]):
                         continue
-                    h = max(0, b["max_hold"] // 3600 - (now_ts - s["initiatedAt"]) // 3600)
-                    msg = (f"Last call: {h}h left before the "
-                           f"{format_usdc(s['totalAmount'])} escrow returns to the funder")
-                for w in need:
-                    cands.append(Candidate(key, bill, sid, w, msg, due, str(sid)))
+                    if key == "N2a":
+                        msg = f"You're 1 of {k} holding up {short_bill(bill)}, ${{username}} — tap to confirm"
+                    elif key == "N2b":
+                        h = max(0, b["max_hold"] // 3600 - (now_ts - s["initiatedAt"]) // 3600)
+                        msg = (f"Settlement expires in {h}h — confirm now or escrow "
+                               f"auto-refunds")
+                    else:
+                        if now_ts < s["initiatedAt"] + 60 * 3600:
+                            continue
+                        h = max(0, b["max_hold"] // 3600 - (now_ts - s["initiatedAt"]) // 3600)
+                        msg = (f"Last call: {h}h left before the "
+                               f"{format_usdc(s['totalAmount'])} escrow returns to the funder")
+                    for w in need:
+                        cands.append(Candidate(key, bill, sid, w, msg, due, str(sid)))
 
-    if hold:
-        due = s["fullyConfirmedAt"] + b["window"] + N3A_EXTRA
-        if due_ok("N3a", now_ts, due, s["initiatedAt"], b["max_hold"]):
-            cands.append(Candidate("N3a", bill, sid, b["owner"],
-                                   "All seats confirmed — settlement is ready. "
-                                   "One tap to open payouts.", due, str(sid)))
+        if hold:
+            due = s["fullyConfirmedAt"] + b["window"] + N3A_EXTRA
+            if due_ok("N3a", now_ts, due, s["initiatedAt"], b["max_hold"]):
+                cands.append(Candidate("N3a", bill, sid, b["owner"],
+                                       "All seats confirmed — settlement is ready. "
+                                       "One tap to open payouts.", due, str(sid)))
 
-    if s["settledAt"] != 0:
-        unclaimed = [(i, w) for i, w in active.items()
-                     if (s["expectedMask"] >> i) & 1 and not (s["claimedMask"] >> i) & 1
-                     and w in grants]
-        for wave, base in ((1, 6 * 3600), (2, 26 * 3600)):
-            due = s["settledAt"] + base
-            if not due_ok("N3b", now_ts, due, s["initiatedAt"], b["max_hold"]):
-                continue
-            for i, w in unclaimed:
-                rank = payout_rank(s["expectedMask"], i)
-                amt = s["payouts"][rank] if rank < len(s["payouts"]) else 0
-                msg = (f"Your {format_usdc(amt)} payout is ready to claim, "
-                       f"${{username}} — on {short_bill(bill)}")
-                cands.append(Candidate("N3b", bill, sid, w, msg, due, f"{sid}:{wave}"))
+        if s["settledAt"] != 0:
+            unclaimed = [(i, w) for i, w in active.items()
+                         if (s["expectedMask"] >> i) & 1 and not (s["claimedMask"] >> i) & 1
+                         and w in grants]
+            for wave, base in ((1, 6 * 3600), (2, 26 * 3600)):
+                due = s["settledAt"] + base
+                if not due_ok("N3b", now_ts, due, s["initiatedAt"], b["max_hold"]):
+                    continue
+                for i, w in unclaimed:
+                    rank = payout_rank(s["expectedMask"], i)
+                    amt = s["payouts"][rank] if rank < len(s["payouts"]) else 0
+                    msg = (f"Your {format_usdc(amt)} payout is ready to claim, "
+                           f"${{username}} — on {short_bill(bill)}")
+                    cands.append(Candidate("N3b", bill, sid, w, msg, due, f"{sid}:{wave}"))
     return cands
 
 
@@ -569,6 +576,7 @@ def group_batches(cands):
         wallets = sorted({c.wallet for c in cs})
         for ci in range(0, len(wallets), PUSH_CHUNK):
             chunk = wallets[ci:ci + PUSH_CHUNK]
+            chunk_set = set(chunk)
             if kind == "N3a":
                 idem = f"n3a:{bill}:{sid}"
             elif kind == "N1":
@@ -577,7 +585,8 @@ def group_batches(cands):
                 idem = (f"{kind.lower()}:{bill}:{sid}:{chunk[0]}"
                         if len(chunk) == 1 else f"{kind.lower()}:{bill}:{sid}:b{ci}")
             batches.append({"kind": kind, "bill": bill, "sid": sid, "wallets": chunk,
-                            "cands": cs, "msg": msg, "idem": idem})
+                            "cands": [c for c in cs if c.wallet in chunk_set],
+                            "msg": msg, "idem": idem})
     return batches
 
 
@@ -648,7 +657,7 @@ def run_once(now_ts=None, rpc=None, post=None, send=True, quiet=False):
                 tu = os.environ.get("TANDA_TRACK_URL")
                 if tu:
                     try:
-                        post(tu + "/api/track",
+                        post(tu.rstrip("/") + "/api/track",
                              {"Content-Type": "application/json",
                               "Authorization": f"Bearer {os.environ.get('INDEX_WRITE_KEY', '')}"},
                              {"kind": "notify_sent", "source": b["kind"].lower(),

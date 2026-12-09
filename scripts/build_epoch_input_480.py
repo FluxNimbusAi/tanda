@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import math
 import pathlib
 import re
 import sys
@@ -28,6 +29,8 @@ FOUNDER_WALLET = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
 CANONICAL_USDC_480 = "0x79a02482a880bce3f13e09da970dc34db4cd24d1"
 CANONICAL_WLD_480 = "0x2cfc85d8e48f8eab294be644d9e25c3030863003"
 CANONICAL_TOKENS_480 = frozenset({CANONICAL_USDC_480, CANONICAL_WLD_480})
+VALID_ASCENT_MASK = 0x3C
+MIN_RESCUE_USDC = 5.0
 
 _ADDR_RE = re.compile(r"^0x[0-9a-f]{40}$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -45,25 +48,28 @@ def _norm_addr(val: Any) -> str:
     return s if _ADDR_RE.match(s) else ""
 
 
-def _amount_to_usdc(raw_units: Any, token_addr: str, *, usdc_equiv: Any = None, wld_usd_price: float = 1.0) -> float:
-    if usdc_equiv is not None:
-        try:
-            v = float(usdc_equiv)
-            return v if v > 0.0 else 0.0
-        except (TypeError, ValueError):
-            return 0.0
-    if raw_units is None:
+def _amount_to_usdc(raw_units: Any, token_addr: str, *, wld_usd_price: float = 1.0) -> float:
+    """Compute USD principal strictly from verified raw_units and canonical token decimals."""
+    if raw_units is None or isinstance(raw_units, bool):
         return 0.0
     try:
         units = float(raw_units)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
-    if units <= 0.0:
+    if not math.isfinite(units) or units <= 0.0:
         return 0.0
     if token_addr == CANONICAL_USDC_480:
-        return units / 1_000_000.0
+        val = units / 1_000_000.0
+        return val if (math.isfinite(val) and val > 0.0) else 0.0
     if token_addr == CANONICAL_WLD_480:
-        return (units / 1e18) * max(0.0, float(wld_usd_price))
+        try:
+            price = float(wld_usd_price)
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+        if not math.isfinite(price) or price <= 0.0:
+            return 0.0
+        val = (units / 1e18) * price
+        return val if (math.isfinite(val) and val > 0.0) else 0.0
     return 0.0
 
 
@@ -74,13 +80,41 @@ def build_epoch_input_from_sources(
     contributions: dict[str, Any] | None = None,
     prior_credited_ids: set[str] | None = None,
     verified_humans: set[str] | None = None,
-    reserve_tanda: float = INITIAL_RIVER_RESERVE,
+    prev_ledger: dict[str, Any] | None = None,
+    reserve_tanda: float | None = None,
     p_twap_24h_usd: float = PIONEER_REF_PRICE_USD,
     wld_usd_price: float = 1.0,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build deterministic Shadow Epoch input + newly credited dedupe IDs."""
+    if reserve_tanda is not None:
+        effective_reserve = float(reserve_tanda)
+    elif prev_ledger is not None and "reserve_after_tanda" in prev_ledger:
+        effective_reserve = float(prev_ledger["reserve_after_tanda"])
+    else:
+        effective_reserve = float(INITIAL_RIVER_RESERVE)
+    if not math.isfinite(effective_reserve) or effective_reserve < 0.0:
+        raise ValueError(f"Invalid reserve_tanda: {effective_reserve!r}")
+    effective_twap = float(p_twap_24h_usd)
+    if not math.isfinite(effective_twap) or effective_twap <= 0.0:
+        raise ValueError(f"Invalid p_twap_24h_usd: {effective_twap!r}")
+
     seen_prior = {str(x).strip().lower() for x in (prior_credited_ids or set()) if str(x).strip()}
     newly_credited: list[str] = []
+
+    prior_bitmaps: dict[str, int] = {}
+    if prev_ledger is not None:
+        for raw_w, bm_val in (prev_ledger.get("ascent_bitmaps") or {}).items():
+            nw = _norm_addr(raw_w)
+            if nw and nw != FOUNDER_WALLET:
+                prior_bitmaps[nw] = prior_bitmaps.get(nw, 0) | (int(bm_val) & VALID_ASCENT_MASK)
+        for leaf in prev_ledger.get("verified_leaves", []):
+            if not isinstance(leaf, dict):
+                continue
+            nw = _norm_addr(leaf.get("entity_id"))
+            if nw and nw != FOUNDER_WALLET:
+                prior_bitmaps[nw] = prior_bitmaps.get(nw, 0) | (
+                    int(leaf.get("ascent_bitmap_after", 0)) & VALID_ASCENT_MASK
+                )
 
     poh_set = {_norm_addr(a) for a in (verified_humans or set()) if _norm_addr(a)}
     for v in snapshot.get("verifications", []):
@@ -107,7 +141,7 @@ def build_epoch_input_from_sources(
     settled_counts: dict[str, int] = collections.Counter()
     peer_sets: dict[str, set[str]] = collections.defaultdict(set)
 
-    def _ensure_participant(addr: str, role_override: str | None = None) -> None:
+    def _ensure_participant(addr: str, role_override: str | None = None, *, active: bool = True) -> None:
         if not addr or addr == FOUNDER_WALLET:
             return
         if addr not in participants:
@@ -116,9 +150,11 @@ def build_epoch_input_from_sources(
                 "role_class": role_class,
                 "band": 1,
                 "hbs_score": 24.0 if role_class == "verified_human" else 18.0,
-                "ascent_bitmap": 0,
-                "active_this_epoch": True,
+                "ascent_bitmap": prior_bitmaps.get(addr, 0),
+                "active_this_epoch": bool(active),
             }
+        elif active:
+            participants[addr]["active_this_epoch"] = True
 
     for bill in snapshot.get("bills", []):
         if not isinstance(bill, dict):
@@ -174,7 +210,6 @@ def build_epoch_input_from_sources(
             usdc_total = _amount_to_usdc(
                 raw_amt,
                 token_addr,
-                usdc_equiv=bill.get("usdc_equiv") or s_row.get("usdc_equiv"),
                 wld_usd_price=wld_usd_price,
             )
             if usdc_total <= 0.0 or not payers or not recipients:
@@ -202,9 +237,26 @@ def build_epoch_input_from_sources(
             seen_prior.add(dedupe_key)
             newly_credited.append(dedupe_key)
         elif is_refunded:
-            rescuer = _norm_addr(bill.get("rescuer") or s_row.get("rescuer") or creator)
+            rescuer = _norm_addr(bill.get("rescuer") or s_row.get("rescuer"))
+            raw_rescue_amt = (
+                s_row.get("total_amount")
+                or bill.get("refunded_units")
+                or bill.get("escrow_units")
+                or bill.get("amount_units")
+            )
+            usdc_total = _amount_to_usdc(
+                raw_rescue_amt,
+                token_addr,
+                wld_usd_price=wld_usd_price,
+            )
             dedupe_key = f"rescue:{bill_addr}"
-            if rescuer and rescuer != FOUNDER_WALLET and dedupe_key not in seen_prior:
+            if (
+                rescuer
+                and rescuer != FOUNDER_WALLET
+                and rescuer != creator
+                and usdc_total >= MIN_RESCUE_USDC
+                and dedupe_key not in seen_prior
+            ):
                 _ensure_participant(rescuer)
                 stewardship_actions.append({
                     "kind": "refundExpired_72h_rescue",
@@ -238,6 +290,34 @@ def build_epoch_input_from_sources(
             seen_prior.add(dedupe_key)
             newly_credited.append(dedupe_key)
 
+    carryover_trickles: list[dict[str, Any]] = []
+    ascent_fifo_queue: list[dict[str, Any]] = []
+    carryover_provisional_holds: list[dict[str, Any]] = []
+    if prev_ledger is not None:
+        for tr in prev_ledger.get("carryover_trickles", []):
+            if isinstance(tr, dict) and _norm_addr(tr.get("entity_id")) not in ("", FOUNDER_WALLET):
+                carryover_trickles.append({
+                    "entity_id": _norm_addr(tr["entity_id"]),
+                    "due_epoch": int(tr["due_epoch"]),
+                    "amount_tanda": float(tr["amount_tanda"]),
+                })
+        for q in prev_ledger.get("ascent_fifo_queue", []):
+            if isinstance(q, dict) and _norm_addr(q.get("entity_id")) not in ("", FOUNDER_WALLET):
+                qeid = _norm_addr(q["entity_id"])
+                _ensure_participant(qeid, active=False)
+                ascent_fifo_queue.append({
+                    "entity_id": qeid,
+                    "band": int(q["band"]),
+                })
+        for h in prev_ledger.get("provisional_bistander_holds", []):
+            if isinstance(h, dict) and _norm_addr(h.get("entity_id")) not in ("", FOUNDER_WALLET):
+                heid = _norm_addr(h["entity_id"])
+                _ensure_participant(heid, active=False)
+                carryover_provisional_holds.append({
+                    "entity_id": heid,
+                    "provisional_units": str(h["provisional_units"]),
+                })
+
     # Derive canonical 3/10/25/60 TandaHBS bands for observed participants
     for eid, meta in participants.items():
         c_bills = settled_counts.get(eid, 0)
@@ -252,15 +332,27 @@ def build_epoch_input_from_sources(
             meta["band"] = 2
         else:
             meta["band"] = 1
+        if (
+            meta["role_class"] == "verified_human"
+            and meta["band"] >= 2
+            and not (meta["ascent_bitmap"] & (1 << meta["band"]))
+        ):
+            meta["requested_ascent_band"] = meta["band"]
 
-    epoch_input = {
+    epoch_input: dict[str, Any] = {
         "epoch_id": int(epoch_id),
-        "reserve_tanda": float(reserve_tanda),
-        "p_twap_24h_usd": float(p_twap_24h_usd),
+        "reserve_tanda": effective_reserve,
+        "p_twap_24h_usd": effective_twap,
         "participants": participants,
         "directed_flows_4wk": directed_flows,
         "stewardship_actions": stewardship_actions,
     }
+    if carryover_trickles:
+        epoch_input["carryover_trickles"] = carryover_trickles
+    if ascent_fifo_queue:
+        epoch_input["ascent_fifo_queue"] = ascent_fifo_queue
+    if carryover_provisional_holds:
+        epoch_input["carryover_provisional_holds"] = carryover_provisional_holds
     return epoch_input, newly_credited
 
 
@@ -269,12 +361,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--epoch", type=int, required=True, help="Target epoch ID")
     parser.add_argument("--snapshot", type=pathlib.Path, required=True, help="Path to bill_snapshot.json")
     parser.add_argument("--contributions", type=pathlib.Path, help="Optional tanda-contributions/v1 JSON")
+    parser.add_argument("--prev-ledger", type=pathlib.Path, help="Optional previous epoch ledger JSON for reserve/bitmap/trickle carryover")
     parser.add_argument("--prior-ids", type=pathlib.Path, help="Optional JSON list of already-credited dedupe IDs")
+    parser.add_argument("--prior-ids-out", type=pathlib.Path, help="Optional output path for merged prior+newly credited dedupe IDs")
+    parser.add_argument("--wld-usd-price", type=float, default=1.0, help="Verified WLD/USD price for 18-decimal WLD bills")
+    parser.add_argument("--p-twap-24h-usd", type=float, default=PIONEER_REF_PRICE_USD, help="24h $TANDA TWAP in USD")
     parser.add_argument("--out", type=pathlib.Path, help="Optional output path for epoch_input JSON")
     args = parser.parse_args(argv)
 
     snap = json.loads(args.snapshot.read_text(encoding="utf-8"))
     contrib = json.loads(args.contributions.read_text(encoding="utf-8")) if args.contributions else None
+    prev_ledger = json.loads(args.prev_ledger.read_text(encoding="utf-8")) if args.prev_ledger else None
     prior = set(json.loads(args.prior_ids.read_text(encoding="utf-8"))) if args.prior_ids else set()
 
     epoch_input, credited = build_epoch_input_from_sources(
@@ -282,7 +379,14 @@ def main(argv: list[str] | None = None) -> int:
         snapshot=snap,
         contributions=contrib,
         prior_credited_ids=prior,
+        prev_ledger=prev_ledger,
+        p_twap_24h_usd=args.p_twap_24h_usd,
+        wld_usd_price=args.wld_usd_price,
     )
+    if args.prior_ids_out:
+        merged_ids = sorted({str(x).strip().lower() for x in prior if str(x).strip()} | set(credited))
+        args.prior_ids_out.parent.mkdir(parents=True, exist_ok=True)
+        args.prior_ids_out.write_text(json.dumps(merged_ids, indent=2) + "\n", encoding="utf-8")
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(epoch_input, indent=2) + "\n", encoding="utf-8")

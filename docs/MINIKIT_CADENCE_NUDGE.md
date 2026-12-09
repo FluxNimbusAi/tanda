@@ -59,7 +59,7 @@ bills larger than 40 seats are skipped (matches the platform ramp).
 | `TANDA_NUDGE_DB` | fallthrough | Ledger path; unset falls back to `BILL_INDEX_DB` (house convention), then `services/bill_index.db`. |
 | `TANDA_NUDGE_RPC_URL` | `https://worldchain-sepolia.g.alchemy.com/public` | Read-only RPC endpoint. |
 | `NOTIFY_BASE_URL` | `http://127.0.0.1:3112` | Mini-app dispatcher base. |
-| `NOTIFY_INTERNAL_KEY` | vault file | Bearer for `/api/notify`; env wins, else read from `~/.hermes-secrets/notify_internal_key.txt`. Never a literal in code. |
+| `NOTIFY_INTERNAL_KEY` | vault file | Bearer for `/api/notify`; env wins, else read from `<REDACTED_VAULT_SECRET>`. Never a literal in code. |
 
 Fail-fast: a missing or table-less ledger exits 1 with a clear message rather than masquerading
 as a healthy zero-candidate pass.

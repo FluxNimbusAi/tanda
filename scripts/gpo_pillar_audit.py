@@ -63,7 +63,7 @@ def check_token_receipt_parity(tanda_root: pathlib.Path) -> dict[str, Any]:
 
 def check_legacy_rewards_quarantine(tanda_root: pathlib.Path) -> dict[str, Any]:
     errors: list[str] = []
-    for folder in ("script", "scripts"):
+    for folder in ("script", "scripts", "services", "tools"):
         d = tanda_root / folder
         if not d.exists():
             continue
@@ -74,7 +74,9 @@ def check_legacy_rewards_quarantine(tanda_root: pathlib.Path) -> dict[str, Any]:
                 continue
             txt = p.read_text(encoding="utf-8", errors="ignore")
             if "TandaRewards" in txt:
-                errors.append(f"Deploy/script path references deprecated TandaRewards: {p.relative_to(tanda_root)}")
+                errors.append(
+                    f"Deploy/script path references deprecated TandaRewards: {p.relative_to(tanda_root).as_posix()}"
+                )
     return {"ok": not errors, "errors": errors}
 
 
@@ -112,6 +114,27 @@ def check_river_proofs(tanda_root: pathlib.Path) -> dict[str, Any]:
     }
 
 
+_FORBIDDEN_IP_DIGESTS = frozenset({
+    "981317473441dfb0de1982b30e590113ca3871173ea6fd2715f3b39d13637f05",
+    "2bab0718791e4cd134f97c251f6ade90b08e21a1e4c1990d939c2cd01e56898c",
+    "481d01e8ea7af250c007af4b32f3b3268aab99bf9aed0d1a3ba2d33c7c9804e3",
+    "271ee2cbf1d3791bbbcea4cf7ab7ed495c9d4c161f5af3fdad6f14cd11475436",
+})
+_FORBIDDEN_IP_RE = re.compile(
+    r"\b(tx_log_coef|settlement_log_coef|alltime_depth|wallet_hbs)\s*:\s*([0-9]+(?:\.[0-9]+)?)"
+)
+
+
+def _scan_forbidden_ip_text(text: str, rel_label: str) -> list[str]:
+    hits: list[str] = []
+    for m_ip in _FORBIDDEN_IP_RE.finditer(text):
+        key_name, raw_val = m_ip.group(1), m_ip.group(2)
+        digest = hashlib.sha256(f"cso-hbs-ip-v1:{key_name}:{raw_val}".encode("utf-8")).hexdigest()
+        if digest in _FORBIDDEN_IP_DIGESTS:
+            hits.append(f"Proprietary IP constant for key {key_name!r} leaked in {rel_label}")
+    return hits
+
+
 def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib.Path | None) -> dict[str, Any]:
     errors: list[str] = []
     proc = subprocess.run(
@@ -123,6 +146,15 @@ def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib
     )
     if proc.returncode != 0:
         errors.append(f"tanda ssot_check.py failed: {(proc.stdout + proc.stderr).strip()}")
+
+    self_audit_path = tanda_root / "scripts" / "gpo_pillar_audit.py"
+    if self_audit_path.exists():
+        errors.extend(
+            _scan_forbidden_ip_text(
+                self_audit_path.read_text(encoding="utf-8"),
+                self_audit_path.relative_to(tanda_root).as_posix(),
+            )
+        )
 
     vector_hashes: dict[str, str] = {}
     if workspace_root is not None:
@@ -153,18 +185,10 @@ def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib
 
         ts_engine = workspace_root / "tanda-miniapp" / "src" / "lib" / "multichainTrustEngine.ts"
         js_engine = workspace_root / "fluxnimbusai-web" / "api" / "wallet-behavior.js"
-        forbidden_ip = (
-            "tx_log_coef: 11.2",
-            "settlement_log_coef: 16.5",
-            "alltime_depth: 0.32",
-            "wallet_hbs: 0.35",
-        )
         for path in (ts_engine, js_engine):
             if path.exists():
-                text = path.read_text(encoding="utf-8")
-                for snip in forbidden_ip:
-                    if snip in text:
-                        errors.append(f"Proprietary IP constant {snip!r} leaked in {path}")
+                rel_path = path.relative_to(workspace_root).as_posix()
+                errors.extend(_scan_forbidden_ip_text(path.read_text(encoding="utf-8"), rel_path))
         if js_engine.exists() and "ci-stub-neutral-v2" not in js_engine.read_text(encoding="utf-8"):
             errors.append("fluxnimbusai-web/api/wallet-behavior.js missing ci-stub-neutral-v2")
 
@@ -189,12 +213,16 @@ def run_selftest() -> int:
     with tempfile.TemporaryDirectory(prefix="gpo_audit_selftest_") as td:
         fake = pathlib.Path(td)
         (fake / "contracts").mkdir()
+        (fake / "services").mkdir()
         (fake / "contracts" / "TandaToken.sol").write_text("contract TandaToken { function mint() external {} }", encoding="utf-8")
         (fake / "TOKEN_BUILD_RECEIPT.txt").write_text("source   contracts/TandaToken.sol sha256: " + ("0" * 64), encoding="utf-8")
+        (fake / "services" / "rogue.py").write_text("ref = 'TandaRewards'\n", encoding="utf-8")
         bad = check_token_receipt_parity(fake)
         assert bad["ok"] is False and len(bad["errors"]) >= 2, f"Expected failure detection, got {bad}"
+        q_bad = check_legacy_rewards_quarantine(fake)
+        assert q_bad["ok"] is False and "services/rogue.py" in q_bad["errors"][0], f"Expected quarantine hit, got {q_bad}"
 
-    print("GPO_PILLAR_AUDIT SELF-TEST: 2/2 PASS")
+    print("GPO_PILLAR_AUDIT SELF-TEST: 3/3 PASS")
     return 0
 
 

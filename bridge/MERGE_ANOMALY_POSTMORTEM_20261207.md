@@ -125,7 +125,7 @@ carries signal instead of defaulting to LOST.
 
 | Check | Result |
 |---|---|
-| Org code-search `dbvis` | total_count **0** PASS |
+| Org code-search `<REDACTED_USER>` | total_count **0** PASS |
 | Org code-search `C:\Users` | total_count **0** PASS |
 | Banned-copy sweep @5 live surfaces (tandabill.world, app.tandabill.world, fluxnimbusai.com /tandabill/rewards /faq /support) | all **CLEAN** (allowlist-aware, 200 OK) |
 | v3-flagship mirror vs `origin/main` blobs | index.html 6,223 B SHA256-match; styles.css 7,551 B SHA256-match **PASS** |

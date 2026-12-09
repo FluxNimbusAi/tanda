@@ -1098,6 +1098,28 @@ class FunnelAttribution(unittest.TestCase):
             self.assertIn(kind.lower(),
                           ("n1", "n2a", "n2b", "n2c", "n3a", "n3b"))
 
+    def test_md04_group_batches_chunks_filter_candidates_and_multi_settlement_walk(self):
+        # >200 wallets in one N1 digest group must partition b['cands'] strictly per chunk
+        cands = [
+            ne.Candidate("N1", BILL, 0, f"0x{i:040x}", "Digest copy", MON15, "2026-W47")
+            for i in range(1, 206)
+        ]
+        batches = ne.group_batches(cands)
+        self.assertEqual(len(batches), 2)
+        self.assertEqual(len(batches[0]["wallets"]), 200)
+        self.assertEqual(len(batches[0]["cands"]), 200)
+        self.assertEqual(len(batches[1]["wallets"]), 5)
+        self.assertEqual(len(batches[1]["cands"]), 5)
+        self.assertEqual({c.wallet for c in batches[1]["cands"]}, set(batches[1]["wallets"]))
+
+        # Multi-settlement read_bill walks s0 as well as s1 so unresolved s0 nudges are never suppressed
+        s0 = mk_settlement(settled=T0, emask=0b0011, cmask=0b0011, clmask=0b0001, fcat=T0 - 60)
+        s1 = mk_settlement(init=T0 + 6 * 3600, emask=0b0001, cmask=0b0001, refunded=True)
+        sim = BillSim(seats=[(WA, True), (WB, True)], settlements=[s0, s1])
+        b = ne.read_bill(FakeRpc({BILL: sim}), BILL)
+        out = ne.evaluate_bill(b, T0 + 6 * 3600, {WA, WB})
+        self.assertEqual([(c.kind, c.sid, c.wallet) for c in out], [("N3b", 0, WB)])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -832,12 +832,30 @@ def _overlay_probe_cached(bill):
     return probe
 
 
+def _dense_rank(expected_mask, seat_id):
+    return (int(expected_mask) & ((1 << int(seat_id)) - 1)).bit_count()
+
+
+def _seat_chain_payout(cs, seat_id):
+    emask = int(cs.get("expected_mask", 0))
+    if not ((emask >> int(seat_id)) & 1):
+        return None
+    rank = _dense_rank(emask, seat_id)
+    payouts = cs.get("payouts") or []
+    return payouts[rank] if rank < len(payouts) else None
+
+
 def _chain_rows(bill, probe):
     """Chain-derived settlement rows mirroring the `settlements` summary
     columns, plus source:'chain' provenance. tx_hash/block are ledger-only
     fields — NULL on chain rows (never forge index values from chain data)."""
     out = []
     for cs in probe["settlements"]:
+        claimed_amt = 0
+        for b in cs["claimed_seats"]:
+            amt = _seat_chain_payout(cs, b)
+            if amt is not None:
+                claimed_amt += amt
         out.append({
             "bill_id": bill, "settlement_id": cs["settlement_id"],
             "user_op_hash": None, "tx_hash": None, "block": None,
@@ -847,8 +865,7 @@ def _chain_rows(bill, probe):
             "fully_confirmed_at": cs["fully_confirmed_at"] or None,
             "refunded": 1 if cs["refunded"] else 0,
             "claimed_count": cs["claimed_count"],
-            "claimed_amount": sum(cs["payouts"][b] for b in cs["claimed_seats"]
-                                  if b < len(cs["payouts"])),
+            "claimed_amount": claimed_amt,
             "source": "chain",
         })
     return out
@@ -862,7 +879,7 @@ def _chain_claims(bill, probe):
         for b in cs["claimed_seats"]:
             out.append({"bill_id": bill, "settlement_id": cs["settlement_id"],
                         "seat_id": b,
-                        "amount": cs["payouts"][b] if b < len(cs["payouts"]) else None,
+                        "amount": _seat_chain_payout(cs, b),
                         "source": "chain"})
     return out
 
@@ -995,6 +1012,27 @@ def resolve_userop(db, user_op_hash):
     return db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (user_op_hash,)).fetchone()
 
 
+MAX_JSON_BODY_BYTES = 65536
+
+
+def _read_json_body(handler, max_bytes=MAX_JSON_BODY_BYTES):
+    hdrs = getattr(handler, "headers", None)
+    raw_cl = hdrs.get("Content-Length", "0") if hdrs is not None else "0"
+    try:
+        n = int(raw_cl)
+    except (TypeError, ValueError):
+        return None, (400, {"error": "bad content-length"})
+    if n < 0:
+        return None, (400, {"error": "bad content-length"})
+    if n > max_bytes:
+        return None, (413, {"error": "body too large"})
+    try:
+        body = json.loads(handler.rfile.read(n).decode("utf-8"))
+    except Exception:
+        return None, (400, {"error": "invalid json"})
+    return body, None
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
@@ -1033,21 +1071,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_allowed():
             return self._json(403, {"error": "forbidden host"})
         hdrs = getattr(self, "headers", None)
-        if hdrs is not None and hdrs.get("Origin") is not None and not self._authed():
-            return self._json(403, {"error": "cross-origin POST requires bearer auth"})
+        if hdrs is not None and not self._authed():
+            if hdrs.get("Origin") is not None or (hdrs.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+                return self._json(403, {"error": "cross-origin POST requires bearer auth"})
         if self.path == "/api/track":
             # G2G-6 (analytics funnel): keyed event ingest. The BROWSER NEVER
             # HOLDS THE KEY - the Next /api/track route proxies server-side
             # (notify-route posture). ts is server-clock; client clocks lie.
             if not self._authed():
                 return self._json(401, {"error": "bad write key"})
-            n = int(self.headers.get("Content-Length", 0))
-            if n > 4096:
-                return self._json(413, {"error": "body too large"})
-            try:
-                body = json.loads(self.rfile.read(n).decode())
-            except Exception:
-                return self._json(400, {"error": "invalid json"})
+            body, err = _read_json_body(self, max_bytes=4096)
+            if err is not None:
+                return self._json(*err)
             return self._track_insert(body)
         if self.path == "/grants":
             return self._handle_grant()
@@ -1055,11 +1090,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_tx_lane()
         if self.path != "/bills":
             return self._json(404, {"error": "not found"})
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            body = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        body, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "object required"})
         h = body.get("user_op_hash", "")
         if not HEX64.match(h):
             return self._json(400, {"error": "bad user_op_hash"})
@@ -1080,11 +1115,11 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(202, {"status": "accepted", "user_op_hash": h.lower()})
 
     def _handle_tx_lane(self):
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            body = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        body, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "object required"})
         th = body.get("tx_hash", "")
         if not HEX64.match(th):
             return self._json(400, {"error": "bad tx_hash"})
@@ -1166,11 +1201,11 @@ class Handler(BaseHTTPRequestHandler):
         re-checks structure + format binding and enforces ledger keys."""
         if not self._authed():
             return self._json(401, {"error": "bad write key"})
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            b = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        b, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(b, dict):
+            return self._json(400, {"error": "object required"})
         rp, nonce = b.get("rp_id", ""), b.get("nonce", "")
         nul, sig = b.get("nullifier", ""), (b.get("signal") or "")
         wallet, bill = b.get("wallet_address", "").lower(), b.get("bill_address", "").lower()
@@ -1197,17 +1232,44 @@ class Handler(BaseHTTPRequestHandler):
             # in the 2026-11-16 /grants matrix — case 4 poisoned case 5).
             db.rollback()
             return self._json(409, {"error": "nonce already used (replay)"})
-        # Explicit pre-check — an identical re-grant violates BOTH PK and
-        # wallet-UNIQUE and sqlite picks either message; never classify by
-        # error text (live-caught in matrix case A).
-        dup = db.execute("SELECT nullifier, wallet_address FROM seat_grants WHERE bill_address=? AND (nullifier=? OR wallet_address=?)",
-                         (bill, nul.lower(), wallet)).fetchone()
-        if dup:
-            if dup["nullifier"].lower() == nul.lower() and dup["wallet_address"].lower() == wallet:
-                db.commit()  # keep the ledger row: this human really did re-verify
-                return self._json(200, {"status": "already_granted", "bill": bill, "wallet": wallet})
+        # 1) Reject if `wallet` is already bound to a DIFFERENT human nullifier on this bill.
+        wallet_owner = db.execute(
+            "SELECT nullifier FROM seat_grants WHERE bill_address=? AND wallet_address=?",
+            (bill, wallet),
+        ).fetchone()
+        if wallet_owner and wallet_owner["nullifier"].lower() != nul.lower():
             db.rollback()
             return self._json(409, {"error": "wallet already seated by a different human"})
+        # 2) Check if this human `nullifier` already holds a grant on this bill (re-grant or SC-2 wallet rotation).
+        existing_nul = db.execute(
+            "SELECT wallet_address FROM seat_grants WHERE bill_address=? AND nullifier=?",
+            (bill, nul.lower()),
+        ).fetchone()
+        if existing_nul:
+            prev_wallet = existing_nul["wallet_address"].lower()
+            if prev_wallet == wallet:
+                db.commit()  # keep the ledger row: this human really did re-verify
+                return self._json(200, {"status": "already_granted", "bill": bill, "wallet": wallet})
+            try:
+                db.execute(
+                    "UPDATE seat_grants SET wallet_address=?, signal=?, verified_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') "
+                    "WHERE bill_address=? AND nullifier=?",
+                    (wallet, f"{bill}:{wallet}", bill, nul.lower()),
+                )
+            except sqlite3.IntegrityError:
+                db.rollback()
+                return self._json(409, {"error": "wallet already seated by a different human"})
+            db.commit()
+            return self._json(
+                200,
+                {
+                    "status": "rotated",
+                    "bill": bill,
+                    "wallet": wallet,
+                    "previous_wallet": prev_wallet,
+                    "nullifier": nul.lower(),
+                },
+            )
         try:
             db.execute("INSERT INTO seat_grants (bill_address, nullifier, wallet_address, signal) VALUES (?,?,?,?)",
                        (bill, nul.lower(), wallet, f"{bill}:{wallet}"))
@@ -1456,6 +1518,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._host_allowed():
             return self._json(403, {"error": "forbidden host"})
+        hdrs = getattr(self, "headers", None)
+        if hdrs is not None and (hdrs.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            return self._json(403, {"error": "cross-site GET forbidden"})
         if self.path.startswith("/api/funnel"):
             return self._handle_funnel()
         if self.path.startswith("/api/bills-for"):
@@ -1548,18 +1613,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, out)
         if not self.path.startswith("/bills/by-userop/"):
             return self._json(404, {"error": "not found"})
-        h = self.path.split("/")[-1].lower()
+        h = self.path.split("?", 1)[0].split("/")[-1].lower()
         if not HEX64.match(h):
             return self._json(400, {"error": "bad user_op_hash"})
         db = get_db()
         row = db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (h,)).fetchone()
         if not row:
-            # lazy-resolve on GET (W8: UI reads by hash; poller must run regardless of entry path)
-            db.execute("INSERT OR IGNORE INTO bill_index (user_op_hash, synthetic, ingest_lane) VALUES (?,0,'userop')", (h,))
-            db.commit()
-            row = resolve_userop(db, h)
-            if not row:
-                return self._json(200, {"user_op_hash": h, "status": "no_event"})
+            return self._json(404, {"user_op_hash": h, "status": "unknown"})
         out = dict(row)
         out["bill_address"] = out["bill_address"]  # only source the UI may use
         return self._json(200, out)
