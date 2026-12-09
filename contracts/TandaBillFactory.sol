@@ -30,6 +30,10 @@ contract TandaBillFactory {
     address public immutable tokenA;
     /// @notice Mainnet token pair member B (480: WLD, 18 decimals). Zero = legacy factory.
     address public immutable tokenB;
+    /// @notice Deployer permitted to perform the optional one-shot canonicalRouter seal (SC-4).
+    address public immutable factoryDeployer;
+    /// @notice Optional one-shot canonical router pin; once locked, createBillFor rejects all others.
+    address public canonicalRouter;
 
     /// @notice Registry of bills created through this factory (off-chain indexing UX).
     mapping(address => bool) public isBill;
@@ -47,6 +51,7 @@ contract TandaBillFactory {
     mapping(address => CloneRecord) private _records;
 
     event BillCreated(address indexed bill, address indexed creator, address indexed token, uint256 seatCount);
+    event CanonicalRouterLocked(address indexed router);
 
     error CreateFailed();
     error NotBill();
@@ -54,6 +59,8 @@ contract TandaBillFactory {
     error TooManySeats();
     error ZeroConfig();
     error TokenNotAllowed();
+    error UnauthorizedRouter();
+    error NotFactoryDeployer();
 
     /// @notice Canonical constructor. Legacy W6-era sites (existing tests, deploy scripts)
     ///         deploy with the (0, 0) token pair: no allowlist mode, createBill keeps exact
@@ -67,6 +74,18 @@ contract TandaBillFactory {
         implementation = _implementation;
         tokenA = _tokenA;
         tokenB = _tokenB;
+        factoryDeployer = msg.sender;
+    }
+
+    /// @notice SC-4: optional one-shot canonical router pin after TandaRouter deploys against
+    ///         this factory. Once set, cannot be mutated or cleared.
+    function lockCanonicalRouter(address _router) external {
+        if (msg.sender != factoryDeployer) revert NotFactoryDeployer();
+        if (canonicalRouter != address(0) || _router == address(0) || _router.code.length == 0) {
+            revert ZeroConfig();
+        }
+        canonicalRouter = _router;
+        emit CanonicalRouterLocked(_router);
     }
 
     /// @notice Create a bill: clone → initialize(token, msg.sender, seats) — one transaction,
@@ -84,15 +103,16 @@ contract TandaBillFactory {
     /// @notice Phase 2A routed creation: same atomic create + initialize shape, but the clone
     ///         is bound to `routerBound` via initializeFor and its record carries the frozen
     ///         allowlist token. SC10: only the factory's immutable pair is admitted.
-    /// @dev    Callers are unrestricted by design (same trust level as legacy createBill —
-    ///         seats were always arbitrary addresses); nothing here moves funds. The bound
-    ///         router is what TandaRouter re-verifies (record.router == router) before any
-    ///         pull, and only that router can ever credit or drive the clone.
+    /// @dev    SC-4 hardened: msg.sender MUST be `routerBound` itself (a deployed router
+    ///         contract), preventing any EOA or third party from spoofing organizer or router
+    ///         bindings; if `canonicalRouter` is locked, only that exact router may call.
     function createBillFor(IERC20 token, address[] calldata seats, address organizer, address routerBound)
         external returns (address bill)
     {
         if (address(token) != tokenA && address(token) != tokenB) revert TokenNotAllowed();
         if (routerBound == address(0) || organizer == address(0)) revert ZeroConfig();
+        if (msg.sender != routerBound || routerBound.code.length == 0) revert UnauthorizedRouter();
+        if (canonicalRouter != address(0) && routerBound != canonicalRouter) revert UnauthorizedRouter();
         bill = _create(token, organizer, seats, routerBound);
     }
 

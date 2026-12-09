@@ -189,6 +189,12 @@ contract FastTandaBillV2 {
 
     // ─── Initializer (clone-compatible; replaces constructor) ─────────────
 
+    /// @notice SC-11: lock the bare implementation contract at deployment so it can never be
+    ///         initialized directly; EIP-1167 clones start with zeroed storage (_initialized == false).
+    constructor() {
+        _initialized = true;
+    }
+
     /// @notice Set token + creator + initial roster exactly once. Only the factory calls this
     ///         (during createBill) — seats are established atomically inside initialization.
     function initialize(IERC20 _token, address creator, address[] calldata initialSeats) external {
@@ -290,28 +296,25 @@ contract FastTandaBillV2 {
     /// @notice Rotate a seat's payout wallet. Confirm/payout state is seat-indexed, so
     ///         rotation preserves it exactly. P0.1: un-dead-locks confirmed escrow when a
     ///         seat wallet rejects inbound USDC (reverting receiver / blacklisted address).
-    /// @dev    Callable by the seat itself OR owner (recovery). Allowed while the latest
-    ///         settlement is open (and pre-initiation). Seat-gate policy (W8): frontend must
-    ///         collect a fresh World ID proof from newWallet before exposing this action.
+    /// @dev    SC-2 hardened: callable ONLY by the current seat wallet holder itself
+    ///         (an owner may rotate only a seat whose wallet IS owner). Allowed while the
+    ///         latest settlement is open (and pre-initiation). Seat-gate policy (W8): frontend
+    ///         must collect a fresh World ID proof from newWallet before exposing this action.
     function rotateSeatWallet(uint256 seatId, address newWallet) external {
         if (seatId >= seats.length) revert SeatNotFound(seatId);
         if (!seats[seatId].active) revert SeatInactive(seatId);
         if (newWallet == address(0)) revert ZeroWallet();
         address caller = _caller();
-        if (caller != seats[seatId].wallet && caller != owner) revert NotSeatOrOwner();
+        if (caller != seats[seatId].wallet) revert NotSeatOrOwner();
         if (settlements.length > 0) {
             Settlement storage last = settlements[settlements.length - 1];
             if (last.settledAt != 0 || last.refunded) revert SeatRotationClosed();
-            // Ratified split-lock (2026-11-16 remediation):
-            //  - owner-driven rotation of another seat dies at full confirmation
-            //    (kept strict through executability until executed/refunded)
+            // Ratified split-lock + SC-2 self-only hardening:
             //  - confirmed seat-self rotation locked inside the settlement window;
             //    unconfirmed seats may always fix their own payout wallet
             if (last.fullyConfirmedAt != 0) {
                 bool inWindow = block.timestamp < uint256(last.fullyConfirmedAt) + SETTLEMENT_WINDOW;
-                if (caller != seats[seatId].wallet && caller == owner) revert RotationWindowLocked();
-                if (caller == seats[seatId].wallet && inWindow
-                    && (last.confirmedMask & (uint256(1) << seatId)) != 0) revert RotationWindowLocked();
+                if (inWindow && (last.confirmedMask & (uint256(1) << seatId)) != 0) revert RotationWindowLocked();
             }
         }
         if (seatIdOf[newWallet] != 0) revert DuplicateSeat(newWallet);
@@ -468,6 +471,13 @@ contract FastTandaBillV2 {
     ///      token.balanceOf(this) across all state transitions (A8/SC9).
     function _creditPulled(address payer, uint256 amount) internal {
         if (_rescue.done) _rescue = Rescue(0, 0, 0, 0, false); // recurring bill: fresh funds re-open the rescue lane
+        // SC-3: re-seed an expired horizon ONLY when starting a fresh recurring round on a
+        // 100% drained bill (zero unallocated escrow and all prior settlements drained).
+        if (escrowBalance == 0 && settlements.length > 0 && _allSettlementsDrained()
+            && block.timestamp > uint256(expiresAt)) {
+            // forge-lint: disable-next-line(block-timestamp, unsafe-typecast)
+            expiresAt = uint64(block.timestamp) + MAX_HOLD;
+        }
         if (_payerSlot[payer] == 0) {
             if (_payers.length >= MAX_PAYERS) revert PayerRosterFull(); // H3 defense-in-depth
             _payerSlot[payer] = _payers.length + 1;
@@ -531,6 +541,9 @@ contract FastTandaBillV2 {
             }
         }
 
+        // SC-3 parity: On Fast twin, _allSettlementsDrained() == all prior rounds settled or refunded.
+        bool canRefreshExpiry = _allSettlementsDrained() && block.timestamp <= uint256(expiresAt);
+
         uint256 settlementId = settlements.length;
         // casting to 'uint64' is safe because block.timestamp < 2^64 until year 584 billion
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -547,11 +560,10 @@ contract FastTandaBillV2 {
         }));
         escrowBalance -= unsettled;
         settlementInitiated = true;
-        // Phase 2A: refresh the A10 rescue clock with this round (tracks the lineage
-        // initiatedAt + MAX_HOLD refund clock so direct-clone refundExpired() opens exactly
-        // when refundSettlement becomes available).
-        // forge-lint: disable-next-line(block-timestamp, unsafe-typecast)
-        expiresAt = uint64(block.timestamp) + MAX_HOLD;
+        if (canRefreshExpiry) {
+            // forge-lint: disable-next-line(block-timestamp, unsafe-typecast)
+            expiresAt = uint64(block.timestamp) + MAX_HOLD;
+        }
 
         for (uint256 i = 0; i < expenses.length; i++) {
             if (!expenses[i].settled) expenses[i].settled = true;
@@ -627,9 +639,41 @@ contract FastTandaBillV2 {
         if (_allSettlementsDrained()) settlementInitiated = false;
     }
 
+    /// @dev SC-1 parity: refunds `amount` back to actual payers according to `pulled[p]`
+    ///      (owner contribution first, then `_payers` bounded by `MAX_PAYERS`), decrementing
+    ///      `pulled` in lockstep before each transfer (CEI).
+    function _refundToPayers(uint256 amount) internal {
+        uint256 remaining = amount;
+        uint256 ownerPulled = pulled[owner];
+        if (ownerPulled != 0 && remaining != 0) {
+            uint256 ownerTake = ownerPulled < remaining ? ownerPulled : remaining;
+            unchecked {
+                pulled[owner] = ownerPulled - ownerTake;
+                remaining -= ownerTake;
+            }
+            SafeERC20Minimal.safeTransfer(token, owner, ownerTake);
+        }
+        uint256 n = _payers.length;
+        for (uint256 i = 0; i < n && remaining != 0; i++) {
+            address q = _payers[i];
+            uint256 pq = pulled[q];
+            if (pq == 0) continue;
+            uint256 take = pq < remaining ? pq : remaining;
+            unchecked {
+                pulled[q] = pq - take;
+                remaining -= take;
+            }
+            // forge-lint: disable-next-line(calls-loop)
+            SafeERC20Minimal.safeTransfer(token, q, take);
+        }
+        if (remaining != 0) {
+            SafeERC20Minimal.safeTransfer(token, owner, remaining);
+        }
+    }
+
     /// @notice Short-hold guarantee, other leg: if the roster never fully confirms within
-    ///         MAX_HOLD of initiation, escrow returns to this contract's funder side (owner,
-    ///         per Gap-3 owner-fronted ruling). Funds can never sit frozen indefinitely.
+    ///         MAX_HOLD of initiation, escrow returns to the actual payers via `pulled[p]`
+    ///         (SC-1 hardened). Funds can never sit frozen indefinitely.
     function refundSettlement(uint256 settlementId) external {
         if (!(_caller() == owner)) revert NotOwner();
         if (settlementId >= settlements.length) revert SettlementNotFound();
@@ -638,11 +682,9 @@ contract FastTandaBillV2 {
         // forge-lint: disable-next-line(block-timestamp)
         if (!(s.fullyConfirmedAt == 0 && block.timestamp >= uint256(s.initiatedAt) + MAX_HOLD)) revert RefundNotAvailable();
         s.refunded = true;
-        // Phase 2A/A8: offset the lineage refund against the payer ledger so sum(pulled)
-        // keeps reconciling custody after an owner-fronted MAX_HOLD refund.
-        _settlePulled(owner, s.totalAmount);
-        // CEI: flag set before external call
-        SafeERC20Minimal.safeTransfer(token, owner, s.totalAmount);
+        // SC-1 + CEI: flag set before transfers; refund s.totalAmount directly to actual payers.
+        _refundToPayers(s.totalAmount);
+        // forge-lint: disable-next-line(reentrancy-events)
         emit SettlementRefunded(settlementId, s.totalAmount);
         // BS-3.2/#185 LATCH-2 (refund leg, Fast port of V2's tail): refunded counts as drained
         // — the shares never left escrow. Clears the per-round freeze once the last round turns.
