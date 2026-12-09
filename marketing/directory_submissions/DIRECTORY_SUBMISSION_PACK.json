@@ -1,0 +1,119 @@
+{
+  "schema": "tandabill-directory-submission-pack/v1",
+  "updated_utc": "2026-12-09T13:58:00Z",
+  "directive": "t_9d107002",
+  "governance_note": "Zero autonomous external submissions, zero unsolicited upstream PRs, zero CAPTCHA bypass. Owner executes external 1-click commands or pastes directory forms directly.",
+  "canonical_assets": {
+    "website": "https://tandabill.world",
+    "miniapp_welcome": "https://app.tandabill.world/welcome",
+    "miniapp_try": "https://app.tandabill.world/try?invited=1",
+    "miniapp_create": "https://app.tandabill.world/create",
+    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/",
+    "circle_invite_kit": "https://fluxnimbusai.com/tandabill/invite/",
+    "support_changelog": "https://fluxnimbusai.com/tandabill/support/#shipped",
+    "mcp_endpoint": "https://fluxnimbusai.com/mcp",
+    "server_json_source": "https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json",
+    "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
+    "support_email": "support@fluxnimbusai.com",
+    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "chain_id": 480,
+    "mvp_protocol_fee_usd": "0.00",
+    "settlement_tokens": ["USDC", "WLD"],
+    "contracts": {
+      "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+      "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+      "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+      "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+    }
+  },
+  "submissions": [
+    {
+      "id": "official-mcp-registry",
+      "target": "Official MCP Registry (registry.modelcontextprotocol.io)",
+      "channel_number": 6,
+      "method": "CLI (owner GitHub auth)",
+      "command": "cd fluxnimbusai-web && npx -y @modelcontextprotocol/mcp-publisher login github && npx -y @modelcontextprotocol/mcp-publisher publish",
+      "payload_file": "fluxnimbusai-web/server.json",
+      "summary": "ai.fluxnimbusai/tandahbs-trust-bureau — Zero-paywall 6-chain zero-API AI Swarm Trust Score and Chain-480 non-custodial escrow advisor for World @usernames and 0x wallets."
+    },
+    {
+      "id": "awesome-mcp-servers",
+      "target": "punkpeye/awesome-mcp-servers & TensorBlock/awesome-mcp-servers",
+      "channel_number": 25,
+      "method": "Owner-gated PR (awesome list Finance/Crypto section)",
+      "markdown_entry": "- [TandaHBS Trust & TandaBill Escrow](https://fluxnimbusai.com/mcp) - Zero-paywall Streamable HTTP MCP server checking any World `@username` or `0x` wallet across 6 EVM chains (zero indexing APIs) with fair comfort caps and non-custodial World Chain (`480`) `$0.00`-fee `USDC`/`WLD` group split advice. [server.json](https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json)"
+    },
+    {
+      "id": "llms-txt-directories",
+      "target": "thedaviddias/llms-txt-hub · directory.llmstxt.cloud · llmstxt.site",
+      "channel_number": 8,
+      "method": "Directory submit / Owner-gated PR",
+      "urls": [
+        "https://fluxnimbusai.com/llms.txt",
+        "https://tandabill.world/llms.txt",
+        "https://app.tandabill.world/llms.txt"
+      ],
+      "description": "Non-custodial World Chain Mainnet (480) group bill-splitting & cultural savings circles ($0.00 fee, USDC/WLD, claimSettlement(), 72h refundExpired()) paired with 6-chain zero-API TandaHBS Trust Score."
+    },
+    {
+      "id": "a2a-registries",
+      "target": "a2a-registry.org · a2acards.com",
+      "channel_number": 5,
+      "method": "A2A Agent Card URL submission",
+      "agent_cards": [
+        "https://fluxnimbusai.com/.well-known/agent.json",
+        "https://tandabill.world/.well-known/agent.json",
+        "https://app.tandabill.world/.well-known/agent.json"
+      ],
+      "schema_version": "a2a-card/v1",
+      "auth_scheme": "none"
+    },
+    {
+      "id": "alchemy-dapp-store",
+      "target": "Alchemy Dapp Store (World Chain Payments & Consumer)",
+      "channel_number": 31,
+      "method": "Web form submit by owner",
+      "name": "TandaBill",
+      "tagline": "Non-custodial group bill splitting and cultural savings circles on World Chain ($0.00 MVP fee, USDC & WLD).",
+      "description": "Split dinner tabs, travel expenses, tandas, vaquinhas, and arisan circles in seconds. Escrow funds stay locked in immutable World Chain (480) contracts, release only via explicit claimSettlement(), and auto-unlock full permissionless refunds after 72h via refundExpired(). Paired with TandaHBS, a 6-chain zero-API behavioral counterparty comfort check.",
+      "categories": ["Payments", "Consumer", "Social", "World Chain"],
+      "links": {
+        "website": "https://tandabill.world",
+        "app": "https://app.tandabill.world/welcome",
+        "github": "https://github.com/FluxNimbusAi/tanda",
+        "support": "support@fluxnimbusai.com"
+      }
+    },
+    {
+      "id": "dappradar-worldchain",
+      "target": "DappRadar (World Chain Category)",
+      "channel_number": 32,
+      "method": "Developer dashboard submit by owner",
+      "chain": "World Chain (480)",
+      "contracts_to_track": [
+        "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+        "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+        "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a"
+      ],
+      "short_description": "Zero-fee ($0.00 MVP) non-custodial USDC/WLD group split and savings-circle escrow with 72h permissionless auto-refund on World Chain."
+    },
+    {
+      "id": "world-miniapp-store",
+      "target": "World App Mini App Store Metadata (app_d3f03e8bce15b7c4580069bf4ea882c2)",
+      "channel_number": 14,
+      "method": "World Developer Portal",
+      "keywords": [
+        "split bill",
+        "tanda",
+        "vaquinha",
+        "arisan",
+        "escrow",
+        "USDC",
+        "WLD",
+        "trust score"
+      ],
+      "locales": ["en", "es", "pt", "id"],
+      "entry_url": "https://app.tandabill.world/welcome"
+    }
+  ]
+}
