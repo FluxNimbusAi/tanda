@@ -197,6 +197,12 @@ jobs:
       - name: Nudge engine offline self-test
         run: python services/nudge_engine.py --self-test
 
+      - name: GPO pillar audit self-test and repo check
+        run: |
+          python scripts/gpo_pillar_audit.py --self-test
+          python scripts/gpo_pillar_audit.py
+          python scripts/river_customer_receipt.py --self-test
+
 
   # Provenance leg (Flux ruling 2026-11-22; t_flux_c4 draft hardened by
   # t_flux_c2). Rejects commits touching .worktrees/ paths unless the same

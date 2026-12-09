@@ -195,11 +195,154 @@ def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib
     return {"ok": not errors, "vector_hashes": vector_hashes, "errors": errors}
 
 
+def check_river_vault_invariants(tanda_root: pathlib.Path) -> dict[str, Any]:
+    """Verify TandaToken & TandaRiverVault source invariants match Phase-0/M4 guarantees."""
+    errors: list[str] = []
+    token_path = tanda_root / "contracts" / "TandaToken.sol"
+    vault_path = tanda_root / "contracts" / "TandaRiverVault.sol"
+
+    if not token_path.exists():
+        errors.append("Missing contracts/TandaToken.sol")
+    else:
+        token_src = token_path.read_text(encoding="utf-8")
+        token_lower = token_src.lower()
+        for snippet, label in (
+            ("33_000_000e18", "TOTAL_GENESIS 33_000_000e18"),
+            ("32_340_000e18", "98% CommunityRiverVault genesis mint"),
+            ("660_000e18", "2% POLVault genesis mint"),
+            (FOUNDER_WALLET, "founder exclusion in constructor"),
+        ):
+            if snippet.lower() not in token_lower:
+                errors.append(f"contracts/TandaToken.sol missing {label}")
+        if re.search(r"\bfunction\s+mint\b", token_src):
+            errors.append("contracts/TandaToken.sol exposes forbidden mint() selector")
+        for admin_kw in ("ownable", "onlyowner", "upgradeto"):
+            if re.search(rf"\b{admin_kw}\b", token_lower):
+                errors.append(f"contracts/TandaToken.sol contains forbidden admin marker {admin_kw!r}")
+
+    if not vault_path.exists():
+        errors.append("Missing contracts/TandaRiverVault.sol")
+    else:
+        vault_src = vault_path.read_text(encoding="utf-8")
+        vault_lower = vault_src.lower()
+        for snippet, label in (
+            (FOUNDER_WALLET, "FOUNDER_EXCLUDED address"),
+            ("max_epoch_decay_bps = 175", "175 bps decay cap"),
+            ("bps_denominator = 10_000", "10_000 bps denominator"),
+            ("epoch_duration = 7 days", "7-day epoch cadence"),
+            ("valid_ascent_mask = 0x3c", "B2..B5 valid ascent mask 0x3C"),
+            ("msg.sender == founder_excluded", "claimEpoch founder exclusion"),
+            ("(ascentbitmapafter & prev) != prev", "monotonic ascent bitmap check"),
+            ("(ascentbitmapafter & ~valid_ascent_mask) != 0", "ascent bitmap mask check"),
+            ("merkleproof.verifycalldata", "OpenZeppelin MerkleProof verification"),
+            ("totalcommittedunclaimed", "committed unclaimed reserve accounting"),
+            ("block.chainid", "EVM chainid leaf domain separation"),
+            ("address(this)", "vault address leaf domain separation"),
+            ("recycleexpiredepoch", "permissionless 365-day Jubilee recycle"),
+        ):
+            if snippet not in vault_lower:
+                errors.append(f"contracts/TandaRiverVault.sol missing invariant: {label}")
+        for admin_fn in (r"\bownable\b", r"\bonlyowner\b", r"\bupgradeto\b", r"\bfunction\s+(pause|unpause|sweep|withdraw|emergencywithdraw|mint)\b"):
+            if re.search(admin_fn, vault_lower):
+                errors.append(f"contracts/TandaRiverVault.sol exposes forbidden admin/escape hatch matching {admin_fn!r}")
+
+    return {"ok": not errors, "errors": errors}
+
+
+def check_copy_watermark_and_sacred_checkout(
+    tanda_root: pathlib.Path, workspace_root: pathlib.Path | None
+) -> dict[str, Any]:
+    """Enforce River watermark compliance, zero-fee honesty, and checkout separation from $TANDA."""
+    errors: list[str] = []
+    for req_doc in (
+        "docs/TANDA_RIVER_COPY_WATERMARK.md",
+        "docs/TANDAHBS_VOCABULARY_LOCK.md",
+        "docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md",
+    ):
+        if not (tanda_root / req_doc).exists():
+            errors.append(f"Missing required compliance/River doc: {req_doc}")
+
+    ssot_path = tanda_root / "scripts" / "ssot.json"
+    if not ssot_path.exists():
+        errors.append("Missing scripts/ssot.json")
+    else:
+        ssot = json.loads(ssot_path.read_text(encoding="utf-8"))
+        if ssot.get("zero_fee_mvp") is not True:
+            errors.append("scripts/ssot.json zero_fee_mvp must remain True while contracts are fee-free MVP")
+        if ssot.get("claim_fn") != "claimSettlement()":
+            errors.append(f"scripts/ssot.json claim_fn drift: {ssot.get('claim_fn')!r}")
+        banned = set(ssot.get("banned_terms", []))
+        for req_term in ("$WLD", "TBTS", "streaks"):
+            if req_term not in banned:
+                errors.append(f"scripts/ssot.json banned_terms missing {req_term!r}")
+
+    watermark_deny: tuple[tuple[str, re.Pattern[str]], ...] = (
+        ("passive_income", re.compile(r"\bpassive\s+income\b", re.IGNORECASE)),
+        ("earn_while_you_sleep", re.compile(r"\bearn\s+while\s+you\s+sleep\b", re.IGNORECASE)),
+        ("profit_share", re.compile(r"\bprofit[- ]share\b", re.IGNORECASE)),
+        ("revenue_share", re.compile(r"\brevenue[- ]share\b", re.IGNORECASE)),
+        ("apy", re.compile(r"\bapy\b", re.IGNORECASE)),
+        ("apr", re.compile(r"\bapr\b", re.IGNORECASE)),
+        ("dividend", re.compile(r"\bdividends?\b", re.IGNORECASE)),
+        ("yield", re.compile(r"\byield\b", re.IGNORECASE)),
+        ("moon", re.compile(r"\bmoon\b", re.IGNORECASE)),
+        ("fomo", re.compile(r"\bfomo\b", re.IGNORECASE)),
+    )
+
+    tanda_surfaces = [
+        tanda_root / "scripts" / "river_customer_receipt.py",
+        tanda_root / "scripts" / "river_epoch_ledger.py",
+        tanda_root / "scripts" / "build_epoch_input_480.py",
+    ]
+    for path in tanda_surfaces:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for label, pat in watermark_deny:
+            if pat.search(text):
+                errors.append(f"Watermark violation ({label}) in {path.relative_to(tanda_root)}")
+
+    if workspace_root is not None:
+        checkout_path = workspace_root / "tanda-miniapp" / "src" / "components" / "CreateBillForm" / "index.tsx"
+        if checkout_path.exists():
+            checkout_text = checkout_path.read_text(encoding="utf-8", errors="ignore")
+            sacred_deny: tuple[tuple[str, re.Pattern[str]], ...] = watermark_deny + (
+                ("cashtag_tanda", re.compile(r"\$tanda\b", re.IGNORECASE)),
+                ("tanda_river_vault", re.compile(r"\bTandaRiverVault\b")),
+                ("stake", re.compile(r"\bstak(e|ing)\b", re.IGNORECASE)),
+                ("airdrop", re.compile(r"\bairdrops?\b", re.IGNORECASE)),
+            )
+            for label, pat in sacred_deny:
+                if pat.search(checkout_text):
+                    errors.append(f"Sacred checkout violation ({label}) in tanda-miniapp CreateBillForm/index.tsx")
+
+        sibling_copy_surfaces = (
+            workspace_root / "tanda-miniapp" / "src" / "components" / "CommunityCard" / "index.tsx",
+            workspace_root / "tanda-miniapp" / "src" / "components" / "StewardshipCloseoutCard" / "index.tsx",
+            workspace_root / "tanda-miniapp" / "src" / "components" / "HbsTrustCard" / "index.tsx",
+            workspace_root / "tanda-miniapp" / "src" / "lib" / "tandaRiverUtility.ts",
+            workspace_root / "fluxnimbusai-web" / "skills" / "tandahbs-trust-bureau" / "SKILL.md",
+            workspace_root / "fluxnimbusai-web" / "api" / "mcp.js",
+            workspace_root / "fluxnimbusai-web" / "api" / "wallet-behavior.js",
+        )
+        for path in sibling_copy_surfaces:
+            if not path.exists():
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for label, pat in watermark_deny:
+                if pat.search(text):
+                    errors.append(f"Watermark violation ({label}) in {path.relative_to(workspace_root)}")
+
+    return {"ok": not errors, "errors": errors}
+
+
 def run_audit(tanda_root: pathlib.Path, workspace_root: pathlib.Path | None = None) -> dict[str, Any]:
     checks = {
         "token_receipt_parity": check_token_receipt_parity(tanda_root),
         "legacy_rewards_quarantine": check_legacy_rewards_quarantine(tanda_root),
         "river_v21_proofs": check_river_proofs(tanda_root),
+        "river_vault_invariants": check_river_vault_invariants(tanda_root),
+        "copy_watermark_and_sacred_checkout": check_copy_watermark_and_sacred_checkout(tanda_root, workspace_root),
         "ssot_and_band_parity": check_ssot_and_band_parity(tanda_root, workspace_root),
     }
     ok = all(item["ok"] for item in checks.values())
@@ -215,6 +358,7 @@ def run_selftest() -> int:
         (fake / "contracts").mkdir()
         (fake / "services").mkdir()
         (fake / "contracts" / "TandaToken.sol").write_text("contract TandaToken { function mint() external {} }", encoding="utf-8")
+        (fake / "contracts" / "TandaRiverVault.sol").write_text("contract TandaRiverVault { function sweep() external {} }", encoding="utf-8")
         (fake / "TOKEN_BUILD_RECEIPT.txt").write_text("source   contracts/TandaToken.sol sha256: " + ("0" * 64), encoding="utf-8")
         (fake / "services" / "rogue.py").write_text("ref = 'TandaRewards'\n", encoding="utf-8")
         bad = check_token_receipt_parity(fake)
@@ -222,7 +366,20 @@ def run_selftest() -> int:
         q_bad = check_legacy_rewards_quarantine(fake)
         assert q_bad["ok"] is False and "services/rogue.py" in q_bad["errors"][0], f"Expected quarantine hit, got {q_bad}"
 
-    print("GPO_PILLAR_AUDIT SELF-TEST: 3/3 PASS")
+        bad_vault = check_river_vault_invariants(fake)
+        assert bad_vault["ok"] is False and len(bad_vault["errors"]) >= 4, f"Expected vault failure detection, got {bad_vault}"
+
+        bad_ws = fake / "ws"
+        (bad_ws / "tanda-miniapp" / "src" / "components" / "CreateBillForm").mkdir(parents=True)
+        (bad_ws / "tanda-miniapp" / "src" / "components" / "CreateBillForm" / "index.tsx").write_text(
+            "<div>Stake $TANDA Vault for passive income</div>", encoding="utf-8"
+        )
+        bad_copy = check_copy_watermark_and_sacred_checkout(fake, bad_ws)
+        assert bad_copy["ok"] is False and any("Sacred checkout violation" in e for e in bad_copy["errors"]), (
+            f"Expected sacred checkout detection, got {bad_copy}"
+        )
+
+    print("GPO_PILLAR_AUDIT SELF-TEST: 5/5 PASS")
     return 0
 
 
