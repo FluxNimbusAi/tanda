@@ -202,6 +202,7 @@ jobs:
           python scripts/gpo_pillar_audit.py --self-test
           python scripts/gpo_pillar_audit.py
           python scripts/river_customer_receipt.py --self-test
+          python scripts/crown_token_deflation_sim.py --self-test
 
 
   # Provenance leg (Flux ruling 2026-11-22; t_flux_c4 draft hardened by
