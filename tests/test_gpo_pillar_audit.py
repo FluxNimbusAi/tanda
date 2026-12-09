@@ -10,7 +10,9 @@ if str(SCRIPTS_DIR) not in sys.path:
 from gpo_pillar_audit import (  # noqa: E402
     _FORBIDDEN_IP_DIGESTS,
     _scan_forbidden_ip_text,
+    check_copy_watermark_and_sacred_checkout,
     check_legacy_rewards_quarantine,
+    check_river_vault_invariants,
     check_token_receipt_parity,
     run_audit,
 )
@@ -23,6 +25,8 @@ class TestGpoPillarAudit(unittest.TestCase):
         res = run_audit(tanda_root, sibling_root)
         self.assertTrue(res["ok"], f"Expected clean GPO audit, got {res}")
         self.assertEqual(res["checks"]["river_v21_proofs"]["verified_leaves"], 3)
+        self.assertTrue(res["checks"]["river_vault_invariants"]["ok"])
+        self.assertTrue(res["checks"]["copy_watermark_and_sacred_checkout"]["ok"])
 
     def test_audit_script_contains_zero_plaintext_ip_weights(self) -> None:
         self.assertEqual(len(_FORBIDDEN_IP_DIGESTS), 4)
@@ -52,6 +56,34 @@ class TestGpoPillarAudit(unittest.TestCase):
             res = check_token_receipt_parity(root)
             self.assertFalse(res["ok"])
             self.assertGreaterEqual(len(res["errors"]), 2)
+
+    def test_river_vault_mutation_rejected_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="gpo_vault_mut_") as td:
+            root = pathlib.Path(td)
+            (root / "contracts").mkdir()
+            (root / "contracts" / "TandaToken.sol").write_text(
+                "contract TandaToken { function mint() external {} }", encoding="utf-8"
+            )
+            (root / "contracts" / "TandaRiverVault.sol").write_text(
+                "contract TandaRiverVault { function sweep() external {} }", encoding="utf-8"
+            )
+            res = check_river_vault_invariants(root)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("mint" in e for e in res["errors"]))
+            self.assertTrue(any("sweep" in e for e in res["errors"]))
+
+    def test_sacred_checkout_and_watermark_mutation_rejected(self) -> None:
+        tanda_root = pathlib.Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory(prefix="gpo_copy_mut_") as td:
+            fake_ws = pathlib.Path(td)
+            checkout_dir = fake_ws / "tanda-miniapp" / "src" / "components" / "CreateBillForm"
+            checkout_dir.mkdir(parents=True)
+            (checkout_dir / "index.tsx").write_text(
+                "<button>Stake $TANDA Vault for guaranteed APY</button>", encoding="utf-8"
+            )
+            res = check_copy_watermark_and_sacred_checkout(tanda_root, fake_ws)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("Sacred checkout violation" in e for e in res["errors"]))
 
 
 if __name__ == "__main__":
