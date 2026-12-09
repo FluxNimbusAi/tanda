@@ -210,6 +210,7 @@ def check_river_vault_invariants(tanda_root: pathlib.Path) -> dict[str, Any]:
             ("33_000_000e18", "TOTAL_GENESIS 33_000_000e18"),
             ("32_340_000e18", "98% CommunityRiverVault genesis mint"),
             ("660_000e18", "2% POLVault genesis mint"),
+            ("function burn(uint256", "deflationary burn(uint256) selector"),
             (FOUNDER_WALLET, "founder exclusion in constructor"),
         ):
             if snippet.lower() not in token_lower:
@@ -293,6 +294,8 @@ def check_copy_watermark_and_sacred_checkout(
         tanda_root / "scripts" / "river_customer_receipt.py",
         tanda_root / "scripts" / "river_epoch_ledger.py",
         tanda_root / "scripts" / "build_epoch_input_480.py",
+        tanda_root / "scripts" / "crown_token_deflation_sim.py",
+        tanda_root / "docs" / "TANDA_CROWN_TOKEN_ARCHITECTURE.md",
     ]
     for path in tanda_surfaces:
         if not path.exists():
