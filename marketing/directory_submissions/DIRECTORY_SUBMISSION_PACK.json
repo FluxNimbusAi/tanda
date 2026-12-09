@@ -29,6 +29,7 @@
   "submissions": [
     {
       "id": "official-mcp-registry",
+      "priority": "P0_CORE",
       "target": "Official MCP Registry (registry.modelcontextprotocol.io)",
       "channel_number": 6,
       "method": "CLI (owner GitHub auth)",
@@ -38,6 +39,7 @@
     },
     {
       "id": "awesome-mcp-servers",
+      "priority": "P0_CORE",
       "target": "punkpeye/awesome-mcp-servers & TensorBlock/awesome-mcp-servers",
       "channel_number": 25,
       "method": "Owner-gated PR (awesome list Finance/Crypto section)",
@@ -45,6 +47,7 @@
     },
     {
       "id": "llms-txt-directories",
+      "priority": "P0_CORE",
       "target": "thedaviddias/llms-txt-hub · directory.llmstxt.cloud · llmstxt.site",
       "channel_number": 8,
       "method": "Directory submit / Owner-gated PR",
@@ -57,6 +60,7 @@
     },
     {
       "id": "a2a-registries",
+      "priority": "P0_CORE",
       "target": "a2a-registry.org · a2acards.com",
       "channel_number": 5,
       "method": "A2A Agent Card URL submission",
@@ -70,6 +74,7 @@
     },
     {
       "id": "alchemy-dapp-store",
+      "priority": "P1_SCALE",
       "target": "Alchemy Dapp Store (World Chain Payments & Consumer)",
       "channel_number": 31,
       "method": "Web form submit by owner",
@@ -86,6 +91,7 @@
     },
     {
       "id": "dappradar-worldchain",
+      "priority": "P1_SCALE",
       "target": "DappRadar (World Chain Category)",
       "channel_number": 32,
       "method": "Developer dashboard submit by owner",
@@ -99,6 +105,7 @@
     },
     {
       "id": "world-miniapp-store",
+      "priority": "P1_SCALE",
       "target": "World App Mini App Store Metadata (app_d3f03e8bce15b7c4580069bf4ea882c2)",
       "channel_number": 14,
       "method": "World Developer Portal",

@@ -1,6 +1,7 @@
 # Top 50 Low-Ego, High-Value-Add Promotion Playbook for TandaBill & TandaHBS Trust
 
 > **Owner Role:** VP of Users and Comms (`vpg_users`)  
+> **Execution Strategy (Read First):** [VPGU_LOW_EGO_HIGH_VALUE_STRATEGY.md](./VPGU_LOW_EGO_HIGH_VALUE_STRATEGY.md) distills these 50 tactics into **3 compounding flywheels** (`P0 Core 12`, `P1 Next 10`, and `28 Cut/Deferred`).  
 > **Directive:** `t_9d107002` (Wave 107) · **Ethos Lock:** `$0.00` (`0 bps`) live MVP protocol fee · `USDC` & `WLD` only · Non-custodial World Chain Mainnet (`480`) `claimSettlement()` & `72h refundExpired()` · `0` immediate HBS points on raw clicks (`no streaks`) · Real settled escrows build verifiable `TandaHBS` standing (`B1 -> B5`) · Verified UX, locale, and security feedback shipped in merged PRs earns Stage-6 Co-Builder PR Attribution (`KZ-SHIPPED-*`) and Gate-0 Contribution Ledger recognition · Zero unauthorized third-party spam, zero CAPTCHA bypass, zero autonomous X/Telegram publishing (`VOICE_GUIDE.md`).
 
 Every channel below answers one low-ego question first: **"What genuine, verifiable value does the user, host, developer, or AI agent get before they ever risk a single cent?"**
