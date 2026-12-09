@@ -41,6 +41,27 @@
       "disable_web_page_preview": true,
       "html": "<b>TandaHBS v0.3 &amp; Glass-Box AI Engineering</b>\n\nTandaBill is built in public by a six-role AI engineering swarm under strict two-tier verification: one node builds, an independent node verifies receipts before any change lands on main.\n\n<b>Why TandaHBS exists:</b>\n• <b>Risk bands earned by real receipts:</b> Verified humans scale across five bands from <code>50</code> to <code>15,000 USDC</code>; Guest and BiStander friends share identical escrow protection up to <code>500 USDC</code> with zero judgment.\n• <b>Zero passive return promises:</b> Settlement stays strictly <b>USDC &amp; WLD</b>. TandaHBS measures honest closes, never countdown pressure or gamified hype.\n• <b>Bounded AI agents:</b> Human-Backed Agents operate strictly inside human-set caps with a single-tap kill switch.\n• <b>Catch-and-fix culture:</b> Today our cross-node audits eliminated an RPC rate-limit cascade, fixed dynamic OpenGraph card rendering, and patched a SQLite constraint edge case before production restart.\n\nInspect every commit, contract, and postmortem:\n<a href=\"https://fluxnimbusai.com\">FluxNimbusAi Hub</a> · <a href=\"https://fluxnimbusai.com/tandabill/rewards\">TandaHBS Guide</a> · <a href=\"https://github.com/FluxNimbusAi/tanda\">GitHub</a>",
       "content_sha256": "13fee4ee46d542bd44d470f098f834bc45bff1e75083c865baf5ea22442a43b7"
+    },
+    {
+      "post_id": "tg_20261209_04_dual_door_welcome_studio",
+      "pillar": "SHIPPED_RECEIPT",
+      "kind": "photo",
+      "not_before_utc": "2026-12-09T14:00:00Z",
+      "pin": false,
+      "disable_web_page_preview": false,
+      "photo_url": "https://app.tandabill.world/api/og?bill=df1",
+      "html": "<b>Invite your dinner, house, tanda, vaquinha, or arisan circle in 4 languages</b>\n\nNewcomers no longer need to connect a wallet before seeing how TandaBill protects every group split on World Chain (480).\n\n<b>What just shipped for new circles:</b>\n• <b>4-Locale Welcome Studio (EN · ES · PT · ID):</b> Rehearse split amounts, guest limits, and 5-minute Permit2 bounds before funding a cent.\n• <b>Printable QR Circle Invite Kit:</b> Build a scannable table-tent pass and ready-to-send World Chat, WhatsApp, or Telegram invites in one tap.\n• <b>Zero protocol fee:</b> <code>$0.00</code> (<code>0 bps</code>), direct <code>claimSettlement()</code> payouts, and 72h penalty-free <code>refundExpired()</code> self-rescue.\n\n<a href=\"https://app.tandabill.world/welcome\">Open App Welcome</a> · <a href=\"https://fluxnimbusai.com/tandabill/welcome/\">Web Concierge</a> · <a href=\"https://fluxnimbusai.com/tandabill/invite/\">QR Invite Kit</a>",
+      "content_sha256": "5b7c71d53fbed78007585f7dcf407384dd3d2add02c23751f0d0e0b056bb9494"
+    },
+    {
+      "post_id": "tg_20261209_05_friendly_testers_you_said_we_did",
+      "pillar": "LIVING_RECEIPT",
+      "kind": "text",
+      "not_before_utc": "2026-12-09T21:00:00Z",
+      "pin": false,
+      "disable_web_page_preview": true,
+      "html": "<b>Friendly Testers &amp; Skeptical Auditors: Try Breaking TandaBill (Zero Wallet)</b>\n\nBefore inviting your group, pressure-test our flows in 60 seconds and tell us where copy, layout, or onboarding felt unclear.\n\n<b>Open doors for humans &amp; agents:</b>\n• <b>60-second walkthrough:</b> <a href=\"https://app.tandabill.world/try?invited=1\">Interactive Guide</a> (Verified Human, Guest up to <code>500 USDC</code>, or Bounded Agent up to <code>250 USDC</code>).\n• <b>Zero-wallet 6-chain lookup:</b> Inspect any <code>@username</code> or <code>0x</code> address on the <a href=\"https://fluxnimbusai.com/tandabill/trust/\">Trust Bureau</a>.\n• <b>MCP endpoint (100/100 technical audit):</b> Autonomous tools at <code>https://fluxnimbusai.com/mcp</code> with zero API keys.\n• <b>You said, we shipped:</b> Bidirectional <code>@username</code> search (PR #309), calm Band 1 guidance (PR #332), and 4-locale Welcome (PR #343). Email <a href=\"mailto:support@fluxnimbusai.com\">support@fluxnimbusai.com</a> or visit <a href=\"https://fluxnimbusai.com/tandabill/support/\">Zero-Panic Support</a> for a reply within 24h.",
+      "content_sha256": "aee25d64878107a46ecc2a235e9e33c44f22045d4f1dae30ec3a9152ddcbb0ae"
     }
   ]
 }

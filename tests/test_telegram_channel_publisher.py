@@ -20,7 +20,7 @@ class TelegramChannelPublisherTests(unittest.TestCase):
         q = json.loads(pub.DEFAULT_QUEUE_PATH.read_text(encoding="utf-8"))
         rep = pub.validate_queue(q)
         self.assertTrue(rep["ok"], rep["errors"])
-        self.assertEqual(rep["post_count"], 3)
+        self.assertEqual(rep["post_count"], 5)
         self.assertEqual(rep["chat_id"], "@TandaBill")
 
     def test_denies_ssot_watermark_html_emdash_and_bot_handle_leaks(self):
@@ -129,7 +129,7 @@ class TelegramChannelPublisherTests(unittest.TestCase):
             self.assertTrue(r3["ok"] and r3["action"] == "published", r3)
             self.assertEqual(r3["post_id"], "tg_20261208_03_glassbox_swarm_hbs")
 
-            # 22:00Z replay -> queue exhausted, none_due
+            # 22:00Z on Dec 8 -> posts #4/#5 gated until 2026-12-09T14:00:00Z
             r4 = pub.publish_due(
                 queue_path=pub.DEFAULT_QUEUE_PATH,
                 state_dir=sdir,
@@ -139,7 +139,43 @@ class TelegramChannelPublisherTests(unittest.TestCase):
                 api_caller=fake_api,
             )
             self.assertEqual(r4["action"], "none_due")
-            self.assertIsNone(r4["next_due_utc"])
+            self.assertEqual(r4["next_due_utc"], "2026-12-09T14:00:00Z")
+
+            # 14:05Z on Dec 9 -> Post #4 due & published
+            r5 = pub.publish_due(
+                queue_path=pub.DEFAULT_QUEUE_PATH,
+                state_dir=sdir,
+                now_ts=pub.parse_utc_iso("2026-12-09T14:05:00Z"),
+                env=env,
+                fetcher=fake_fetch,
+                api_caller=fake_api,
+            )
+            self.assertTrue(r5["ok"] and r5["action"] == "published", r5)
+            self.assertEqual(r5["post_id"], "tg_20261209_04_dual_door_welcome_studio")
+
+            # 21:05Z on Dec 9 -> Post #5 due & published
+            r6 = pub.publish_due(
+                queue_path=pub.DEFAULT_QUEUE_PATH,
+                state_dir=sdir,
+                now_ts=pub.parse_utc_iso("2026-12-09T21:05:00Z"),
+                env=env,
+                fetcher=fake_fetch,
+                api_caller=fake_api,
+            )
+            self.assertTrue(r6["ok"] and r6["action"] == "published", r6)
+            self.assertEqual(r6["post_id"], "tg_20261209_05_friendly_testers_you_said_we_did")
+
+            # 22:00Z on Dec 9 -> queue exhausted, none_due
+            r7 = pub.publish_due(
+                queue_path=pub.DEFAULT_QUEUE_PATH,
+                state_dir=sdir,
+                now_ts=pub.parse_utc_iso("2026-12-09T22:00:00Z"),
+                env=env,
+                fetcher=fake_fetch,
+                api_caller=fake_api,
+            )
+            self.assertEqual(r7["action"], "none_due")
+            self.assertIsNone(r7["next_due_utc"])
 
     def test_hardlock_state_paths_denied(self):
         res = pub.publish_due(
