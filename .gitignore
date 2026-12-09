@@ -1,10 +1,11 @@
 out/
 cache/
 .env
+.env.*
 *.swp
 *.swo
 __pycache__/
-*.pyc
+*.py[cod]
 
 # stray pre-w10 root copy (Flux housekeeping 2026-11-19): canonical indexer is services/bill_index.py
 bill_index.py
@@ -18,18 +19,23 @@ scratch/
 solc-*.exe
 tanda_solc_json_input.json
 
-# ENGINE-79 2026-11-28: secret-shaped variants that escaped exact-.env rule
+# ENGINE-79 2026-11-28 + SEC-02 2026-12-09: secret-shaped variants and vault/keystore files
 .env*
+*.env
+!.env.example
+!.env.sample
 *.pem
 *.key
+*.p12
+*.pfx
 secrets/
-*.env
 
-# ENGINE-88 2026-11-28: key-material filename coverage (continuity tick, follow-up of ENGINE-87 sweep gaps)
+# ENGINE-88 2026-11-28 + SEC-02 2026-12-09: key-material and vault filename coverage
 id_ed25519
 id_rsa
 id_ecdsa
 wallet.json
+keystore.json
 keystore/
 *.keystore
 UTC--*
@@ -37,3 +43,6 @@ UTC--*
 credentials
 worldcoin-mcp-key*
 .mcp*
+.hermes-secrets*
+vault.key
+vault.json.enc

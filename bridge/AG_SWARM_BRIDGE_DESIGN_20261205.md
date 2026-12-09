@@ -1,8 +1,8 @@
 # AG<->SWARM BRIDGE DESIGN v0 (2026-12-05, Nimbus; wiring gated on ADR-ESC-001 lock + web#22 composite)
 
 Goal per owner: two-way sight, zero sprawl, no new ports, anti-collision law enforced BY DESIGN.
-Runtime: C:\Users\dbvis\python-standalone only (stdlib, zero pip installs). Sandbox root:
-C:\Users\dbvis\antigravity-workbench (the ONLY writable surface for AG).
+Runtime: <LOCAL_WORKSPACE>/python-standalone only (stdlib, zero pip installs). Sandbox root:
+<LOCAL_WORKSPACE>/antigravity-workbench (the ONLY writable surface for AG).
 
 ## AG -> Swarm (push, hook-based)
 .agents/hooks.json in workbench, two entries:

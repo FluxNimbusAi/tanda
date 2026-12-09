@@ -43,6 +43,10 @@ on:
 jobs:
   reproducible-build:
     runs-on: ubuntu-latest
+    env:
+      # Single source of truth for the toolchain pins (cache key + install), matching ci.yml.
+      FOUNDRY_VERSION: v1.9.0
+      FOUNDRYUP_COMMIT: a27902ef04dcb43061fabf343365cb5afc95fc48
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,10 +55,46 @@ jobs:
           # is cheap (same reasoning as the ci.yml provenance job).
           fetch-depth: 0
 
-      - name: Install Foundry (pinned v1.9.0)
-        uses: foundry-rs/foundry-toolchain@v1
+      - name: Restore cached Foundry toolchain
+        id: foundry-cache
+        uses: actions/cache@v4
         with:
-          version: v1.9.0
+          path: |
+            ~/.foundry/bin
+            ~/.foundry/compilers
+          key: foundry-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_VERSION }}-foundryup-${{ env.FOUNDRYUP_COMMIT }}
+
+      - name: Put (cached) toolchain on PATH
+        run: echo "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+
+      - name: Install Foundry (pinned v1.9.0 + sha256; skipped on cache hit)
+        if: steps.foundry-cache.outputs.cache-hit != 'true'
+        env:
+          SHA_AMD64: 8d17599b42e3139f1a9c171be3798c4ed8e743ae17b84cc3435e57bf2a51ae99
+          SHA_ARM64: 22d3060fa83515fb901690a2c59a5f552bd41c241886195b2159562fc4947abc
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64)  ARCH_TAG=amd64;  EXPECTED="$SHA_AMD64" ;;
+            aarch64) ARCH_TAG=arm64;  EXPECTED="$SHA_ARM64" ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          ASSET="foundry_${FOUNDRY_VERSION}_linux_${ARCH_TAG}.tar.gz"
+          URL="https://github.com/foundry-rs/foundry/releases/download/${FOUNDRY_VERSION}/${ASSET}"
+          mkdir -p "$HOME/.foundry/bin"
+          TMP="$(mktemp -d)"
+          curl -fSL --retry 8 --retry-all-errors --retry-delay 5 \
+               --connect-timeout 20 -o "$TMP/$ASSET" "$URL"
+          echo "$EXPECTED  $TMP/$ASSET" | sha256sum -c -
+          tar -xzf "$TMP/$ASSET" -C "$TMP"
+          find "$TMP" -maxdepth 2 -type f ! -name '*.tar.gz' -exec mv -t "$HOME/.foundry/bin/" {} +
+          test -x "$HOME/.foundry/bin/forge"
+          rm -rf "$TMP"
+
+      - name: Show forge version
+        run: |
+          forge --version | tee forge-version.txt
+          grep -F "1.9.0" forge-version.txt
 
       - name: Set up Python (pinned 3.12)
         uses: actions/setup-python@v5

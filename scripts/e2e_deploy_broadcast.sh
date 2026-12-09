@@ -44,17 +44,21 @@ fi
 export FORGE_BIN="$FORGE" ANVIL_BIN="$ANVIL" CAST_BIN="$CAST"
 
 PORT="${ANVIL_PORT:-8545}"
-# Anvil genesis account #0 (public, deterministic, dev-only key).
-KEY="${DEPLOY_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}"
 # USDC stand-in: the constructors store the token address with no code check
 # (contracts/TandaBill.sol `constructor(IERC20 _token) { token = _token; ... }`),
 # so any well-formed address deploys. Anvil account #1 keeps this receipt honest
 # as an anvil-ecosystem proof - NOT a 4801 mainnet deploy.
 USDC="${USDC_STANDBY:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}"
-RPC="http://127.0.0.1:${PORT}"
+RPC="${RPC:-${RPC_URL:-http://127.0.0.1:${PORT}}}"
 PROOF="${PROOF_OUT:-proofs/ENGINE31_ANVIL_BROADCAST_$(date -u +%Y%m%d).json}"
-DEPLOYER="$("$CAST" wallet address --private-key "$KEY")"
-case "$DEPLOYER" in 0x[0-9a-fA-F][0-9a-fA-F]*) ;; *) echo "FATAL: bad derived deployer: $DEPLOYER" >&2; exit 1 ;; esac
+
+# SEC-05 pre-flight: never fall back to the public Anvil key against non-loopback RPCs.
+if [ -z "${DEPLOY_KEY:-}" ]; then
+  if [[ ! "$RPC" =~ ^https?://(127\.0\.0\.1|localhost)(:[0-9]+)?(/.*)?$ ]]; then
+    echo "FATAL (SEC-05): DEPLOY_KEY is unset and RPC ($RPC) is not loopback (127.0.0.1 or localhost); refusing Anvil dev key fallback" >&2
+    exit 1
+  fi
+fi
 
 # Repo-local scratch: MSYS /tmp is invisible to native binaries (forge/anvil and
 # the Hermes-bundled python.exe are all native on this host) - keep paths relative.
@@ -69,19 +73,38 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Node readiness: poll eth_chainId for 0x7a69 (31337), max ~10s.
+# Node readiness: poll eth_chainId until RPC responds, max ~10s.
 READY=0
 for _ in $(seq 1 20); do
   if curl -s -m 2 -X POST -H 'content-type: application/json' \
       --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$RPC" \
-      2>/dev/null | grep -q 0x7a69; then READY=1; break; fi
+      2>/dev/null | grep -q '"result"[[:space:]]*:[[:space:]]*"0x'; then READY=1; break; fi
   sleep 0.5
 done
 if [ "$READY" != 1 ]; then
-  echo "FATAL: anvil never answered eth_chainId on $RPC" >&2
+  echo "FATAL: RPC never answered eth_chainId on $RPC" >&2
   tail -n 5 "$OUT/anvil.log" >&2 || true
   exit 1
 fi
+
+# SEC-05 key resolution: if DEPLOY_KEY is unset, require BOTH loopback RPC AND live chain-id 31337.
+if [ -n "${DEPLOY_KEY:-}" ]; then
+  KEY="$DEPLOY_KEY"
+else
+  if [[ ! "$RPC" =~ ^https?://(127\.0\.0\.1|localhost)(:[0-9]+)?(/.*)?$ ]]; then
+    echo "FATAL (SEC-05): DEPLOY_KEY is unset and RPC ($RPC) is not loopback (127.0.0.1 or localhost); refusing Anvil dev key fallback" >&2
+    exit 1
+  fi
+  ACTUAL_CHAIN_ID="$("$CAST" chain-id --rpc-url "$RPC" 2>/dev/null | tr -d '[:space:]' || true)"
+  if [ "$ACTUAL_CHAIN_ID" != "31337" ]; then
+    echo "FATAL (SEC-05): DEPLOY_KEY is unset and cast chain-id on $RPC returned '${ACTUAL_CHAIN_ID:-unreachable}' (expected 31337); refusing Anvil dev key fallback" >&2
+    exit 1
+  fi
+  # Anvil genesis account #0 (public, deterministic, dev-only key — loopback + chain-id 31337 verified).
+  KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+fi
+DEPLOYER="$("$CAST" wallet address --private-key "$KEY")"
+case "$DEPLOYER" in 0x[0-9a-fA-F][0-9a-fA-F]*) ;; *) echo "FATAL: bad derived deployer: $DEPLOYER" >&2; exit 1 ;; esac
 
 export USDC_ADDRESS="$USDC"
 echo "== TandaDeploy.s.sol (V1 mainline) =="

@@ -10,6 +10,7 @@ Decode ground truth (verified live 2026-11-16 against smoke tx
   topic0 = 0xb6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9
   topics 1-3 = bill, creator, token (indexed); data word 0 = seatCount.
 """
+import hmac
 import json
 import os
 import re
@@ -19,6 +20,10 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+_LOOPBACK_HOST_RE = re.compile(
+    r"^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$", re.IGNORECASE
+)
 
 # Track A incident 2026-11-17: launching from services/ silently forked the ledger
 # onto a fresh empty sibling DB while consumers (Next /api/seat-grants default
@@ -999,7 +1004,37 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _host_allowed(self):
+        hdrs = getattr(self, "headers", None)
+        if hdrs is None:
+            return True
+        host = hdrs.get("Host")
+        if host is None:
+            return True
+        host_s = host.strip()
+        if not host_s:
+            return False
+        if _LOOPBACK_HOST_RE.fullmatch(host_s):
+            return True
+        override = (os.environ.get("BILL_INDEX_ALLOW_HOST") or "").strip()
+        if not override:
+            return False
+        if override in ("*", "1", "true", "TRUE"):
+            return True
+        host_only = (
+            host_s.rsplit(":", 1)[0]
+            if (not host_s.startswith("[") and ":" in host_s)
+            else host_s
+        )
+        allowed = {item.strip().lower() for item in override.split(",") if item.strip()}
+        return host_s.lower() in allowed or host_only.lower() in allowed
+
     def do_POST(self):
+        if not self._host_allowed():
+            return self._json(403, {"error": "forbidden host"})
+        hdrs = getattr(self, "headers", None)
+        if hdrs is not None and hdrs.get("Origin") is not None and not self._authed():
+            return self._json(403, {"error": "cross-origin POST requires bearer auth"})
         if self.path == "/api/track":
             # G2G-6 (analytics funnel): keyed event ingest. The BROWSER NEVER
             # HOLDS THE KEY - the Next /api/track route proxies server-side
@@ -1110,8 +1145,19 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(201, dict(row))
 
     def _authed(self):
-        got = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
-        return bool(got) and got == _write_key()
+        raw = (self.headers.get("Authorization") or "").strip()
+        if raw[:7].lower() != "bearer ":
+            return False
+        got = raw[7:].strip()
+        if not got:
+            return False
+        try:
+            expected = _write_key()
+        except OSError:
+            return False
+        return bool(expected) and hmac.compare_digest(
+            got.encode("utf-8"), expected.encode("utf-8")
+        )
 
     def _handle_grant(self):
         """W10 P1.1 ingest: verified-proof rows land ONLY through this writer
@@ -1408,6 +1454,8 @@ class Handler(BaseHTTPRequestHandler):
                                 "total_unclaimed_units": total, "indexed": True})
 
     def do_GET(self):
+        if not self._host_allowed():
+            return self._json(403, {"error": "forbidden host"})
         if self.path.startswith("/api/funnel"):
             return self._handle_funnel()
         if self.path.startswith("/api/bills-for"):

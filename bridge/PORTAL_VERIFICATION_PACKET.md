@@ -37,7 +37,7 @@ Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single re
 - rp_id: rp_4fbd445435612f67 — mode managed, status registered (production AND staging)
 - signer_address (ROTATED, LIVE): **0x881D8EF5174CC57393120a9B798462F96d107975** — live Portal MCP get_world_id_signing_key(app_d3f03e8b) reads 2026-12-03 @16:50:06Z & 16:59:20Z, bogus-control calibrated; this is what Vercel RP_SIGNING_KEY holds and the running app mints from (live mint+ecrecover confirms). The ADR-0012 on-chain/pre-rotation anchor 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 is SUPERSEDED (stale snapshot below). Signing private key = vault_27d57c5bc0d9 (DOC2).
 - SYNC GATE: synced.production=false, synced.staging=false; on_chain initialized both envs. Sync-gate law: no production verify legs until synced=true. Delta-poll status_endpoint /api/v4/rp-status/rp_4fbd445435612f67 on own channel before submission.
-- SECURITY FLAG: the portal team API key file (world_portal_team_key.txt) is PLAINTEXT, not a vault pointer; its first line entered a tool-output surface during this readback (head -4 diagnostic). Rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane. File should move to vault-pointer form.
+- SECURITY FLAG: the portal team API key (`<VAULT_MANAGED_SECRET>`) must reside exclusively in vault-managed form; rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane.
 
 ---
 ## Mini App Permissions form — verified values (2026-12-03, guru request; Nimbus)
