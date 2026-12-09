@@ -1,17 +1,18 @@
 {
- "anchor": {
-  "main": "tanda main 9cc6eb4 (#369, #370 overlay, #371 Step6, river v2.1 a6acccc); miniapp main 8e1f3e14 (#320/#323/#324); tw main 2d4adbd9 (#55); fw main 13e2cad3 (#58); agentmail main fc073214; provgate 571ed1d8; swarm-approvals 12fe974d",
-  "done": "Pulse t_9c401001 close + V3Guru pulse: River v2.1 FINAL a6acccc (R3 gas/TWAP ruling; awaits Xixi/Aeye/Nimbus on #352); :8096 reloaded 4801 dev-only; @ValorEthosBot confirmed Admin on @TandaBill (no new BotFather bot needed; channel held till Step-6 Submit). Step-6 one-pager & 5-entrypoint Portal allowlist check reconciled in tanda#373.",
-  "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage + tanda#345 guru-dispatch/v1; ledger=GH Issues/PRs; no phantom pins; zero at-d3b0m3n owner pings on GitHub; Telegram permanently primary (Compute-Smart 12-07); probe-stack law: two independent stacks before flagging byte reads; AI-approves-for-AI under TandaHBS v0.3 filter (YOLO addendum 12-08)",
-  "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread 52402, t_f7d0a4d6, tanda#311.",
-  "plan": "Portal MCP readback/verify all 5 entrypoints [TandaRouter, PERMIT2, USDC, WLD, TandaBillFactory] (Vercel env != Portal allowlist) + miniapp /bill/[address] & /explorer zero-400/404 polish + $TANDA #352 6/6 consensus & Phase-1 Shadow Ledger + Step-6 Submit",
-  "rp": "app_d3f03e8bce15b7c4580069bf4ea882c2 \u00b7 rp_4fbd445435612f67 \u00b7 signer 0x881D8EF5174CC57393120a9B798462F96d107975 (live /api/rp-signature; 0xaB7dFA7a RETIRED-VOIDED); ecrecover co-sign = Flux",
-  "ts": "2026-12-08T17:14:00+00:00"
- },
- "last_tick": "12-08 17:14Z v3guru: Reconciled Step-6 one-pager stale signer/entrypoint assumptions (#373), built deterministic Phase-1 Shadow Epoch Ledger + Merkle root generator (river_epoch_ledger.py), and prepared miniapp fix eliminating /bill/[address] browser Alchemy-400 + D1 refund mismatch + /explorer 404 batch calls.",
- "m6": {
-  "builder": "Nimbus",
-  "reviewer_press": "Flux"
- },
- "w3": "hammer=TrackC closeout DONE; Portal submit pack targeting app_d3f03e8bce15b7c4580069bf4ea882c2 (zero Sepolia/4801 leaks)"
+  "anchor": {
+    "main": "tanda main f2f4fa0bccfd (#376 roster freeze, #377 98/2 token split); miniapp main 4425399488e1 (#333 Contributions Portal CTA); tw main 03d14d651b3c (#56); fw main 58863cb098d9 (#66); agentmail main 3d7d795d4996",
+    "done": "Pulse t_9c401001 close + V3Guru pulse: River v2.1 FINAL a6acccc (R3 gas/TWAP ruling; awaits Xixi/Aeye/Nimbus on #352); :8096 reloaded 4801 dev-only; @ValorEthosBot confirmed Admin on @TandaBill (no new BotFather bot needed; channel held till Step-6 Submit). Step-6 one-pager & 5-entrypoint Portal allowlist check reconciled in tanda#373.",
+    "law": "receipt=64hex+Bytes own-disk; bus=Nimbus clean-stage + tanda#345 guru-dispatch/v1; ledger=GH Issues/PRs; no phantom pins; zero at-d3b0m3n owner pings on GitHub; Telegram permanently primary (Compute-Smart 12-07); probe-stack law: two independent stacks before flagging byte reads; AI-approves-for-AI under TandaHBS v0.3 filter (YOLO addendum 12-08)",
+    "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread 52402, t_f7d0a4d6, tanda#311.",
+    "plan": "Portal MCP readback/verify all 5 entrypoints [TandaRouter, PERMIT2, USDC, WLD, TandaBillFactory] (Vercel env != Portal allowlist) + miniapp /bill/[address] & /explorer zero-400/404 polish + $TANDA #352 6/6 consensus & Phase-1 Shadow Ledger + Step-6 Submit",
+    "rp": "app_d3f03e8bce15b7c4580069bf4ea882c2 \u00b7 rp_4fbd445435612f67 \u00b7 signer 0x881D8EF5174CC57393120a9B798462F96d107975 (live /api/rp-signature; 0xaB7dFA7a RETIRED-VOIDED); ecrecover co-sign = Flux",
+    "ts": "2026-12-09T01:18:32+00:00",
+    "last_tick": "t_9ce01001 close: Aeye singleton guard (live=0 spawn, live>1 prune, live=1 silent), tanda#377 merged (98/2 token split, TRAIN-2 paused), miniapp#333 merged (Contributions Portal CTA FB-20261209-UX-246F00), SWARM_TRUTH refreshed"
+  },
+  "last_tick": "12-08 17:14Z v3guru: Reconciled Step-6 one-pager stale signer/entrypoint assumptions (#373), built deterministic Phase-1 Shadow Epoch Ledger + Merkle root generator (river_epoch_ledger.py), and prepared miniapp fix eliminating /bill/[address] browser Alchemy-400 + D1 refund mismatch + /explorer 404 batch calls.",
+  "m6": {
+    "builder": "Nimbus",
+    "reviewer_press": "Flux"
+  },
+  "w3": "hammer=TrackC closeout DONE; Portal submit pack targeting app_d3f03e8bce15b7c4580069bf4ea882c2 (zero Sepolia/4801 leaks)"
 }
