@@ -72,6 +72,151 @@ def _sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_KECCAK_RC = (
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+)
+_KECCAK_ROT = (
+    (0, 36, 3, 41, 18),
+    (1, 44, 10, 45, 2),
+    (62, 6, 43, 15, 61),
+    (28, 55, 25, 21, 56),
+    (27, 20, 39, 8, 14),
+)
+_M64 = (1 << 64) - 1
+
+
+def _keccak_rol(x: int, n: int) -> int:
+    n %= 64
+    return ((x << n) | (x >> (64 - n))) & _M64 if n else x
+
+
+def _keccak_f(a: list[list[int]]) -> list[list[int]]:
+    for rnd in range(24):
+        c = [a[x][0] ^ a[x][1] ^ a[x][2] ^ a[x][3] ^ a[x][4] for x in range(5)]
+        d = [c[(x - 1) % 5] ^ _keccak_rol(c[(x + 1) % 5], 1) for x in range(5)]
+        for x in range(5):
+            for y in range(5):
+                a[x][y] ^= d[x]
+        b = [[0] * 5 for _ in range(5)]
+        for x in range(5):
+            for y in range(5):
+                b[y][(2 * x + 3 * y) % 5] = _keccak_rol(a[x][y], _KECCAK_ROT[x][y])
+        for x in range(5):
+            for y in range(5):
+                a[x][y] = b[x][y] ^ ((~b[(x + 1) % 5][y] & _M64) & b[(x + 2) % 5][y])
+        a[0][0] ^= _KECCAK_RC[rnd]
+    return a
+
+
+def keccak256(data: bytes) -> bytes:
+    """Pure-Python Ethereum Keccak-256 (0x01 pad; stdlib-only)."""
+    rate = 136
+    st = [[0] * 5 for _ in range(5)]
+    padded = bytearray(data)
+    padded.append(0x01)
+    while len(padded) % rate != 0:
+        padded.append(0x00)
+    padded[-1] |= 0x80
+    for off in range(0, len(padded), rate):
+        blk = padded[off : off + rate]
+        for i in range(rate // 8):
+            st[i % 5][i // 5] ^= int.from_bytes(blk[i * 8 : (i + 1) * 8], "little")
+        _keccak_f(st)
+    out = bytearray()
+    while len(out) < 32:
+        for i in range(rate // 8):
+            out += st[i % 5][i // 5].to_bytes(8, "little")
+            if len(out) >= 32:
+                break
+    return bytes(out[:32])
+
+
+def _abi_address_word(entity_id: str) -> bytes:
+    clean = _norm_addr(entity_id).removeprefix("0x")
+    val = int(clean, 16)
+    if val < 0 or val >= (1 << 160):
+        raise ValueError(f"Invalid EVM address for ABI leaf encoding: {entity_id!r}")
+    return val.to_bytes(32, "big")
+
+
+def evm_leaf_hash(
+    *,
+    epoch_id: int,
+    entity_id: str,
+    credit_units: int,
+    ascent_bitmap_after: int,
+) -> str:
+    """OpenZeppelin double-hashed leaf: keccak256(bytes.concat(keccak256(abi.encode(...))))."""
+    abi_bytes = (
+        int(epoch_id).to_bytes(32, "big")
+        + _abi_address_word(entity_id)
+        + int(credit_units).to_bytes(32, "big")
+        + int(ascent_bitmap_after).to_bytes(32, "big")
+    )
+    return "0x" + keccak256(keccak256(abi_bytes)).hex()
+
+
+def evm_provisional_leaf_hash(
+    *,
+    epoch_id: int,
+    entity_id: str,
+    provisional_units: int,
+) -> str:
+    """OpenZeppelin double-hashed provisional hold leaf for BiStander PoH unlock."""
+    abi_bytes = (
+        int(epoch_id).to_bytes(32, "big")
+        + _abi_address_word(entity_id)
+        + int(provisional_units).to_bytes(32, "big")
+    )
+    return "0x" + keccak256(keccak256(abi_bytes)).hex()
+
+
+def commutative_keccak_pair(a_hex: str, b_hex: str) -> str:
+    """Sorted-pair Keccak-256 matching OpenZeppelin MerkleProof / Hashes.commutativeKeccak256."""
+    ba = bytes.fromhex(a_hex.removeprefix("0x"))
+    bb = bytes.fromhex(b_hex.removeprefix("0x"))
+    if len(ba) != 32 or len(bb) != 32:
+        raise ValueError("Merkle nodes must be 32-byte hex hashes")
+    pair = ba + bb if ba <= bb else bb + ba
+    return "0x" + keccak256(pair).hex()
+
+
+def build_evm_merkle_tree(leaf_hashes: list[str]) -> tuple[str, list[list[str]]]:
+    """Build sorted-pair Keccak tree promoting odd tail nodes unchanged (no duplicate-tail risk)."""
+    if not leaf_hashes:
+        return "0x" + ("0" * 64), []
+    level: list[tuple[str, list[int]]] = [(h, [i]) for i, h in enumerate(leaf_hashes)]
+    proofs: list[list[str]] = [[] for _ in leaf_hashes]
+    while len(level) > 1:
+        nxt: list[tuple[str, list[int]]] = []
+        for i in range(0, len(level), 2):
+            if i + 1 < len(level):
+                lh, l_idxs = level[i]
+                rh, r_idxs = level[i + 1]
+                for idx in l_idxs:
+                    proofs[idx].append(rh)
+                for idx in r_idxs:
+                    proofs[idx].append(lh)
+                nxt.append((commutative_keccak_pair(lh, rh), l_idxs + r_idxs))
+            else:
+                nxt.append(level[i])
+        level = nxt
+    return level[0][0], proofs
+
+
+def verify_evm_merkle_proof(leaf_hash_hex: str, proof: list[str], root_hex: str) -> bool:
+    """Verify an inclusion proof using OpenZeppelin sorted-pair Keccak folding."""
+    cur = leaf_hash_hex
+    for sibling in proof:
+        cur = commutative_keccak_pair(cur, sibling)
+    return cur.lower() == root_hex.lower()
+
+
 def leaf_hash(
     *,
     entity_id: str,
@@ -181,7 +326,11 @@ def cancel_directed_cycles_4wk(
     return net_directed, pair_tx_counts, cycle_entities, canceled_volume
 
 
-def build_shadow_epoch_ledger(epoch_input: dict[str, Any]) -> dict[str, Any]:
+def build_shadow_epoch_ledger(
+    epoch_input: dict[str, Any],
+    *,
+    include_proofs: bool = False,
+) -> dict[str, Any]:
     """Compute a complete, conservation-checked Phase-1 Shadow Epoch Ledger."""
     epoch_id = int(epoch_input["epoch_id"])
     reserve_before = float(epoch_input.get("reserve_tanda", INITIAL_RIVER_RESERVE))
@@ -416,7 +565,37 @@ def build_shadow_epoch_ledger(epoch_input: dict[str, Any]) -> dict[str, Any]:
     merkle_root = compute_merkle_root([leaf["leaf_hash"] for leaf in verified_leaves])
     reserve_after = max(0.0, reserve_before - ((total_verified_units + total_provisional_units) / UNIT_SCALE))
 
-    report = {
+    evm_root: str | None = None
+    prov_root: str | None = None
+    if include_proofs:
+        evm_leaf_hashes = [
+            evm_leaf_hash(
+                epoch_id=epoch_id,
+                entity_id=leaf["entity_id"],
+                credit_units=int(leaf["credit_units"]),
+                ascent_bitmap_after=int(leaf["ascent_bitmap_after"]),
+            )
+            for leaf in verified_leaves
+        ]
+        evm_root, evm_proofs = build_evm_merkle_tree(evm_leaf_hashes)
+        for idx, leaf in enumerate(verified_leaves):
+            leaf["evm_leaf_hash"] = evm_leaf_hashes[idx]
+            leaf["evm_merkle_proof"] = evm_proofs[idx]
+
+        prov_leaf_hashes = [
+            evm_provisional_leaf_hash(
+                epoch_id=epoch_id,
+                entity_id=hold["entity_id"],
+                provisional_units=int(hold["provisional_units"]),
+            )
+            for hold in provisional_bistander_holds
+        ]
+        prov_root, prov_proofs = build_evm_merkle_tree(prov_leaf_hashes)
+        for idx, hold in enumerate(provisional_bistander_holds):
+            hold["evm_provisional_leaf_hash"] = prov_leaf_hashes[idx]
+            hold["evm_merkle_proof"] = prov_proofs[idx]
+
+    report: dict[str, Any] = {
         "schema": SCHEMA,
         "epoch_id": epoch_id,
         "phase": 1,
@@ -438,6 +617,9 @@ def build_shadow_epoch_ledger(epoch_input: dict[str, Any]) -> dict[str, Any]:
         "carryover_trickles": next_carryover_trickles,
         "ascent_fifo_queue": next_ascent_fifo,
     }
+    if include_proofs:
+        report["evm_keccak256_root"] = evm_root
+        report["provisional_holds_root"] = prov_root
     canonical = json.dumps(report, sort_keys=True, separators=(",", ":")).encode("utf-8")
     report["receipt_sha256"] = _sha256_hex(canonical)
     report["receipt_bytes"] = len(canonical)
@@ -533,6 +715,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate Phase-1 $TANDA Shadow Epoch Ledger")
     parser.add_argument("--input", type=pathlib.Path, help="Epoch input JSON file")
     parser.add_argument("--mainnet-seed", action="store_true", help="Use live Chain-480 seed bills")
+    parser.add_argument("--with-proofs", action="store_true", help="Attach EVM keccak256 roots and per-leaf inclusion proofs")
     parser.add_argument("--out", type=pathlib.Path, help="Optional output artifact path")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
     args = parser.parse_args(argv)
@@ -545,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Provide --input <json> or --mainnet-seed")
         return 2
 
-    ledger = build_shadow_epoch_ledger(payload)
+    ledger = build_shadow_epoch_ledger(payload, include_proofs=args.with_proofs)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
