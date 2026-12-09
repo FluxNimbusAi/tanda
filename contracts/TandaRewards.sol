@@ -35,6 +35,7 @@ interface IWorldIDVerifier {
 
 
 
+/// @custom:deprecated LEGACY_WAVE3_DO_NOT_DEPLOY — Superseded by zero-admin TandaRiverVault (Phase-0/Phase-2 River v2.1; zero streaks). Retained solely for historical Wave-3 test archival.
 /// @title TandaRewards — deterministic, World ID-gated $TANDA rewards (WAVE3_LAUNCH_PLAN.md §B)
 
 /// @notice Zero RNG: no block.prevrandao/difficulty/gas anywhere. Every payout is a pure
