@@ -9,48 +9,42 @@ import {TandaToken} from "../contracts/TandaToken.sol";
 contract TandaTokenRehearsalTest is Test {
     address constant FOUNDER = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
     address river = makeAddr("communityRiverVault");
-    address kaizen = makeAddr("kaizenGrantsVault");
-    address liq = makeAddr("liquidityAndSnapshotVault");
+    address pol = makeAddr("polVault");
     TandaToken token;
 
     function setUp() public {
-        token = new TandaToken(river, kaizen, liq);
+        token = new TandaToken(river, pol);
     }
 
     function test_genesis_supply_and_split() public view {
         assertEq(token.totalSupply(), 33_000_000e18);
-        assertEq(token.balanceOf(river), 26_400_000e18);
-        assertEq(token.balanceOf(kaizen), 3_300_000e18);
-        assertEq(token.balanceOf(liq), 3_300_000e18);
+        assertEq(token.balanceOf(river), 32_340_000e18); // 98.0%
+        assertEq(token.balanceOf(pol), 660_000e18); // 2.0%
         assertEq(token.decimals(), 18);
         assertEq(token.name(), "TandaBill Token");
         assertEq(token.symbol(), "TANDA");
     }
 
-    function test_founder_hard_excluded_all_three_slots() public {
+    function test_founder_hard_excluded_both_slots() public {
         vm.expectRevert(TandaToken.FounderExcluded.selector);
-        new TandaToken(FOUNDER, kaizen, liq);
+        new TandaToken(FOUNDER, pol);
         vm.expectRevert(TandaToken.FounderExcluded.selector);
-        new TandaToken(river, FOUNDER, liq);
-        vm.expectRevert(TandaToken.FounderExcluded.selector);
-        new TandaToken(river, kaizen, FOUNDER);
+        new TandaToken(river, FOUNDER);
     }
 
     function test_zero_vault_reverts() public {
         vm.expectRevert(TandaToken.ZeroVault.selector);
-        new TandaToken(address(0), kaizen, liq);
+        new TandaToken(address(0), pol);
         vm.expectRevert(TandaToken.ZeroVault.selector);
-        new TandaToken(river, address(0), liq);
-        vm.expectRevert(TandaToken.ZeroVault.selector);
-        new TandaToken(river, kaizen, address(0));
+        new TandaToken(river, address(0));
     }
 
     function test_burn_is_self_only() public {
         deal(address(token), address(this), 0); // no-op; we hold none
         vm.prank(river);
         token.burn(1e18);
-        assertEq(token.balanceOf(river), 26_399_999e18);
-        assertEq(token.balanceOf(kaizen), 3_300_000e18); // others untouched
+        assertEq(token.balanceOf(river), 32_339_999e18);
+        assertEq(token.balanceOf(pol), 660_000e18); // other untouched
         // cannot burn what you do not hold
         vm.expectRevert();
         token.burn(1);
