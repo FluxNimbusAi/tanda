@@ -2,7 +2,7 @@
 """
 SPECIALIST CALL — stateless qwen4-max sub-call (owner doctrine 2026-12-01).
 
-Nimbus stays qwen3.8-flash (1M continuous nervous system). qwen4-max is used
+Nimbus stays qwen3.7-plus on Alibaba QwenCloud (1M continuous nervous system; Harley on qwen4-35b-a3b 1M). qwen4-max is used
 ONLY as a bounded, stateless specialist: zero chat history, tight payload
 (PR diff, rendered PNGs as paths for the caller to inline, one contract file),
 ~5k-25k tokens. Use for: pre-phone visual/UX release gates, high-stakes
