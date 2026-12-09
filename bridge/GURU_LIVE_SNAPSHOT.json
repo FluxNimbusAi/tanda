@@ -1,1 +1,1 @@
-{"date":"2026-12-08","chain":{"bills":8,"settled":7,"indexed":true},"miniapp":{"open_prs":"1","open_issues":"6"},"web":{"open_prs":"1","open_issues":"1"},"apex":{"open_prs":"1","open_issues":"0"},"tanda":{"open_prs":"4","open_issues":"6"},"watchdog":"GREEN"}
+{"date":"2026-12-09","chain":{"bills":9,"settled":7,"indexed":true},"miniapp":{"open_prs":"0","open_issues":"6"},"web":{"open_prs":"2","open_issues":"1"},"apex":{"open_prs":"1","open_issues":"0"},"tanda":{"open_prs":"3","open_issues":"5"},"watchdog":"DEFECT deep[app-explorer]: missing 'Worldscan'"}
