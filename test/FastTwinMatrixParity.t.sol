@@ -245,10 +245,14 @@ contract FastTwinMatrixParityTest is Test {
 
     function test_f_rotate_byOwner_recovery() public {
         FastTandaBillV2 bill = _createAs(owner, _seats3());
+        // SC-2: owner cannot rotate another human's seat; owner CAN rotate owner's own seat 0.
         vm.prank(owner);
+        vm.expectRevert(FastTandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(2, dan);
-        (address w2, , ) = bill.seats(2);
-        assertEq(w2, dan);
+        vm.prank(owner);
+        bill.rotateSeatWallet(0, dan);
+        (address w0, , ) = bill.seats(0);
+        assertEq(w0, dan);
     }
 
     function test_f_rotate_stranger_reverts() public {
@@ -318,18 +322,21 @@ contract FastTwinMatrixParityTest is Test {
         FastTandaBillV2 bill = _initiatedBill(300e6);
         _fullConfirm3(bill);
         vm.prank(owner);
-        vm.expectRevert(FastTandaBillV2.RotationWindowLocked.selector); // L229: owner-driven dies at FCA
+        vm.expectRevert(FastTandaBillV2.NotSeatOrOwner.selector); // SC-2: owner blocked at identity gate on other seat
         bill.rotateSeatWallet(1, dan);
+        vm.prank(owner);
+        vm.expectRevert(FastTandaBillV2.RotationWindowLocked.selector); // owner's own seat 0 locked in window
+        bill.rotateSeatWallet(0, dan);
     }
 
     function test_f_rotate_ownerLockedAtExecutability_selfStillOk() public {
-        // Audit-fix #3 mirror: at executability owner-driven stays locked, seat-self open
+        // SC-2: at executability owner-on-other-seat is rejected (NotSeatOrOwner), seat-self open
         FastTandaBillV2 bill = _initiatedBill(300e6);
         _fullConfirm3(bill);
         vm.warp(block.timestamp + 61);
 
         vm.prank(owner);
-        vm.expectRevert(FastTandaBillV2.RotationWindowLocked.selector);
+        vm.expectRevert(FastTandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(1, dan); // owner redirect attempt at the finish line
 
         vm.prank(alice); // seat-self unaffected

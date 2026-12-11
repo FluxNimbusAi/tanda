@@ -102,17 +102,14 @@ GROUNDED = {
     "inactive":       r"if \(!seats\[seatId\]\.active\) revert SeatInactive\(seatId\);",
     "zero_wallet":    r"if \(newWallet == address\(0\)\) revert ZeroWallet\(\);",
     "caller_resolve": r"address caller = _caller\(\);",
-    "identity_gate":  r"if \(caller != seats\[seatId\]\.wallet && caller != owner\) "
-                      r"revert NotSeatOrOwner\(\);",
+    "identity_gate":  r"if \(caller != seats\[seatId\]\.wallet\) revert NotSeatOrOwner\(\);",
     "any_settlement": r"if \(settlements\.length > 0\) \{",
     "last_only":      r"Settlement storage last = settlements\[settlements\.length - 1\];",
     "closed_gate":    r"if \(last\.settledAt != 0 \|\| last\.refunded\) revert SeatRotationClosed\(\);",
     "arm_gate":       r"if \(last\.fullyConfirmedAt != 0\) \{",
     "window_pred":    r"bool inWindow = block\.timestamp < uint256\(last\.fullyConfirmedAt\) "
                       r"\+ SETTLEMENT_WINDOW;",
-    "owner_locked":   r"if \(caller != seats\[seatId\]\.wallet && caller == owner\) "
-                      r"revert RotationWindowLocked\(\);",
-    "self_locked":    r"if \(caller == seats\[seatId\]\.wallet && inWindow\s*&& "
+    "self_locked":    r"if \(inWindow\s*&& "
                       r"\(last\.confirmedMask & \(uint256\(1\) << seatId\)\) != 0\) "
                       r"revert RotationWindowLocked\(\);",
     "dup_gate":       r"if \(seatIdOf\[newWallet\] != 0\) revert DuplicateSeat\(newWallet\);",
@@ -143,23 +140,21 @@ def rotate_decide(*, n_settlements: int, settled_at: int, refunded: bool,
                   fully_confirmed_at: int, confirmed_mask: int, seat_id: int,
                   now: int, window: int, caller_is_seat: bool,
                   caller_is_owner: bool, duplicate_target: bool) -> str:
-    """Faithful decision model of the shipped split-lock arm of rotateSeatWallet.
+    """Faithful decision model of the shipped SC-2 split-lock arm of rotateSeatWallet.
 
     Returns the first error selector the contract would revert with, or "OK".
     Every branch below is pinned 1:1 to a GROUNDED regex matched in POS, and the
     evaluation order equals the source-text order asserted in TestGateOrdering.
     """
-    if not (caller_is_seat or caller_is_owner):        # identity_gate (before lock)
+    _ = caller_is_owner
+    if not caller_is_seat:                             # SC-2 identity_gate (self-only)
         return "NotSeatOrOwner"
     if n_settlements > 0:                              # any_settlement
         if settled_at != 0 or refunded:                # closed_gate
             return "SeatRotationClosed"
         if fully_confirmed_at != 0:                    # arm_gate
             in_window = now < fully_confirmed_at + window  # window_pred
-            if (not caller_is_seat) and caller_is_owner:   # owner_locked
-                return "RotationWindowLocked"
-            if caller_is_seat and in_window \
-                    and (confirmed_mask >> seat_id) & 1:   # self_locked
+            if in_window and (confirmed_mask >> seat_id) & 1:   # self_locked
                 return "RotationWindowLocked"
     if duplicate_target:                               # dup_gate
         return "DuplicateSeat"
@@ -203,7 +198,7 @@ class TestModelGrounding(unittest.TestCase):
     """The Python model is a derived artifact of the shipped source text."""
 
     def test_all_predicates_ground_in_contract(self):
-        # _positions() raises on any miss; reaching here proves 17/17 grounded.
+        # _positions() raises on any miss; reaching here proves 16/16 grounded.
         self.assertEqual(len(POS), len(GROUNDED))
 
     def test_rationale_constants_are_ratted_values(self):
@@ -222,7 +217,7 @@ class TestGateOrdering(unittest.TestCase):
 
     ORDER = ["not_found", "inactive", "zero_wallet", "caller_resolve",
              "identity_gate", "any_settlement", "last_only", "closed_gate",
-             "arm_gate", "window_pred", "owner_locked", "self_locked",
+             "arm_gate", "window_pred", "self_locked",
              "dup_gate", "cei_clear_old", "cei_set_wallet", "cei_map_new",
              "emit_rotation"]
 
@@ -302,27 +297,27 @@ class TestContractViewSurface(unittest.TestCase):
 
 
 class TestSplitLockLedger(unittest.TestCase):
-    """7-arm x caller-class outcome grid (parses to forge PR #15 semantics)."""
+    """7-arm x caller-class outcome grid (SC-2 self-only seat rotation)."""
 
     # (arm, state, seat_id, caller, duplicate, expected)
     GRID = [
-        # (1) no settlements — lock block skipped entirely
+        # (1) no settlements — lock block skipped entirely for self; owner_other blocked by SC-2
         ("1.no_settlement.self",         NO_SETTLEMENTS, 1, "self", False, "OK"),
-        ("1.no_settlement.owner_other",  NO_SETTLEMENTS, 1, "owner_other", False, "OK"),
+        ("1.no_settlement.owner_other",  NO_SETTLEMENTS, 1, "owner_other", False, "NotSeatOrOwner"),
         ("1.no_settlement.owner_seat0",  NO_SETTLEMENTS, 0, "owner_as_seat0", False, "OK"),
-        # (2) initiated, pre-confirm — not armed
+        # (2) initiated, pre-confirm — not armed for self; owner_other blocked by SC-2
         ("2.pre_confirm.self",           PRE_CONFIRM, 1, "self", False, "OK"),
-        ("2.pre_confirm.owner_other",    PRE_CONFIRM, 1, "owner_other", False, "OK"),
+        ("2.pre_confirm.owner_other",    PRE_CONFIRM, 1, "owner_other", False, "NotSeatOrOwner"),
         ("2.pre_confirm.owner_seat0",    PRE_CONFIRM, 0, "owner_as_seat0", False, "OK"),
         # (2') partial coverage — per-seat confirms do NOT lock (coverage, not gap)
         ("2p.partial.confirmed_self",    PARTIAL, 1, "self", False, "OK"),
         ("2p.partial.unconfirmed_self",  PARTIAL, 3, "self", False, "OK"),
-        ("2p.partial.owner_other",       PARTIAL, 1, "owner_other", False, "OK"),
-        # (3) armed, owner-driven on another seat — strict THROUGH executability
+        ("2p.partial.owner_other",       PARTIAL, 1, "owner_other", False, "NotSeatOrOwner"),
+        # (3) SC-2: owner-driven on another seat — ALWAYS NotSeatOrOwner
         ("3.armed_mid.owner_other",      ARMED_IN_WINDOW, 1, "owner_other", False,
-         "RotationWindowLocked"),
+         "NotSeatOrOwner"),
         ("3.armed_past.owner_other",     ARMED_PAST_WINDOW, 1, "owner_other", False,
-         "RotationWindowLocked"),
+         "NotSeatOrOwner"),
         # (4) armed, confirmed-seat SELF mid-window — locked (also owner-as-seat0)
         ("4.armed_mid.confirmed_self",   ARMED_IN_WINDOW, 1, "self", False,
          "RotationWindowLocked"),
@@ -339,16 +334,16 @@ class TestSplitLockLedger(unittest.TestCase):
         ("5.armed_past.confirmed_self",  ARMED_PAST_WINDOW, 1, "self", False, "OK"),
         ("5.armed_past.owner_as_seat0",  ARMED_PAST_WINDOW, 0, "owner_as_seat0", False,
          "OK"),
-        # (6) executed — every identity path closed
+        # (6) executed — every self identity path closed; owner_other still NotSeatOrOwner
         ("6.executed.self",              EXECUTED, 1, "self", False, "SeatRotationClosed"),
         ("6.executed.owner_other",       EXECUTED, 1, "owner_other", False,
-         "SeatRotationClosed"),
+         "NotSeatOrOwner"),
         ("6.executed.owner_seat0",       EXECUTED, 0, "owner_as_seat0", False,
          "SeatRotationClosed"),
-        # (7) refunded (MAX_HOLD leg) — every identity path closed
+        # (7) refunded (MAX_HOLD leg) — every self identity path closed
         ("7.refunded.self",              REFUNDED, 1, "self", False, "SeatRotationClosed"),
         ("7.refunded.owner_other",       REFUNDED, 1, "owner_other", False,
-         "SeatRotationClosed"),
+         "NotSeatOrOwner"),
         # identity gate is state-independent: stranger ALWAYS NotSeatOrOwner,
         # including on arms 6/7 (it precedes the settlement-state checks)
         ("1.no_settlement.stranger",     NO_SETTLEMENTS, 1, "stranger", False,
@@ -361,9 +356,9 @@ class TestSplitLockLedger(unittest.TestCase):
          "NotSeatOrOwner"),
         ("7.refunded.stranger",          REFUNDED, 1, "stranger", False,
          "NotSeatOrOwner"),
-        # gate precedence: window-lock answers before the duplicate check
+        # gate precedence: identity/window-lock answers before the duplicate check
         ("3.dup_but_armed.owner_other",  ARMED_IN_WINDOW, 1, "owner_other", True,
-         "RotationWindowLocked"),
+         "NotSeatOrOwner"),
         ("4.dup_but_armed.confirmed_self", ARMED_IN_WINDOW, 1, "self", True,
          "RotationWindowLocked"),
         # duplicate guard bites only when every lock is off
@@ -382,15 +377,17 @@ class TestSplitLockLedger(unittest.TestCase):
                 self.assertEqual(got, expected)
 
     def test_stranger_class_universal(self):
-        # Quantified form of the identity-gate rows above.
+        # Quantified form of the identity-gate rows above (SC-2: both stranger & owner_other).
         for state in (NO_SETTLEMENTS, PRE_CONFIRM, PARTIAL, ARMED_IN_WINDOW,
                       ARMED_PAST_WINDOW, EXECUTED, REFUNDED):
             self.assertEqual(decide(state, seat_id=1, caller="stranger"),
                              "NotSeatOrOwner")
+            self.assertEqual(decide(state, seat_id=1, caller="owner_other"),
+                             "NotSeatOrOwner")
 
     def test_all_identity_paths_close_on_executed_and_refunded(self):
         for state in (EXECUTED, REFUNDED):
-            for caller in ("self", "owner_as_seat0", "owner_other"):
+            for caller in ("self", "owner_as_seat0"):
                 self.assertEqual(decide(state, seat_id=0 if caller != "self" else 1,
                                         caller=caller), "SeatRotationClosed")
 
@@ -409,36 +406,22 @@ class TestEconomicRationale(unittest.TestCase):
         self.assertNotIn("confirmedMask =", CONFIRM)
 
     def test_execute_requires_window_elapse(self):
-        # Lock arm (3) stays strict THROUGH this boundary: executability does not
-        # lift the owner-driven lock until settledAt/refunded flip.
         # Post solc-pin ADNL rewrite (t_24ac950b, 2026-12-06): guard moved to if(!(cond))
         # revert form — semantics identical, intent preserved (precedent: PR#32 retarget).
         self.assertIn("if (!(block.timestamp >= uint256(s.fullyConfirmedAt) "
                       "+ SETTLEMENT_WINDOW)) revert WindowNotElapsed();", EXECUTE)
 
     def test_claim_pays_current_seat_wallet(self):
-        # Payout destination is read at claim time from Seat.wallet — the exact
-        # channel a mid-window rotation would redirect. This is the money-redirect
-        # hazard the 1h window lock defends (ruling Q2.1).
-        # Post-PR#32 shape (t_33f03aaf wrapper ruling): destination semantics
-        # unchanged — still read from Seat.wallet at claim time — but the leg
-        # moved to the vendored SafeERC20 wrapper (retargeted 2026-11-22,
-        # stale assertion caught by t_w10fix CI run; test intent preserved).
         self.assertIn("SafeERC20Minimal.safeTransfer(address(token), "
                       "seats[seatId].wallet, amount);", CLAIM)
 
     def test_refund_leg_closes_only_via_max_hold_pre_confirm(self):
-        # Arm (7) companion: refund available ONLY while fullyConfirmedAt == 0 and
-        # MAX_HOLD elapsed — once a bill fully confirms, refund exits via execute.
         self.assertIn("if (!(s.fullyConfirmedAt == 0 && block.timestamp >= "
                       "uint256(s.initiatedAt) + MAX_HOLD)) revert RefundNotAvailable();",
                       REFUND)
         self.assertIn("s.refunded = true;", REFUND)
 
     def test_confirm_identity_resolves_via_seatidof(self):
-        # Immutable trail (Q2.2/Q2.3): confirms resolve through seatIdOf; after a
-        # rotation seatIdOf[old] == 0 so the old wallet cannot re-confirm, while
-        # the recorded mask bit stays bound to the original wallet forever.
         self.assertIn("uint256 raw = seatIdOf[_caller()];", CONFIRM)
         self.assertIn("if (raw == 0) revert NotAnExpectedSeat();", CONFIRM)
 
@@ -454,7 +437,7 @@ class TestForgeLedgerConsistency(unittest.TestCase):
     ARMS = {
         1: (["no settlements", "open"], []),
         2: (["fullyConfirmedAt == 0", "not armed"], []),
-        3: (["owner-driven on another seat", "RotationWindowLocked"], ["open"]),
+        3: (["owner-driven on another seat", "NotSeatOrOwner"], ["open"]),
         4: (["confirmed-seat SELF inside the 1h window", "RotationWindowLocked"], []),
         5: (["confirmed-seat SELF after window", "open"], ["RotationWindowLocked"]),
         6: (["settledAt != 0", "SeatRotationClosed"], ["open"]),

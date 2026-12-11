@@ -42,21 +42,21 @@ contract SplitLockMockToken {
 ///         must hold when the ratified split-lock in TandaBillV2.rotateSeatWallet() is
 ///         armed. The lock block arms ONLY on the LAST settlement with
 ///         settledAt == 0 && !refunded && fullyConfirmedAt != 0. Reachable arms:
-///           (1) no settlements            -> lock block skipped, all paths open
+///           (1) no settlements            -> lock block skipped, self paths open
 ///           (2) fullyConfirmedAt == 0     -> not armed (pre-confirmation AND partial
 ///                                            coverage: per-seat confirms do NOT lock;
 ///                                            unconfirmed seats may always fix their own
 ///                                            payout wallet — P0.1 recovery path, this is
 ///                                            coverage, not a gap)
-///           (3) armed, owner-driven on another seat -> RotationWindowLocked, strict
-///                                            THROUGH executability until executed/refunded
+///           (3) owner-driven on another seat -> NotSeatOrOwner unconditionally (SC-2:
+///                                            owner can rotate only owner's own seat)
 ///           (4) armed, confirmed-seat SELF inside the 1h window -> RotationWindowLocked
 ///           (5) armed, confirmed-seat SELF after window, pre-execution -> open
 ///                                              (window-bounded, until (6))
-///           (6) settledAt != 0            -> every path SeatRotationClosed (post-execute)
-///           (7) refunded                  -> every path SeatRotationClosed (MAX_HOLD leg)
-///         Identity/caller-class gate ahead of the lock: caller must be seat wallet or
-///         owner (NotSeatOrOwner), independent of settlement state.
+///           (6) settledAt != 0            -> every self path SeatRotationClosed (post-execute)
+///           (7) refunded                  -> every self path SeatRotationClosed (MAX_HOLD leg)
+///         Identity/caller-class gate ahead of the lock: caller must be seat wallet
+///         (NotSeatOrOwner), independent of settlement state.
 /// @dev Factory-lineage setUp (createBill clone path): the bill's `factory` anchor is the
 ///      real TandaBillFactory, so direct/pranked EOA calls take _caller()'s msg.sender
 ///      fallback — the exact lineage live bills use. A direct `new TandaBillV2()` +
@@ -124,19 +124,23 @@ contract P13SplitLockCoverageTest is Test {
 
     // ─── Edge: NO coverage — arm (1)/(2) ──────────────────────────────────
 
-    /// @notice No settlements at all: every seat may rotate its own wallet; lock skipped.
+    /// @notice No settlements at all: every seat may rotate its own wallet; owner blocked on others (SC-2).
     function test_arm1_no_settlements_all_rotations_open() public {
         vm.prank(alice);
         bill.rotateSeatWallet(1, address(0xC0DE));
         assertEq(_seatWallet(1), address(0xC0DE));
 
         vm.prank(owner);
-        bill.rotateSeatWallet(2, address(0xD0DD)); // owner recovery path open pre-settlement
-        assertEq(_seatWallet(2), address(0xD0DD));
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
+        bill.rotateSeatWallet(2, address(0xD0DD));
+
+        vm.prank(owner);
+        bill.rotateSeatWallet(0, address(0xD0DD)); // owner's OWN seat 0 open pre-settlement
+        assertEq(_seatWallet(0), address(0xD0DD));
     }
 
     /// @notice Initiated, zero confirmations (fullyConfirmedAt == 0): not armed —
-    ///         contract view at this state is rotation-permitted, not locked.
+    ///         self rotation-permitted, owner-on-other rejected (SC-2).
     function test_arm2_preconfirmation_no_lock() public {
         _initiate(300e6);
         assertEq(_fullyConfirmedAt(), 0, "lock gate field must be 0 pre-confirm");
@@ -144,15 +148,17 @@ contract P13SplitLockCoverageTest is Test {
         vm.prank(alice);
         bill.rotateSeatWallet(1, address(0xC0DE)); // unconfirmed self — open
         vm.prank(owner);
-        bill.rotateSeatWallet(2, address(0xD0DD)); // owner recovery — open
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
+        bill.rotateSeatWallet(2, address(0xD0DD));
+        vm.prank(bob);
+        bill.rotateSeatWallet(2, address(0xD0DD)); // seat-self — open
         assertEq(_seatWallet(1), address(0xC0DE));
         assertEq(_seatWallet(2), address(0xD0DD));
     }
 
     /// @notice PARTIAL coverage edge case: one seat confirmed, roster not complete.
     ///         Contract view: the lock is gated on fullyConfirmedAt != 0 ONLY — a partial
-    ///         confirmedMask arms nothing. The confirmed seat's self path and the
-    ///         owner-driven path both stay open until FULL confirmation.
+    ///         confirmedMask arms nothing. The confirmed seat's self path stays open until FULL confirmation.
     function test_arm2_partial_coverage_lock_not_armed() public {
         _initiate(300e6);
         _confirm(alice); // partial: confirmedMask = bit1 only
@@ -164,32 +170,27 @@ contract P13SplitLockCoverageTest is Test {
         assertEq(_seatWallet(1), address(0xC0DE));
 
         vm.prank(owner);
-        bill.rotateSeatWallet(2, address(0xD0DD)); // owner-driven — open until full confirm
-        assertEq(_seatWallet(2), address(0xD0DD));
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
+        bill.rotateSeatWallet(2, address(0xD0DD));
         assertTrue(bill.isSeatConfirmed(0, address(0xC0DE)), "confirm bit follows seat index across rotation");
     }
 
-    // ─── Arm (3): owner-driven lock at full confirmation ──────────────────
+    // ─── Arm (3): SC-2 owner-driven on another seat ALWAYS NotSeatOrOwner ─
 
-    /// @notice Full confirm, inside window: owner rotating ANOTHER seat reverts
-    ///         RotationWindowLocked() — ratified strictness (owner path dies AT full
-    ///         confirm, not at execution).
     function test_arm3_owner_locked_at_full_confirm_in_window() public {
         _initiate(300e6);
         _fullConfirm();
         vm.prank(owner);
-        vm.expectRevert(TandaBillV2.RotationWindowLocked.selector);
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(1, address(0xC0DE));
     }
 
-    /// @notice Post-window but pre-execution: owner-driven still locked — strictness
-    ///         holds THROUGH executability until executed/refunded.
     function test_arm3_owner_locked_after_window_pre_execute() public {
         _initiate(300e6);
         _fullConfirm();
         vm.warp(block.timestamp + SETTLEMENT_WINDOW + 1);
         vm.prank(owner);
-        vm.expectRevert(TandaBillV2.RotationWindowLocked.selector);
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(1, address(0xC0DE));
     }
 
@@ -235,10 +236,8 @@ contract P13SplitLockCoverageTest is Test {
         assertEq(_seatWallet(0), address(0xC0DE));
     }
 
-    // ─── Arms (6)/(7): closure legs — every path SeatRotationClosed ───────
+    // ─── Arms (6)/(7): closure legs — every self path SeatRotationClosed ──
 
-    /// @notice Post-execution the split-lock block closes every rotation path with
-    ///         SeatRotationClosed(): confirmed self, owner-recovery, previously-open.
     function test_arm6_post_execution_all_rotation_closed() public {
         _initiate(300e6);
         _fullConfirm();
@@ -250,11 +249,9 @@ contract P13SplitLockCoverageTest is Test {
         bill.rotateSeatWallet(2, address(0xC0DE));
         vm.prank(owner);
         vm.expectRevert(TandaBillV2.SeatRotationClosed.selector);
-        bill.rotateSeatWallet(1, address(0xD0DD));
+        bill.rotateSeatWallet(0, address(0xD0DD));
     }
 
-    /// @notice MAX_HOLD refund is the second closure leg: refunded settlement closes all
-    ///         rotation via the SAME SeatRotationClosed gate (settledAt==0, refunded==1).
     function test_arm7_post_refund_all_rotation_closed() public {
         _initiate(300e6);
         _confirm(alice); // never fully confirmed -> refund escape available
@@ -267,12 +264,12 @@ contract P13SplitLockCoverageTest is Test {
         bill.rotateSeatWallet(1, address(0xC0DE));
         vm.prank(owner);
         vm.expectRevert(TandaBillV2.SeatRotationClosed.selector);
-        bill.rotateSeatWallet(2, address(0xD0DD));
+        bill.rotateSeatWallet(0, address(0xD0DD));
     }
 
     // ─── Caller-class gate (independent of settlement state) ──────────────
 
-    /// @notice Third parties never own a rotation path: NotSeatOrOwner fires before the
+    /// @notice Non-seat-holders never own a rotation path: NotSeatOrOwner fires before the
     ///         lock block regardless of coverage state (here: pre-settlement and armed).
     function test_caller_gate_third_party_always_reverts() public {
         vm.prank(address(0xDEAD));
@@ -344,7 +341,7 @@ contract P13SplitLockCoverageTest is Test {
         vm.expectRevert(TandaBillV2.RotationWindowLocked.selector); // confirmed self, in window
         bill.rotateSeatWallet(2, address(0xC0DE));
         vm.prank(owner);
-        vm.expectRevert(TandaBillV2.RotationWindowLocked.selector); // owner-driven, other seat
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector); // SC-2: owner-driven, other seat
         bill.rotateSeatWallet(2, address(0xC0DE));
     }
 

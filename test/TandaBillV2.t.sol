@@ -223,8 +223,15 @@ contract TandaBillV2Test is Test {
     function test_initialize_direct_revertsTooManySeats_L146() public {
         address[] memory many = new address[](257);
         for (uint256 i = 0; i < 257; i++) many[i] = address(uint160(0x1000 + i));
+        bytes memory proxyInit = abi.encodePacked(
+            hex"3d602d80600a3d3981f3363d3d373d3d3d363d73",
+            address(impl),
+            hex"5af43d82803e903d91602b57fd5bf3"
+        );
+        address rawClone;
+        assembly { rawClone := create(0, add(proxyInit, 0x20), mload(proxyInit)) }
         vm.expectRevert(TandaBillV2.TooManySeats.selector);
-        impl.initialize(IERC20(address(token)), owner, many);
+        TandaBillV2(payable(rawClone)).initialize(IERC20(address(token)), owner, many);
     }
 
     function test_factory_createBill_revertsDuplicateSeat() public {
@@ -634,10 +641,14 @@ contract TandaBillV2Test is Test {
 
     function test_rotate_byOwner_recovery() public {
         TandaBillV2 bill = _createAs(owner, _seats3());
+        // SC-2: owner cannot rotate another human's seat; owner CAN rotate owner's own seat 0.
         vm.prank(owner);
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(2, dan);
-        (address w2, , ) = bill.seats(2);
-        assertEq(w2, dan);
+        vm.prank(owner);
+        bill.rotateSeatWallet(0, dan);
+        (address w0, , ) = bill.seats(0);
+        assertEq(w0, dan);
     }
 
     function test_rotate_stranger_reverts() public {
@@ -707,14 +718,17 @@ contract TandaBillV2Test is Test {
         assertEq(token.balanceOf(eve), 1_000_000e6 + 100e6);
     }
 
-    /// @notice Owner-driven rotation of another seat dies at FULL CONFIRMATION (in-window),
-    ///         strictly earlier than the window-expiry rule it replaces.
+    /// @notice SC-2: owner-driven rotation of another seat is blocked unconditionally at the
+    ///         identity gate (NotSeatOrOwner), while owner's own seat 0 locks in-window.
     function test_rotate_ownerLockedAtFullConfirm_inWindow() public {
         TandaBillV2 bill = _initiatedBill(300e6);
         _fullConfirm3(bill);
         vm.prank(owner);
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
+        bill.rotateSeatWallet(1, dan);
+        vm.prank(owner);
         vm.expectRevert(TandaBillV2.RotationWindowLocked.selector);
-        bill.rotateSeatWallet(1, dan); // inside window, not executable yet
+        bill.rotateSeatWallet(0, dan);
     }
 
     // ─── Trusted forwarder (correction #1 remediation) ──────────────────
@@ -797,8 +811,8 @@ contract TandaBillV2Test is Test {
         bill.rotateSeatWallet(1, eve);
     }
 
-    /// @notice Audit-fix #3: at executability (fully-confirmed + window elapsed),
-    ///         OWNER-driven rotation of another seat locks (anti-rug), while the
+    /// @notice SC-2: at executability (fully-confirmed + window elapsed),
+    ///         OWNER-driven rotation of another seat is blocked (NotSeatOrOwner), while the
     ///         seat ITSELF can still rotate until executed/refunded.
     function test_rotate_ownerLockedAtExecutability_selfStillOk() public {
         TandaBillV2 bill = _initiatedBill(300e6);
@@ -806,7 +820,7 @@ contract TandaBillV2Test is Test {
         vm.warp(block.timestamp + 1 hours + 1);
 
         vm.prank(owner);
-        vm.expectRevert(TandaBillV2.RotationWindowLocked.selector);
+        vm.expectRevert(TandaBillV2.NotSeatOrOwner.selector);
         bill.rotateSeatWallet(1, dan); // owner redirect attempt at the finish line
 
         vm.prank(alice); // seat-self unaffected
