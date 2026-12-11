@@ -6,8 +6,9 @@
     "air_gap_gate": "V3Guru/cloud-VM SHAs are never executable push-merge targets unless a .bundle + 64-hex sha256 is physically present in bridge/; ONE git ls-remote check closes a missing-SHA claim (no multi-clone sweeps). Ratified owner wave-6 2026-12-06, thread <REDACTED>, t_f7d0a4d6, tanda#311.",
     "plan": "Portal MCP readback/verify all 5 entrypoints [TandaRouter, PERMIT2, USDC, WLD, TandaBillFactory] (Vercel env != Portal allowlist) + miniapp /bill/[address] & /explorer zero-400/404 polish + $TANDA #352 6/6 consensus & Phase-1 Shadow Ledger + Step-6 Submit",
     "rp": "app_d3f03e8bce15b7c4580069bf4ea882c2 \u00b7 rp_4fbd445435612f67 \u00b7 signer 0x881D8EF5174CC57393120a9B798462F96d107975 (live /api/rp-signature; 0xaB7dFA7a RETIRED-VOIDED); ecrecover co-sign = Flux",
-    "ts": "2026-12-09T01:18:32+00:00",
-    "last_tick": "t_9ce01001 close: Aeye singleton guard (live=0 spawn, live>1 prune, live=1 silent), tanda#377 merged (98/2 token split, TRAIN-2 paused), miniapp#333 merged (Contributions Portal CTA FB-20261209-UX-246F00), SWARM_TRUTH refreshed"
+    "ts": "2026-12-11T08:43:20+00:00",
+    "last_tick": "t_9ce01001 close: Aeye singleton guard (live=0 spawn, live>1 prune, live=1 silent), tanda#377 merged (98/2 token split, TRAIN-2 paused), miniapp#333 merged (Contributions Portal CTA FB-20261209-UX-246F00), SWARM_TRUTH refreshed",
+    "milestone": "Flux-ratified 12-11 (ledger #389): 1. TandaSave P1.1 hardening GREEN [deploy gate]; 2. TBTS engine fetch-path verdict [Harley]; 3. audience-1 production E2E walk; 4. audience-2 website conversion"
   },
   "last_tick": "12-08 17:14Z v3guru: Reconciled Step-6 one-pager stale signer/entrypoint assumptions (#373), built deterministic Phase-1 Shadow Epoch Ledger + Merkle root generator (river_epoch_ledger.py), and prepared miniapp fix eliminating /bill/[address] browser Alchemy-400 + D1 refund mismatch + /explorer 404 batch calls.",
   "m6": {
