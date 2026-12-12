@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TandaSave — Night Ledger design mock</title>
+<link rel="stylesheet" href="design.css"></head>
+<body style="padding:var(--pad);max-width:420px;margin:0 auto">
+
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+  <span class="badge">TANDASAVE</span>
+  <span class="muted" style="font-size:13px">World Chain · USDC</span>
+</div>
+<h1 style="font-size:26px;margin:0 0 4px">Save on the record.</h1>
+<p class="muted" style="margin:0 0 24px">Your savings sit in a contract built for your pool. You see every deposit, every withdrawal, every fee — before you sign.</p>
+<div class="accent-line" style="margin:0 0 24px"></div>
+
+<!-- Pool vitals: read-only, tabular figures -->
+<div class="card">
+  <div class="muted" style="font-size:12px;letter-spacing:.08em">POOL VITALS</div>
+  <div class="metric" style="font-variant-numeric:tabular-nums">$12,480.00</div>
+  <div class="muted" style="font-size:13px">saved across the pool · 38 deposits</div>
+  <div class="txn"><span>Deposited (all time)</span><span class="amt" style="font-variant-numeric:tabular-nums">$13,136.84</span></div>
+  <div class="txn"><span>Withdrawn (all time)</span><span class="amt" style="font-variant-numeric:tabular-nums">$656.84</span></div>
+  <div class="txn"><span>Savings fees collected</span><span class="amt muted" style="font-variant-numeric:tabular-nums">$656.84</span></div>
+</div>
+
+<!-- Your savings -->
+<div class="card">
+  <div class="muted" style="font-size:12px;letter-spacing:.08em">YOUR SAVINGS</div>
+  <div class="metric" style="font-variant-numeric:tabular-nums">$250.00</div>
+  <div class="muted" style="font-size:13px">5 deposits · since Nov 3 · withdraw any time, no penalty</div>
+</div>
+
+<!-- Deposit flow with preview-before-sign (phantom class) -->
+<div class="card">
+  <div class="muted" style="font-size:12px;letter-spacing:.08em;margin-bottom:12px">DEPOSIT</div>
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+    <input type="text" inputmode="decimal" value="50.00" aria-label="Deposit amount in USDC"
+      style="flex:1;background:var(--surface-2);border:1px solid var(--nl-line);border-radius:var(--r);color:var(--text);padding:12px;font-size:16px;font-variant-numeric:tabular-nums">
+    <span class="muted" style="font-size:13px">USDC</span>
+  </div>
+  <div class="preview">
+    <strong>Review before signing</strong>
+    <p style="margin-top:12px;color:var(--text-dim);font-size:14px">
+      Deposit $50.00 USDC · savings fee 5% = $2.50 · you save $47.50 · World Chain ·
+      fee shown before signature, charged on deposit.
+    </p>
+  </div>
+  <div class="btn-row" style="margin-top:16px">
+    <span class="btn">Deposit $50.00</span>
+    <span class="btn ghost">Withdraw</span>
+  </div>
+</div>
+
+<!-- Trust integration: honest, bounded claim -->
+<div class="card">
+  <div class="muted" style="font-size:12px;letter-spacing:.08em;margin-bottom:8px">TRUST STANDING</div>
+  <p style="margin:0;font-size:14px">Verified Humans get a <span class="mint">+10 band lift</span> on their TandaHBS standing when they save. Unverified wallets save with equal contract safety — standing stays yours to earn.</p>
+</div>
+
+<p class="muted" style="font-size:12px;margin-top:24px">TandaSave Phase 1 · deposits and withdrawals only · hold, stake and rewards arrive in later phases, announced here first.</p>
+
+</body></html>
