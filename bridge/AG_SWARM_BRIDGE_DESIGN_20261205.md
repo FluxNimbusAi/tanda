@@ -1,8 +1,8 @@
 # AG<->SWARM BRIDGE DESIGN v0 (2026-12-05, Nimbus; wiring gated on ADR-ESC-001 lock + web#22 composite)
 
 Goal per owner: two-way sight, zero sprawl, no new ports, anti-collision law enforced BY DESIGN.
-Runtime: C:\Users\dbvis\python-standalone only (stdlib, zero pip installs). Sandbox root:
-C:\Users\dbvis\antigravity-workbench (the ONLY writable surface for AG).
+Runtime: <LOCAL_WORKSPACE>/python-standalone only (stdlib, zero pip installs). Sandbox root:
+<LOCAL_WORKSPACE>/antigravity-workbench (the ONLY writable surface for AG).
 
 ## AG -> Swarm (push, hook-based)
 .agents/hooks.json in workbench, two entries:
@@ -66,9 +66,9 @@ T3 drop file in handoff/for_ag/ -> next PreInvocation fires ephemeralMessage onc
 T4 server source grep for '4801|sepolia' == 0 hits (air-gap assertion)
 T5 AG session of 50 tool calls grows ag_events.jsonl <= 50KB
 
-## Amendment 2026-12-05T16:40Z (owner directive, thread 52402)
+## Amendment 2026-12-05T16:40Z (owner directive, thread <REDACTED>)
 1. **AG Receipt Law (enforced)**: handoff/from_ag/<TASK_ID>/REPORT.json must carry per-artifact {path, sha256(64hex), bytes} + console_errors[] + http_status[] + verdict. Swarm side recomputes every digest before scoring (audit lane proven in-process: catches both mismatch and byte-identical-spoof classes — cf. ag_vis_r1 duplicate-PNG incident). Contract pinned in handoff/for_ag/bridge_law.json.
-2. **Aeye cross-sight (2 processes, standalone-pinned)**: aeye_watcher.py gains t3 ag_tail_loop (READ-ONLY tail of bridge/ag_events.jsonl + from_ag tree -> TELEGRAM_DIFF.md; READ_ONLY Bot-API guard untouched). Sibling ag_ping.py (pythonw PID 21688) owns ALL outbound: sendMessage to thread 52402, allowlist {Stop, REPORT drops, audit results}, >=8s apart, <=30/hour, deduped, 380-char cap. Watcher law 'no sendMessage in this file' survives verbatim.
+2. **Aeye cross-sight (2 processes, standalone-pinned)**: aeye_watcher.py gains t3 ag_tail_loop (READ-ONLY tail of bridge/ag_events.jsonl + from_ag tree -> TELEGRAM_DIFF.md; READ_ONLY Bot-API guard untouched). Sibling ag_ping.py (pythonw PID 21688) owns ALL outbound: sendMessage to thread <REDACTED>, allowlist {Stop, REPORT drops, audit results}, >=8s apart, <=30/hour, deduped, 380-char cap. Watcher law 'no sendMessage in this file' survives verbatim.
 3. Flux pre-wiring comments implemented+tested: guard realpath-canonical (T1b junction-escape -> deny), server sha pinned 4a195fe1… asserted every PreInvocation via gate.py (MISMATCH/MISSING => ephemeralMessage), ag_events.jsonl 256KB double-rotate.
 
 

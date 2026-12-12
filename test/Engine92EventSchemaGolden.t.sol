@@ -217,7 +217,7 @@ contract Engine92EventSchemaGoldenTest is Test {
         bill.registerSeat(nf, carol, signal);
 
         // rotateSeatWallet -> SeatWalletRotated (3 indexed topics).
-        vm.prank(owner);
+        vm.prank(carol);
         vm.expectEmit(true, true, true, true, address(bill));
         emit TandaBillV2.SeatWalletRotated(4, carol, carol2);
         bill.rotateSeatWallet(4, carol2);

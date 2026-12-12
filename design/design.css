@@ -1,33 +1,338 @@
-/* TandaBill Design System v1 — "Night Ledger" (Flux, 2026-11-25)
-Dark-first, neon pink/blue accents used as signal, not decoration.
-Borrowed traits (cherry-picked, not copied): Phantom transaction previews + system-dark;
-Jupiter 'always dark' conviction & bold type on dark; Base app card rhythm; World mini-app
-spacing rules (24px padding, 16px header-content, 32px sections, tab nav, no hamburger). */
-:root{
-  --bg:#0a0b10; --surface:#12141d; --surface-2:#171a25;
-  --text:#e8eaf2; --text-dim:#8b90a3;
-  --neon-pink:#ff3e7f; --neon-blue:#3ec8ff;   /* accents: max 1 per view */
-  --ok:#2dd4bf; --warn:#fbbf24;
-  --r:14px; --pad:24px; --gap:16px; --sec:32px;
-  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+/* TandaBill Design System v2 — "Night Ledger v2" (VPGVD Harmonization, 2026-12-09)
+Dark-first conviction across tanda-miniapp, tandabill.world, fluxnimbusai.com, and TandaHBS.
+Blue = trust, money, active navigation; Pink = primary action paired strictly with #090B10 dark ink (6.55:1 WCAG AA).
+B1 cold-start uses calm Zima Blue (zero red shame chrome); 24px spacing rhythm, 44px touch targets. */
+:root {
+  color-scheme: dark;
+  --nl-canvas: #090b10;
+  --nl-surface: #111520;
+  --nl-surface-2: #171c2b;
+  --nl-line: rgba(255, 255, 255, 0.08);
+  --nl-ink: #f1f5f9;
+  --nl-muted: #a7adc0;
+  --nl-blue: #3ec8ff;
+  --nl-pink: #ff3e7f;
+  --nl-cta-ink: #090b10;
+  --nl-btc: #f7931a;
+  --nl-mint: #4de2a8;
+  --nl-warn: #fbbf24;
+
+  /* v1 backward-compatible aliases */
+  --bg: var(--nl-canvas);
+  --surface: var(--nl-surface);
+  --surface-2: var(--nl-surface-2);
+  --text: var(--nl-ink);
+  --text-dim: var(--nl-muted);
+  --neon-pink: var(--nl-pink);
+  --neon-blue: var(--nl-blue);
+  --ok: var(--nl-mint);
+  --warn: var(--nl-warn);
+
+  --r: 14px;
+  --pad: 24px;
+  --gap: 16px;
+  --sec: 24px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);padding:var(--pad)}
-.card{background:var(--surface);border-radius:var(--r);padding:var(--gap) var(--pad);
-  border:1px solid rgba(255,255,255,.06)}
-.card + .card{margin-top:var(--sec)}
-h1{font-size:1.4rem;font-weight:700;letter-spacing:.02em}
-.metric{font-size:1.9rem;font-weight:800;color:var(--neon-blue)}   /* money = blue */
-.pink{color:var(--neon-pink)}                                      /* action/danger = pink */
-.accent-line{height:2px;background:linear-gradient(90deg,var(--neon-pink),transparent 60%);border-radius:2px}
-.btn{display:inline-block;padding:12px 20px;border-radius:var(--r);font-weight:600;
-  background:var(--neon-blue);color:#0a0b10}
-.btn.ghost{background:transparent;color:var(--neon-blue);border:1px solid rgba(62,200,255,.35)}
-.tabbar{display:flex;gap:var(--gap);margin-top:var(--sec)}
-.tab{flex:1;text-align:center;padding:12px;border-radius:var(--r);background:var(--surface-2);color:var(--text-dim)}
-.tab.active{color:var(--text);box-shadow:inset 0 -2px 0 var(--neon-pink)}
-.txn{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-.txn .amt{font-variant-numeric:tabular-nums}
-.preview{background:var(--surface-2);border-radius:var(--r);padding:var(--gap);
-  border-left:3px solid var(--neon-blue)}   /* Phantom-style transaction preview before signing */
-.empty{text-align:center;color:var(--text-dim);padding:48px 0}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--nl-canvas);
+  color: var(--nl-ink);
+  padding: var(--pad);
+  line-height: 1.55;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nl-blue);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1 {
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--nl-ink);
+  margin-bottom: 10px;
+}
+
+.muted {
+  color: var(--nl-muted);
+  font-size: 0.9rem;
+}
+
+.accent-line {
+  height: 2px;
+  background: linear-gradient(90deg, var(--nl-pink), var(--nl-blue) 50%, transparent 90%);
+  border-radius: 2px;
+  margin: 14px 0 22px;
+}
+
+.card {
+  background: var(--nl-surface);
+  border-radius: var(--r);
+  padding: var(--gap) var(--pad);
+  border: 1px solid var(--nl-line);
+}
+
+.card + .card,
+.stack + .stack {
+  margin-top: var(--sec);
+}
+
+.metric {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--nl-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.pink {
+  color: var(--nl-pink);
+}
+
+.btc {
+  color: var(--nl-btc);
+}
+
+.mint {
+  color: var(--nl-mint);
+}
+
+/* Swatch & Specimen Grids */
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (min-width: 560px) {
+  .swatch-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.swatch {
+  background: var(--nl-surface-2);
+  border: 1px solid var(--nl-line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.swatch-chip {
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--nl-line);
+}
+
+.swatch code {
+  font-size: 0.78rem;
+  color: var(--nl-ink);
+}
+
+.swatch small {
+  font-size: 0.75rem;
+  color: var(--nl-muted);
+}
+
+/* Badges (calm Zima Blue B1 cold start — never punitive red) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid rgba(62, 200, 255, 0.35);
+  background: rgba(62, 200, 255, 0.12);
+  color: var(--nl-blue);
+}
+
+.badge.mint {
+  border-color: rgba(77, 226, 168, 0.4);
+  background: rgba(77, 226, 168, 0.12);
+  color: var(--nl-mint);
+}
+
+/* Buttons — 44px touch target, dark #090b10 ink on filled blue & pink (WCAG AA) */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: 700 0.9rem/1.2 inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--nl-blue);
+  color: var(--nl-cta-ink);
+}
+
+.btn.pink {
+  background: var(--nl-pink);
+  color: var(--nl-cta-ink);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--nl-blue);
+  border-color: rgba(62, 200, 255, 0.4);
+}
+
+/* Accessible Single-Row Tablist (Modern Web Guidance: aria-selected + border underline) */
+[role="tablist"] {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  border-bottom: 1px solid var(--nl-line);
+  margin-bottom: 14px;
+  scrollbar-width: none;
+}
+
+[role="tab"] {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 10px 10px;
+  background: transparent;
+  border: 0;
+  color: var(--nl-muted);
+  font: 600 0.84rem/1.2 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+[role="tab"]:hover {
+  color: var(--nl-ink);
+}
+
+[role="tab"][aria-selected="true"] {
+  color: var(--nl-blue);
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  border-block-end: 3px solid var(--nl-blue);
+}
+
+.tabpanel-inner {
+  padding-top: 4px;
+}
+
+/* Phantom-style Transaction Preview */
+.preview {
+  background: var(--nl-surface-2);
+  border-radius: var(--r);
+  padding: var(--gap);
+  border: 1px solid var(--nl-line);
+  border-left: 3px solid var(--nl-blue);
+  margin-top: var(--sec);
+}
+
+.txn {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--nl-line);
+}
+
+.txn:last-child {
+  border-bottom: 0;
+}
+
+.txn .amt {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Legacy v1 bottom tabbar preserved */
+.tabbar {
+  display: flex;
+  gap: var(--gap);
+  margin-top: var(--sec);
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--nl-surface-2);
+  color: var(--nl-muted);
+  position: relative;
+}
+
+.tab.active {
+  color: var(--nl-ink);
+}
+
+.tab.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 0;
+  border-block-end: 2px solid var(--nl-pink);
+}
+
+.empty {
+  text-align: center;
+  color: var(--nl-muted);
+  padding: 48px 0;
+}
+
+@media (forced-colors: active) {
+  .card,
+  .swatch,
+  .preview,
+  .btn.ghost,
+  .badge {
+    border: 1px solid ButtonText;
+  }
+
+  .btn,
+  .btn.pink {
+    border: 2px solid ButtonText;
+  }
+
+  [role="tab"][aria-selected="true"]::after {
+    border-block-end: 3px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

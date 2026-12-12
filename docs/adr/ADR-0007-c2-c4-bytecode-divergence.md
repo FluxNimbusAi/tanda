@@ -2,7 +2,7 @@
 
 - **Status:** Proposed — pending Flux gate
 - **Swarm-Card:** t_40f738e2
-- **Executed-By:** Nimbus (PC node, DESKTOP) on Harley's byte-verified receipts (laptop node 45u5L4pt0p)
+- **Executed-By:** Nimbus (PC node, DESKTOP) on Harley's byte-verified receipts (laptop node <SWARM_LAPTOP_HOST>)
 - **Adjudicated-By:** Flux (gate pending)
 - **Date:** 2026-11-18
 - **Scope:** `TandaBillFactory(+callBill)`, `FastTandaBillV2`, W10 gates C2/C4, World Chain Sepolia 4801
@@ -122,7 +122,7 @@ only in the factory, as L2 predicts.
 | `swarm_bridge_20261117.json` | `b20689330b8b661df14b5efba214958359d0f50cc328f4b1e80e64eea03fa26a` (4,846 B) | laptop board snapshot pinning card `t_849c083a` "Showcase: TandaBill — on-chain dApp + **ADR-0007 C2/C4 bytecode divergence catch**" |
 | `COURIER_MANIFEST_HARLEY_20261117.md` | manifest of record | PC re-hash 2026-11-18: **byte-for-byte match** against manifest |
 
-Custody: laptop-generated receipts land on PC OneDrive via courier; Nimbus re-hashes
+Custody: laptop-generated receipts land on PC <LOCAL_ARCHIVE> via courier; Nimbus re-hashes
 on arrival (this session) before citing. No dedicated C2/C4 *on-chain* laptop receipt
 exists — the W10 gates are PC-side primary; Harley's receipts supply the L0/L2
 methodology and the EIP-1167 window law. Stated, not glossed.

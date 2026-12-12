@@ -1,7 +1,7 @@
 # HARLEY REDPROOF — H1 (#305) / H3 (#306) merge-gate vectors
 
 BUS TRANSCRIPTION — provenance, stated plainly:
-- Vectors authored by Harley (@HarleyValorBot), posted to thread 52402 on 2026-12-06 against
+- Vectors authored by Harley (@HarleyValorBot), posted to thread <REDACTED> on 2026-12-06 against
   tanda@origin/main 35b1a2fe1. Her laptop-side file bridge/HARLEY_REDPROOF_H1_H3_20261206.md
   (Bytes:4591, sha256-LF 92bb1cfb88a6cd2efb0e189f2424798f1919df7b8564a20581fe5aaf13d5bb64) was
   never transferred to either PC node; THAT hash remains a hypothesis. This file is the bus-side

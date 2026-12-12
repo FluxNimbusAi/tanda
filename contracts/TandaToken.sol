@@ -18,18 +18,15 @@ contract TandaToken is ERC20, ERC20Permit {
     /// @dev M4 hard charter: no vault may be the founder Safe or the zero address.
     constructor(
         address communityRiverVault,
-        address kaizenGrantsVault,
-        address liquidityAndSnapshotVault
+        address polVault
     ) ERC20("TandaBill Token", "TANDA") ERC20Permit("TandaBill Token") {
         if (communityRiverVault == 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8) revert FounderExcluded();
-        if (kaizenGrantsVault == 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8) revert FounderExcluded();
-        if (liquidityAndSnapshotVault == 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8) revert FounderExcluded();
-        if (communityRiverVault == address(0) || kaizenGrantsVault == address(0) || liquidityAndSnapshotVault == address(0)) revert ZeroVault();
+        if (polVault == 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8) revert FounderExcluded();
+        if (communityRiverVault == address(0) || polVault == address(0)) revert ZeroVault();
 
-        // Genesis split (spec M3): 26.4M community river / 3.3M Kaizen grants / 3.3M liquidity+snapshot.
-        _mint(communityRiverVault, 26_400_000e18);
-        _mint(kaizenGrantsVault, 3_300_000e18);
-        _mint(liquidityAndSnapshotVault, 3_300_000e18); // literal per Harley P2; sum-to-TOTAL asserted below
+        // Genesis split (council#352 Round-4B ruling, v2.1 spec §2): 98.0% Community River / 2.0% POL / 0% founder.
+        _mint(communityRiverVault, 32_340_000e18);
+        _mint(polVault, 660_000e18); // sum-to-TOTAL asserted below
     }
 
     /// @notice Burn from the caller's own balance only (NTT lock/burn-mint mirror enabler).

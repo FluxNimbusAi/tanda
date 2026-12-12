@@ -84,10 +84,10 @@ contract SeatLedgerIntegrity25DTest is Test {
         s[0] = owner;
         TandaBillV2 bill = _bill(s);
         bytes memory sigA = _sig(address(bill), alice);
-        vm.startPrank(owner);
+        vm.prank(owner);
         bill.registerSeat(NUL_A, alice, sigA);           // seat 1 = alice via World ID
-        bill.rotateSeatWallet(1, bob);                    // owner-driven recovery rotate
-        vm.stopPrank();
+        vm.prank(alice);
+        bill.rotateSeatWallet(1, bob);                    // SC-2: seat holder self-rotate
 
         // ledger byte-frozen: wallet AND signal hash unchanged after rotation
         assertEq(bill.seatNullifierOf(NUL_A), alice, "burn stays pinned to grantee");
@@ -262,12 +262,13 @@ contract SeatLedgerIntegrity25DTest is Test {
             } else if (op == 3) {
                 uint256 idx = r / 25 % 12;
                 bool act = false;
-                if (idx < mLen4) { (,, act) = b4.seats(idx); }
+                address holder = owner;
+                if (idx < mLen4) { (holder,, act) = b4.seats(idx); }
                 if (act && b4.seatIdOf(w) == 0) {
-                    vm.prank(owner); b4.rotateSeatWallet(idx, w);
+                    vm.prank(holder); b4.rotateSeatWallet(idx, w);
                     // rotation: array len & active count unchanged, only wallet moves
                 } else {
-                    vm.prank(owner);
+                    vm.prank(holder);
                     assertTrue(!_tryRotate(idx, w), "op3: illegal rotate must revert");
                 }
             } else {

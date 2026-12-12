@@ -4,7 +4,7 @@ Falsifiable. Zero code this phase. Triggers on owner phone-walk clearance.
 ## A. World Portal ⚠️ Verification — submission checklist
 Assets ready on disk (tanda lane): `TandaBill.verify.sol`, `verification-standard-json.json`, `tanda_abi.json`, `tanda_bytecode.txt` (W5 variants pinned).
 Checklist at go:
-1. Dev app identity unchanged since portal trio registration (thread 52402, owner-approved 11-25): app id + callback domain recorded in PORTAL_TRIO_STAGING_RUNBOOK_20261126.md — verify by readback, not memory.
+1. Dev app identity unchanged since portal trio registration (thread <REDACTED>, owner-approved 11-25): app id + callback domain recorded in PORTAL_TRIO_STAGING_RUNBOOK_20261126.md — verify by readback, not memory.
 2. Domain allowlist: `app.tandabill.world` only; no stray origins.
 3. Actions/metadata payload ≤ portal cap, JSON-schema-valid (shape-check before submit).
 4. Verification card: standard-json input hash recomputed same-turn (64-hex law), matches deployed bytecode at Sepolia 4801 head — `cast compute-address` / explorer readback.

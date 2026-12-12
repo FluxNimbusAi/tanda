@@ -1,7 +1,7 @@
 {
   "artifact": "ISSUE_264_SPLIT_DISPOSITION",
   "date": "2026-12-06",
-  "directive": "Owner HBS directive 2026-12-06 (thread 52402) item 3; Flux refusal-of-close ruling 2026-12-06 verified by Nimbus on tanda origin/main",
+  "directive": "Owner HBS directive 2026-12-06 (thread <REDACTED>) item 3; Flux refusal-of-close ruling 2026-12-06 verified by Nimbus on tanda origin/main",
   "parent_issue": "FluxNimbusAi/tanda#264",
   "parent_disposition": "KEEP OPEN",
   "why_not_close": [

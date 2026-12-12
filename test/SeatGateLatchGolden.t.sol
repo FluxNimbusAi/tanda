@@ -144,10 +144,11 @@ contract SeatGateLatchGoldenTest is Test {
 
     // -- H6: fast-twin parity for the addSeat freeze --------------------------
     function test_h6_fasttwin_addSeat_frozen() public {
-        FastTandaBillV2 fast = new FastTandaBillV2();
+        TandaBillFactory fastFac = new TandaBillFactory(address(new FastTandaBillV2()), address(0), address(0));
         address[] memory s = new address[](1);
         s[0] = owner;
-        fast.initialize(IFastERC20(address(token)), owner, s);
+        vm.prank(owner);
+        FastTandaBillV2 fast = FastTandaBillV2(payable(fastFac.createBill(IERC20(address(token)), s)));
         vm.startPrank(owner);
         token.mint(owner, 100);
         token.approve(address(fast), 100);

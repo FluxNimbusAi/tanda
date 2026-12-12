@@ -7,7 +7,7 @@ This doc converts that brief into three standing systems. Product law is unchang
 ## 1. The feedback process — legit, multi-check, detail-answered
 
 Intake (live now, verified 2026-12-04):
-- Inbox: valorcorp@agentmail.to — webhook `message.received` → agentmail-receiver → bridge. Health-checked today; GitHub notices + user mail land in the same lane.
+- Inbox: <REDACTED_INTERNAL_PIPE> — webhook `message.received` → agentmail-receiver → bridge. Health-checked today; GitHub notices + user mail land in the same lane.
 - Every inbound human message gets a ticket id `FB-<yyyymmdd>-<n>` at triage.
 
 Evaluation — THREE independent checks before anything changes:

@@ -39,6 +39,6 @@ wastes tokens re-deriving context. Updated 2026-12-05 by Nimbus. Machine-refresh
 - Guru rate limits respected: swarm self-kaizense without him; this packet is the resume point.
 
 ## HOW TO USE THIS PACKET
-Owner: paste this file + any Guru answer back into the swarm chat (thread 52402). The swarm
+Owner: paste this file + any Guru answer back into the swarm chat (thread <REDACTED>). The swarm
 treats Guru answers as design input, not law — law comes from @d3b0m3n; everything lands in
 the SSOT PR #274 review trail with attribution.

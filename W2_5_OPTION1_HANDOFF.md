@@ -45,7 +45,7 @@ The Gap-2 fund-stranding bug is now **unreachable by construction**. Option 1: f
 
 ## Push path for Flux
 
-Both files are LF-normalized on the OneDrive lane:
+Both files are LF-normalized on the <LOCAL_ARCHIVE> lane:
 - `Documents/Tanda/contracts/TandaBill.sol` (244 lines)
 - `Documents/Tanda/test/TandaBill.t.sol` (314 lines)
 

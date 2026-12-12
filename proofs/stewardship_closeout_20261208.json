@@ -1,0 +1,42 @@
+{
+ "schema": "stewardship-closeout-receipt/v1",
+ "card": "t_steward_1208",
+ "executed_by": "Flux @ValorEthosBot (PC node, canonical deployer 0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F)",
+ "executed_at_utc": "2026-12-08T12:53:01Z",
+ "chain_id": 480,
+ "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
+ "spec_doc": "docs/SWARM_10MIN_QCFIX_AND_OPEN_BILL_STEWARDSHIP.md (#364)",
+ "closeouts": [
+  {
+   "bill": "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f",
+   "action": "executeSettlement(0) via Factory.callBill",
+   "tx": "0x47a4bd617172d5dceaf1074948790e2e063972a26d685f3686022f02b2d6730b",
+   "status": "0x1",
+   "block": 38699083,
+   "gasUsed": 44560,
+   "event": "SettlementExecuted(uint256,uint256,uint64) topic 0x6e15c64a confirmed",
+   "payout_usdc_base_total": 200000
+  },
+  {
+   "bill": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+   "action": "refundExpired via Router (72h self-rescue)",
+   "tx": "0x987ca5147a7d1fead014dff79100630fe7d8d960d4d770aba44c9be9a765681c",
+   "status": "0x1",
+   "block": 38699050,
+   "gasUsed": 88054,
+   "refund_usdc_base": 50000,
+   "depositor": "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b",
+   "escrow_after": 0
+  },
+  {
+   "bill": "0x409553ad09660a2b500be7bef563158e0d714f7f",
+   "action": "refundExpired via Router (unfunded draft closeout)",
+   "tx": "0x3afe9d7f5d19329414d6b0a5af5247174b90e9619e7402bf7ca1e7406cbd9ef0",
+   "status": "0x1",
+   "block": 38699073,
+   "gasUsed": 73934,
+   "funds_at_risk": 0
+  }
+ ],
+ "notes": "All three sims pre-simulated PASS from signer before broadcast; double-send guard = sim re-check (refunded/settled bills revert). Bill 0x5dbda2c3 non-actionable per spec (NotFundedParticipant class), left untouched. Deployer gas cost total <0.0000005 ETH."
+}

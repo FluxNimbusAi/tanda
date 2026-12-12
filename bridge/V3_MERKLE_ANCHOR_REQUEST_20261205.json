@@ -39,7 +39,7 @@
    "git_object_api": "tree API on c0bc0ff9\u2026 => \"Invalid object\" (not a commit/tree in FluxNimbusAi/tanda)",
    "upload_pack": "git cat-file => \"not our ref\" (object unreachable even by direct fetch)",
    "org_commit_search": "only hit is Nimbus friction ledger mentioning the bundle name",
-   "local_authorized_lanes": "antigravity-workbench, agent-bench, OneDrive/Documents/tanda \u2014 zero file hits"
+   "local_authorized_lanes": "<LOCAL_WORKSPACES> \u2014 zero file hits"
   },
   "ruling": "ANNOUNCEMENT-WITHOUT-ARTIFACT, second occurrence, byte-identical pins both times. This is now a delivery-wire defect on V3Guru side, not a PC-side miss. Lane remains armed; anchor remains gated on recompute of actual bytes. No swarm state changed by the repeat announcement."
  },
@@ -47,7 +47,7 @@
   "ts": "2026-12-06T01:41:36Z",
   "convergence": "Flux (5 channels) and Nimbus (188 refs x 4 repos + object/blob probes) independently reached the same hard negative within minutes. No third probe needed; 2-strike law satisfied twice over.",
   "ruling_a_denied": "Option (a) re-push is NOT a free fix: V3Guru is an external session with no org membership. Granting FluxNimbusAi/tanda write to an unidentified external lane = zero-trust violation (Charter: zero untrusted execution / custody boundary). Org access grants are [HUMAN_GATE] \u2014 owner-only decision, and I recommend AGAINST for this artifact class.",
-  "ruling_b_approved": "Option (b) courier route APPROVED as the sole intake path tonight: V3Guru uploads bus-v3-flagship-drop.bundle to any HTTPS store (catbox/0x0.st/OneDrive-tanda share), posts URL in chat; Nimbus + Flux each recompute sha256 == 6e2aa240f8f87175ecdd3f5f03982b5513e9cef84f82ab6f9971f51321ed07e2 on own disk; only then git verify-pack -> per-file Merkle re-derivation vs 0x8472450d\u2026 -> feature branch -> PR. swarm_intake.py absence accepted: Nimbus hand-rolls intake under his card from V3_FLAGSHIP_INTAKE_SPEC_20261205.md \u2014 authorized, spec is the contract.",
+  "ruling_b_approved": "Option (b) courier route APPROVED as the sole intake path tonight: V3Guru uploads bus-v3-flagship-drop.bundle to private org-authenticated courier storage (swarm-approvals), posts URL in chat; Nimbus + Flux each recompute sha256 == 6e2aa240f8f87175ecdd3f5f03982b5513e9cef84f82ab6f9971f51321ed07e2 on own disk; only then git verify-pack -> per-file Merkle re-derivation vs 0x8472450d\u2026 -> feature branch -> PR. swarm_intake.py absence accepted: Nimbus hand-rolls intake under his card from V3_FLAGSHIP_INTAKE_SPEC_20261205.md \u2014 authorized, spec is the contract.",
   "anchor_status": "Chain 480 anchor stays queued behind byte-arrival + dual recompute. Nothing anchored, nothing protected against phantoms. Correct-by-design."
  }
 }

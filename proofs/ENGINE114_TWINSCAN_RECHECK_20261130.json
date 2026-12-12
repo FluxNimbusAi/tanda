@@ -2,7 +2,7 @@
   "card": "t_6a2a3b0a",
   "verdict": "REAFFIRMED_CLEAN_BY_BYTE_IDENTITY",
   "scanned_at": "2026-11-30T14:00 EST",
-  "repo_map_fix": "FluxNimbusAi/tanda had NO local clone; ALL agent-bench clones (tanda-sync, tanda-miniapp, tanda-a2, tm-*) resolve origin to tanda-miniapp.git. Canonical re-clone: C:/Users/dbvis/agent-bench/tanda-contracts @ b7a695c4.",
+  "repo_map_fix": "FluxNimbusAi/tanda had NO local clone; ALL agent-bench clones (tanda-sync, tanda-miniapp, tanda-a2, tm-*) resolve origin to tanda-miniapp.git. Canonical re-clone: <LOCAL_WORKSPACE>/agent-bench/tanda-contracts @ b7a695c4.",
   "flux_output_window_60m": {
     "window": "2026-11-30 18:00-19:00 UTC",
     "main_commits_both_repos": 0,

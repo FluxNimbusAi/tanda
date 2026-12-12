@@ -1,0 +1,41 @@
+C6 MAINNET STRICT — 87 testnet-string hit(s) in shipped surface:
+   contracts/FastTandaBillV2.sol:346: \bsepolia\b
+   contracts/FastTandaBillV2.sol:346: \b4801\b
+   contracts/FastTandaBillV2.sol:346: \bworld chain sepolia\b
+   contracts/TandaBillFactory.sol:58: \b4801\b
+   contracts/TandaBillV2.sol:390: \bsepolia\b
+   contracts/TandaBillV2.sol:390: \b4801\b
+   contracts/TandaBillV2.sol:390: \bworld chain sepolia\b
+   contracts/TandaRouter.sol:10: \b4801\b
+   contracts/TandaRouter.sol:56: \b4801\b
+   services/bill_index.py:31: \bsepolia\b
+   services/bill_index.py:83: \bsepolia\b
+   services/bill_index.py:31: worldchain-sepolia
+   services/bill_index.py:83: worldchain-sepolia
+   services/bill_index.py:9: \b4801\b
+   services/bill_index.py:31: \b4801\b
+   services/bill_index.py:37: \b4801\b
+   services/bill_index.py:50: \b4801\b
+   services/bill_index.py:73: \b4801\b
+   services/bill_index.py:314: \b4801\b
+   services/bill_index.py:478: \b4801\b
+   services/bill_index.py:1002: \b4801\b
+   services/bill_index.py:1170: \b4801\b
+   services/bill_index.py:1507: \b4801\b
+   services/nudge_engine.py:22: \bsepolia\b
+   services/nudge_engine.py:48: \bsepolia\b
+   services/nudge_engine.py:22: worldchain-sepolia
+   services/nudge_engine.py:48: worldchain-sepolia
+   services/nudge_engine.py:8: \b4801\b
+   services/nudge_engine.py:22: \b4801\b
+   services/nudge_engine.py:732: \b4801\b
+   tools/reproducible_build_check.py:5: \bsepolia\b
+   tools/reproducible_build_check.py:123: \bsepolia\b
+   tools/reproducible_build_check.py:123: worldchain-sepolia
+   tools/reproducible_build_check.py:5: \b4801\b
+   tools/reproducible_build_check.py:124: \b4801\b
+   tools/reproducible_build_check.py:256: \b4801\b
+   tools/reproducible_build_check.py:5: \bworld chain sepolia\b
+   scripts/contract_loop_proof_V3.py:3: \bsepolia\b
+   scripts/contract_loop_proof_V3.py:23: \bsepolia\b
+   scripts/contract_loop_proof_V3.py:51: \bsepolia\b

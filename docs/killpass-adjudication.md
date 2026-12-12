@@ -13,4 +13,4 @@ Build status: green light stands on the SURVIVABLE SLICE only, not Circle-as-spe
 1. world.org/rfp dev-rewards continuation read-back (unverified funding source).
 2. App name without "World" + live World ID integration requirement confirmed from current review rules.
 
-Provenance: last-verified-by = 45u5AI, 2026-11-12T21:57Z (digest adjudicated; file absent on this node).
+Provenance: last-verified-by = <SWARM_PC_HOST>, 2026-11-12T21:57Z (digest adjudicated; file absent on this node).

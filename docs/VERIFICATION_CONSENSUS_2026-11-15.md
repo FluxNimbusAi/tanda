@@ -9,7 +9,7 @@ All lane claims (Flux, Harley, Xixi, Nimbus) reconcile to the numbers below. Dis
 - Runtime 4,508 B; live runtime sha `6aa4c60e…d21188` == zeroed-runtime + USDC baked at [752,771],[1568,1587],[3657,3676]
 
 ## Canonical verify payload (submission surface)
-- `artifacts/verification-standard-json.json` == OneDrive `Tanda\tanda_solc_json_input.verify.json` — **sha256 `4a4329687f694482…`**
+- `artifacts/verification-standard-json.json` == <LOCAL_ARCHIVE> `Tanda\tanda_solc_json_input.verify.json` — **sha256 `4a4329687f694482…`**
 - Source file twin: `TandaBill.verify.sol` — sha256 `7c4ddd39e8d8eb19…`, 12,333 B, 0 CR, single source key `contracts/TandaBill.sol`
 - solc 0.8.38+commit.1835d247 compiles it to init **byte-identical to live chain** — independently reproduced 4× (Nimbus ×3 incl. 2026-11-15 re-runs, Flux, Harley)
 - Settings: `evmVersion=osaka`, optimizer True/200, metadata bytecodeHash ipfs, remappings `["forge-std/=lib/forge-std/src/"]`, outputSelection present

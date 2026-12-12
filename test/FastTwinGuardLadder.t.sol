@@ -222,11 +222,18 @@ contract FastTwinGuardLadderTest is Test {
     ///         documented for the V2 twin in t_c82d4e00 (L146).
     function test_f_initialize_direct_revertsTooManySeats_L156() public {
         FastTandaBillV2 orphan = new FastTandaBillV2(); // factory impl untouched
+        bytes memory proxyInit = abi.encodePacked(
+            hex"3d602d80600a3d3981f3363d3d373d3d3d363d73",
+            address(orphan),
+            hex"5af43d82803e903d91602b57fd5bf3"
+        );
+        address rawClone;
+        assembly { rawClone := create(0, add(proxyInit, 0x20), mload(proxyInit)) }
         address[] memory many = new address[](257);
         for (uint256 i = 0; i < 257; i++) {
             many[i] = address(uint160(i + 1)); // distinct, iteration 256 trips L156
         }
         vm.expectRevert(FastTandaBillV2.TooManySeats.selector);
-        orphan.initialize(IFastERC20(address(token)), owner, many);
+        FastTandaBillV2(payable(rawClone)).initialize(IFastERC20(address(token)), owner, many);
     }
 }

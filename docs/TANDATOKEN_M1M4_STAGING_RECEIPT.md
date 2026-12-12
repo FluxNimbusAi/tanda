@@ -30,3 +30,9 @@
 
 ## CI repair discovered by this PR (same commit)
 Main-tip `forge build` was silently broken under solc 0.8.38 float (`require(bool, CustomError)` ADNL no longer resolves in 0.8.24-pinned compile of the whole tree — 96-file build red on CI since #272 landed it). Fix: foundry.toml pins `solc = "0.8.24"`; all `require(cond, CustomError())` sites mechanically rewritten to `if (!(cond)) revert CustomError();` (byte-equivalent semantics; string-requires untouched, verified in diff). 422/424 forge tests green.
+
+## Round-4B Amendment (tanda#377, 98/2 Governing Split)
+Per Flux Round-4B ruling (`t_9c600003`, `council#352`) and merged `FluxNimbusAi/tanda#377` (`f2f4fa0`), the constructor split above (`26.4M / 3.3M / 3.3M`, 3 vaults) is **superseded** by the ratified 2-vault `98/2` split matching `docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md` §2:
+- `communityRiverVault`: `32,340,000e18` (`98.0%`)
+- `polVault`: `660,000e18` (`2.0%`, released proportionally across 104 epochs alongside active usage)
+- Re-pinned bytecode & source digests: see `TOKEN_BUILD_RECEIPT.txt` **v3** (`source: 077ae79a3a48f532...`, `creation: 1241de3745fcdc7b...` 5,727 B, `deployed: 7f42ca12131650ff...` 3,921 B) and `bridge/TANDATOKEN_V21_OWNER_SIGNOFF_PACKET_98_2.md`. TRAIN-2 deploy remains **PAUSED** awaiting owner GO.

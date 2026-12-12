@@ -10,6 +10,7 @@ Decode ground truth (verified live 2026-11-16 against smoke tx
   topic0 = 0xb6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9
   topics 1-3 = bill, creator, token (indexed); data word 0 = seatCount.
 """
+import hmac
 import json
 import os
 import re
@@ -19,6 +20,10 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+_LOOPBACK_HOST_RE = re.compile(
+    r"^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$", re.IGNORECASE
+)
 
 # Track A incident 2026-11-17: launching from services/ silently forked the ledger
 # onto a fresh empty sibling DB while consumers (Next /api/seat-grants default
@@ -30,9 +35,11 @@ DB_PATH = Path(os.environ.get("BILL_INDEX_DB")
 RPC_URL = os.environ.get("BILL_INDEX_RPC_URL",
                          "https://worldchain-sepolia.g.alchemy.com/public")   # 4801
 USEROP_API = "https://developer.world.org/api/v2/minikit/userop/{h}"
-# W10: three mint eras are decodable (prod forwarder, fast twin, pre-forwarder).
+# W10: 4801 rehearsal eras + canonical Chain 480 mainnet factory.
+# Preserve index 0 (4801 prod test anchor) and index -1 (self_test FACTORY anchor).
 FACTORIES = [
-    "0x96B6Ebc35aD760561d26a6C57d5b3F491B524332".lower(),  # canonical prod
+    "0x96B6Ebc35aD760561d26a6C57d5b3F491B524332".lower(),  # canonical prod (4801)
+    "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691".lower(),  # canonical Chain 480 mainnet TandaBillFactory (#372)
     "0x65Ba0bB4959c2b6121d9e4Da822452aEEC6e61e6".lower(),  # fast rehearsal twin
     "0x010872d47bd7bb001037577a15d090556bfd24c3".lower(),  # V3 hardened main (SafeERC20 #32 + CEI golden #33), 4801 block 37375560
     "0x70A5dC7Ea69D19618335D89d84a32c2a605c2Ac6".lower(),  # pre-forwarder (legacy bills)
@@ -57,6 +64,10 @@ SETTLEMENT_TOPICS = {
     # P0.1a pull-claim leg: claimSettlement() emits SeatPayoutClaimed per seat.
     "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea": "SeatPayoutClaimed",
     "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7": "SettlementRefunded",
+    # t_13a0f101 (D1 0xa5f918d2 autopsy): refundExpired() emits NO SettlementRefunded —
+    # its mined markers, keccak-recomputed from contracts/TandaBillV2.sol L488/L506:
+    "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493": "PulledRefunded",
+    "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b": "ExpiredRescueCompleted",
 }
 # t_0588553b: single source of truth for the tx-lane 201 INSERT (10 columns).
 # The shipped blob carried VALUES (NULL,?,?,?,?,?,?,...) = 11 values for 10
@@ -203,7 +214,19 @@ def decode_settlement_log(log):
                    amount=w(0))
     elif name == "SettlementRefunded":           # data: amount
         out["amount"] = w(0)
+    elif name in ("PulledRefunded", "ExpiredRescueCompleted"):
+        # settlement_events.settlement_id is NUMERIC NOT NULL (INSERT OR IGNORE
+        # silently drops None with rowcount=0!). Use sentinel -1: satisfies NOT NULL
+        # with zero schema migration on live :8096 and skips settlements table insert.
+        out["settlement_id"] = -1
+        if len(topics) > 1:
+            out["wallet"] = "0x" + topics[1][-40:].lower()
+        out["amount"] = w(0)
     return out
+
+
+def _is_sentinel_sid(sid):
+    return sid is None or (isinstance(sid, int) and not isinstance(sid, bool) and sid < 0) or sid == "-1"
 
 
 def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
@@ -236,9 +259,10 @@ def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
             continue
         n_ledger += 1
         bill, sid = l["address"].lower(), d["settlement_id"]
-        scur = db.execute("INSERT OR IGNORE INTO settlements (bill_id, settlement_id, tx_hash)"
-                          " VALUES (?,?,?)", (bill, sid, tx_hash))
-        n_created += scur.rowcount
+        if not _is_sentinel_sid(sid):
+            scur = db.execute("INSERT OR IGNORE INTO settlements (bill_id, settlement_id, tx_hash)"
+                              " VALUES (?,?,?)", (bill, sid, tx_hash))
+            n_created += scur.rowcount
         if d["event"] == "SettlementExecuted":
             db.execute("UPDATE settlements SET tx_hash=?, block=?,"
                        " total_amount=COALESCE(?, total_amount),"
@@ -270,9 +294,15 @@ def _ingest_settlement_logs(db, logs, known, tx_hash, block, block_hash=None):
                            " VALUES (?,?,?,?,?,?,?,?)",
                            (bill, sid, d["seat_id"], d["wallet"], d.get("amount"),
                             tx_hash, log_index, block))
-        elif d["event"] == "SettlementRefunded":
-            db.execute("UPDATE settlements SET refunded=1"
-                       " WHERE bill_id=? AND settlement_id=?", (bill, sid))
+        elif d["event"] in ("SettlementRefunded", "PulledRefunded",
+                            "ExpiredRescueCompleted"):
+            if d["event"] == "SettlementRefunded":
+                db.execute("UPDATE settlements SET refunded=1"
+                           " WHERE bill_id=? AND settlement_id=?", (bill, sid))
+            else:
+                # refundExpired() has no settlement — every known row for the bill.
+                db.execute("UPDATE settlements SET refunded=1 WHERE bill_id=?",
+                           (bill,))
     db.commit()
     return n_ledger, n_created
 
@@ -460,11 +490,22 @@ def _recompute_settlement(db, bill_id, settlement_id):
     Used by the reorg sweep only; the ingest fast path keeps its incremental
     deltas. Ledger-first = deterministic: same surviving events always fold
     to the same summary, regardless of insert order or lane."""
+    if _is_sentinel_sid(settlement_id):
+        sids = [r["settlement_id"] for r in db.execute(
+            "SELECT settlement_id FROM settlements WHERE bill_id=?", (bill_id,)
+        ).fetchall()]
+        for sid in sids:
+            _recompute_settlement(db, bill_id, sid)
+        return bool(sids)
     rows = db.execute(
-        "SELECT event, tx_hash, log_index, block, amount, at_ts FROM settlement_events"
-        " WHERE bill_id=? AND settlement_id=? ORDER BY block, log_index",
+        "SELECT settlement_id, event, tx_hash, log_index, block, amount, at_ts"
+        " FROM settlement_events"
+        " WHERE bill_id=? AND (settlement_id=?"
+        "  OR (settlement_id=-1 AND event IN ('PulledRefunded','ExpiredRescueCompleted')))"
+        " ORDER BY block, log_index",
         (bill_id, settlement_id)).fetchall()
-    if not rows:
+    sid_rows = [r for r in rows if not _is_sentinel_sid(r["settlement_id"])]
+    if not sid_rows:
         db.execute("DELETE FROM settlements WHERE bill_id=? AND settlement_id=?",
                    (bill_id, settlement_id))
         db.execute("DELETE FROM seat_claims WHERE bill_id=? AND settlement_id=?",
@@ -480,7 +521,8 @@ def _recompute_settlement(db, bill_id, settlement_id):
             ex = r
         elif r["event"] == "SettlementFullyConfirmed":
             fully = r
-        elif r["event"] == "SettlementRefunded":
+        elif r["event"] in ("SettlementRefunded", "PulledRefunded",
+                            "ExpiredRescueCompleted"):
             refunded = 1
         elif r["event"] == "SeatPayoutClaimed":
             claims.append(r)
@@ -488,7 +530,7 @@ def _recompute_settlement(db, bill_id, settlement_id):
         "UPDATE settlements SET tx_hash=?, block=?, initiated_block=?,"
         " total_amount=?, fully_confirmed_at=?, settled_at=?, refunded=?,"
         " claimed_count=?, claimed_amount=? WHERE bill_id=? AND settlement_id=?",
-        ((ex or rows[0])["tx_hash"], (ex or rows[0])["block"],
+        ((ex or sid_rows[0])["tx_hash"], (ex or sid_rows[0])["block"],
          init["block"] if init else None,
          (ex or init)["amount"] if (ex or init) else None,
          fully["at_ts"] if fully else None,
@@ -573,8 +615,8 @@ def _timeout_sweep(db, now_ts=None):
     db.execute(
         "UPDATE settlement_deadlines SET refunded_seen=1 WHERE EXISTS ("
         " SELECT 1 FROM settlement_events e WHERE e.bill_id=settlement_deadlines.bill_id"
-        "  AND e.settlement_id=settlement_deadlines.settlement_id"
-        "  AND e.event='SettlementRefunded')")
+        "  AND ((e.event='SettlementRefunded' AND e.settlement_id=settlement_deadlines.settlement_id)"
+        "   OR e.event IN ('PulledRefunded','ExpiredRescueCompleted')))")
     n_esc = 0
     for d in db.execute(
             "SELECT bill_id, settlement_id FROM settlement_deadlines"
@@ -790,12 +832,30 @@ def _overlay_probe_cached(bill):
     return probe
 
 
+def _dense_rank(expected_mask, seat_id):
+    return (int(expected_mask) & ((1 << int(seat_id)) - 1)).bit_count()
+
+
+def _seat_chain_payout(cs, seat_id):
+    emask = int(cs.get("expected_mask", 0))
+    if not ((emask >> int(seat_id)) & 1):
+        return None
+    rank = _dense_rank(emask, seat_id)
+    payouts = cs.get("payouts") or []
+    return payouts[rank] if rank < len(payouts) else None
+
+
 def _chain_rows(bill, probe):
     """Chain-derived settlement rows mirroring the `settlements` summary
     columns, plus source:'chain' provenance. tx_hash/block are ledger-only
     fields — NULL on chain rows (never forge index values from chain data)."""
     out = []
     for cs in probe["settlements"]:
+        claimed_amt = 0
+        for b in cs["claimed_seats"]:
+            amt = _seat_chain_payout(cs, b)
+            if amt is not None:
+                claimed_amt += amt
         out.append({
             "bill_id": bill, "settlement_id": cs["settlement_id"],
             "user_op_hash": None, "tx_hash": None, "block": None,
@@ -805,8 +865,7 @@ def _chain_rows(bill, probe):
             "fully_confirmed_at": cs["fully_confirmed_at"] or None,
             "refunded": 1 if cs["refunded"] else 0,
             "claimed_count": cs["claimed_count"],
-            "claimed_amount": sum(cs["payouts"][b] for b in cs["claimed_seats"]
-                                  if b < len(cs["payouts"])),
+            "claimed_amount": claimed_amt,
             "source": "chain",
         })
     return out
@@ -820,7 +879,7 @@ def _chain_claims(bill, probe):
         for b in cs["claimed_seats"]:
             out.append({"bill_id": bill, "settlement_id": cs["settlement_id"],
                         "seat_id": b,
-                        "amount": cs["payouts"][b] if b < len(cs["payouts"]) else None,
+                        "amount": _seat_chain_payout(cs, b),
                         "source": "chain"})
     return out
 
@@ -863,6 +922,37 @@ def _overlay_check(db, bill, index_rows):
     payload = {"escrow_balance": probe["escrow_balance"], "n_settlements": len(chain),
                "settlements": _chain_rows(bill, probe), "claims": _chain_claims(bill, probe)}
     return ("DEFECT" if defects else "OK"), payload, defects
+
+
+def _overlay_terminal_status(bill):
+    """#366 (Guru rank-1): chain truth COMPOSES terminal state for event-less
+    Router self-rescues. refundExpired() via the Router emits no settlement
+    event the ledger scans, so _recompute_settlement never writes a refunded
+    row and the bill stays 'created'/'joined' forever in /bills-for (the
+    Closeout Hub / roster feed) — the core 72h trust promise goes invisible.
+
+    Returns 'refunded'/'executed' when the CACHED chain probe reports a terminal
+    settlement for this bill, else None. Ledger-first is preserved: this only
+    supplies the STATUS word, never forges tx_hash/block (those stay ledger-only).
+    Probe failure (free-RPC 429 / timeout) -> None == UNCHECKED: the caller keeps
+    the ledger state and still answers 200, never a 5xx (Guru condition 2). The
+    probe cache (_overlay_probe_cached) satisfies the terminal-state caching
+    condition (Guru condition 1) — a settled/refunded bill is stable, so repeat
+    reads inside the TTL never re-hit the RPC."""
+    if not OVERLAY_ENABLED:
+        return None
+    try:
+        probe = _overlay_probe_cached(bill)
+    except Exception:
+        return None  # UNCHECKED — degrade to ledger state, never raise/5xx
+    if probe.get("truncated"):
+        return None
+    for cs in probe["settlements"]:
+        if cs["refunded"]:
+            return "refunded"
+        if cs["settled_at"]:
+            return "executed"
+    return None
 
 
 def resolve_userop(db, user_op_hash):
@@ -922,6 +1012,27 @@ def resolve_userop(db, user_op_hash):
     return db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (user_op_hash,)).fetchone()
 
 
+MAX_JSON_BODY_BYTES = 65536
+
+
+def _read_json_body(handler, max_bytes=MAX_JSON_BODY_BYTES):
+    hdrs = getattr(handler, "headers", None)
+    raw_cl = hdrs.get("Content-Length", "0") if hdrs is not None else "0"
+    try:
+        n = int(raw_cl)
+    except (TypeError, ValueError):
+        return None, (400, {"error": "bad content-length"})
+    if n < 0:
+        return None, (400, {"error": "bad content-length"})
+    if n > max_bytes:
+        return None, (413, {"error": "body too large"})
+    try:
+        body = json.loads(handler.rfile.read(n).decode("utf-8"))
+    except Exception:
+        return None, (400, {"error": "invalid json"})
+    return body, None
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
@@ -931,20 +1042,47 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _host_allowed(self):
+        hdrs = getattr(self, "headers", None)
+        if hdrs is None:
+            return True
+        host = hdrs.get("Host")
+        if host is None:
+            return True
+        host_s = host.strip()
+        if not host_s:
+            return False
+        if _LOOPBACK_HOST_RE.fullmatch(host_s):
+            return True
+        override = (os.environ.get("BILL_INDEX_ALLOW_HOST") or "").strip()
+        if not override:
+            return False
+        if override in ("*", "1", "true", "TRUE"):
+            return True
+        host_only = (
+            host_s.rsplit(":", 1)[0]
+            if (not host_s.startswith("[") and ":" in host_s)
+            else host_s
+        )
+        allowed = {item.strip().lower() for item in override.split(",") if item.strip()}
+        return host_s.lower() in allowed or host_only.lower() in allowed
+
     def do_POST(self):
+        if not self._host_allowed():
+            return self._json(403, {"error": "forbidden host"})
+        hdrs = getattr(self, "headers", None)
+        if hdrs is not None and not self._authed():
+            if hdrs.get("Origin") is not None or (hdrs.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+                return self._json(403, {"error": "cross-origin POST requires bearer auth"})
         if self.path == "/api/track":
             # G2G-6 (analytics funnel): keyed event ingest. The BROWSER NEVER
             # HOLDS THE KEY - the Next /api/track route proxies server-side
             # (notify-route posture). ts is server-clock; client clocks lie.
             if not self._authed():
                 return self._json(401, {"error": "bad write key"})
-            n = int(self.headers.get("Content-Length", 0))
-            if n > 4096:
-                return self._json(413, {"error": "body too large"})
-            try:
-                body = json.loads(self.rfile.read(n).decode())
-            except Exception:
-                return self._json(400, {"error": "invalid json"})
+            body, err = _read_json_body(self, max_bytes=4096)
+            if err is not None:
+                return self._json(*err)
             return self._track_insert(body)
         if self.path == "/grants":
             return self._handle_grant()
@@ -952,11 +1090,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_tx_lane()
         if self.path != "/bills":
             return self._json(404, {"error": "not found"})
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            body = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        body, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "object required"})
         h = body.get("user_op_hash", "")
         if not HEX64.match(h):
             return self._json(400, {"error": "bad user_op_hash"})
@@ -977,11 +1115,11 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(202, {"status": "accepted", "user_op_hash": h.lower()})
 
     def _handle_tx_lane(self):
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            body = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        body, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "object required"})
         th = body.get("tx_hash", "")
         if not HEX64.match(th):
             return self._json(400, {"error": "bad tx_hash"})
@@ -1042,8 +1180,19 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(201, dict(row))
 
     def _authed(self):
-        got = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
-        return bool(got) and got == _write_key()
+        raw = (self.headers.get("Authorization") or "").strip()
+        if raw[:7].lower() != "bearer ":
+            return False
+        got = raw[7:].strip()
+        if not got:
+            return False
+        try:
+            expected = _write_key()
+        except OSError:
+            return False
+        return bool(expected) and hmac.compare_digest(
+            got.encode("utf-8"), expected.encode("utf-8")
+        )
 
     def _handle_grant(self):
         """W10 P1.1 ingest: verified-proof rows land ONLY through this writer
@@ -1052,11 +1201,11 @@ class Handler(BaseHTTPRequestHandler):
         re-checks structure + format binding and enforces ledger keys."""
         if not self._authed():
             return self._json(401, {"error": "bad write key"})
-        n = int(self.headers.get("Content-Length", 0))
-        try:
-            b = json.loads(self.rfile.read(n).decode())
-        except Exception:
-            return self._json(400, {"error": "invalid json"})
+        b, err = _read_json_body(self)
+        if err is not None:
+            return self._json(*err)
+        if not isinstance(b, dict):
+            return self._json(400, {"error": "object required"})
         rp, nonce = b.get("rp_id", ""), b.get("nonce", "")
         nul, sig = b.get("nullifier", ""), (b.get("signal") or "")
         wallet, bill = b.get("wallet_address", "").lower(), b.get("bill_address", "").lower()
@@ -1083,17 +1232,44 @@ class Handler(BaseHTTPRequestHandler):
             # in the 2026-11-16 /grants matrix — case 4 poisoned case 5).
             db.rollback()
             return self._json(409, {"error": "nonce already used (replay)"})
-        # Explicit pre-check — an identical re-grant violates BOTH PK and
-        # wallet-UNIQUE and sqlite picks either message; never classify by
-        # error text (live-caught in matrix case A).
-        dup = db.execute("SELECT nullifier, wallet_address FROM seat_grants WHERE bill_address=? AND (nullifier=? OR wallet_address=?)",
-                         (bill, nul.lower(), wallet)).fetchone()
-        if dup:
-            if dup["nullifier"].lower() == nul.lower() and dup["wallet_address"].lower() == wallet:
-                db.commit()  # keep the ledger row: this human really did re-verify
-                return self._json(200, {"status": "already_granted", "bill": bill, "wallet": wallet})
+        # 1) Reject if `wallet` is already bound to a DIFFERENT human nullifier on this bill.
+        wallet_owner = db.execute(
+            "SELECT nullifier FROM seat_grants WHERE bill_address=? AND wallet_address=?",
+            (bill, wallet),
+        ).fetchone()
+        if wallet_owner and wallet_owner["nullifier"].lower() != nul.lower():
             db.rollback()
             return self._json(409, {"error": "wallet already seated by a different human"})
+        # 2) Check if this human `nullifier` already holds a grant on this bill (re-grant or SC-2 wallet rotation).
+        existing_nul = db.execute(
+            "SELECT wallet_address FROM seat_grants WHERE bill_address=? AND nullifier=?",
+            (bill, nul.lower()),
+        ).fetchone()
+        if existing_nul:
+            prev_wallet = existing_nul["wallet_address"].lower()
+            if prev_wallet == wallet:
+                db.commit()  # keep the ledger row: this human really did re-verify
+                return self._json(200, {"status": "already_granted", "bill": bill, "wallet": wallet})
+            try:
+                db.execute(
+                    "UPDATE seat_grants SET wallet_address=?, signal=?, verified_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') "
+                    "WHERE bill_address=? AND nullifier=?",
+                    (wallet, f"{bill}:{wallet}", bill, nul.lower()),
+                )
+            except sqlite3.IntegrityError:
+                db.rollback()
+                return self._json(409, {"error": "wallet already seated by a different human"})
+            db.commit()
+            return self._json(
+                200,
+                {
+                    "status": "rotated",
+                    "bill": bill,
+                    "wallet": wallet,
+                    "previous_wallet": prev_wallet,
+                    "nullifier": nul.lower(),
+                },
+            )
         try:
             db.execute("INSERT INTO seat_grants (bill_address, nullifier, wallet_address, signal) VALUES (?,?,?,?)",
                        (bill, nul.lower(), wallet, f"{bill}:{wallet}"))
@@ -1252,8 +1428,11 @@ class Handler(BaseHTTPRequestHandler):
                 " FROM settlements s WHERE EXISTS (SELECT 1 FROM seat_grants g"
                 "  WHERE lower(g.bill_address)=lower(s.bill_id)"
                 "  AND lower(g.wallet_address)=?)"
+                " OR EXISTS (SELECT 1 FROM bill_index b"
+                "  WHERE lower(b.bill_address)=lower(s.bill_id)"
+                "  AND lower(b.creator)=? AND b.status='success')"
                 " ORDER BY COALESCE(s.settled_at, s.fully_confirmed_at) DESC,"
-                "  s.settlement_id DESC", (addr,)).fetchall()
+                "  s.settlement_id DESC", (addr, addr)).fetchall()
             for r in rows:
                 bid = str(r["bill_id"]).lower()
                 if bid in seen:
@@ -1278,14 +1457,18 @@ class Handler(BaseHTTPRequestHandler):
                     " AND bill_address IS NOT NULL", (addr,)):
                 if r["b"] not in seen:
                     seen.add(r["b"])
-                    bills.append({"bill_id": r["b"], "status": "created",
+                    # #366: an event-less Router self-rescue has no ledger row;
+                    # let cached chain truth compose the terminal status word.
+                    bills.append({"bill_id": r["b"],
+                                  "status": _overlay_terminal_status(r["b"]) or "created",
                                   "amount_units": None, "tx_hash": None})
             for r in db.execute(
                     "SELECT lower(bill_address) b FROM seat_grants"
                     " WHERE lower(wallet_address)=?", (addr,)):
                 if r["b"] not in seen:
                     seen.add(r["b"])
-                    bills.append({"bill_id": r["b"], "status": "joined",
+                    bills.append({"bill_id": r["b"],
+                                  "status": _overlay_terminal_status(r["b"]) or "joined",
                                   "amount_units": None, "tx_hash": None})
         except sqlite3.Error:
             pass
@@ -1333,6 +1516,11 @@ class Handler(BaseHTTPRequestHandler):
                                 "total_unclaimed_units": total, "indexed": True})
 
     def do_GET(self):
+        if not self._host_allowed():
+            return self._json(403, {"error": "forbidden host"})
+        hdrs = getattr(self, "headers", None)
+        if hdrs is not None and (hdrs.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            return self._json(403, {"error": "cross-site GET forbidden"})
         if self.path.startswith("/api/funnel"):
             return self._handle_funnel()
         if self.path.startswith("/api/bills-for"):
@@ -1425,18 +1613,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, out)
         if not self.path.startswith("/bills/by-userop/"):
             return self._json(404, {"error": "not found"})
-        h = self.path.split("/")[-1].lower()
+        h = self.path.split("?", 1)[0].split("/")[-1].lower()
         if not HEX64.match(h):
             return self._json(400, {"error": "bad user_op_hash"})
         db = get_db()
         row = db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (h,)).fetchone()
         if not row:
-            # lazy-resolve on GET (W8: UI reads by hash; poller must run regardless of entry path)
-            db.execute("INSERT OR IGNORE INTO bill_index (user_op_hash, synthetic, ingest_lane) VALUES (?,0,'userop')", (h,))
-            db.commit()
-            row = resolve_userop(db, h)
-            if not row:
-                return self._json(200, {"user_op_hash": h, "status": "no_event"})
+            return self._json(404, {"user_op_hash": h, "status": "unknown"})
         out = dict(row)
         out["bill_address"] = out["bill_address"]  # only source the UI may use
         return self._json(200, out)

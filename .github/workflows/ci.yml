@@ -39,6 +39,9 @@ on:
         required: false
         default: manual re-trigger
 
+permissions:
+  contents: read
+
 jobs:
   # C6-D1 fix (owner deep review 2026-12-03, card t_4b0a1f32): the string gate was
   # un-wired. It now runs on every PR. Pre-cutover mode is default; at Gate-4 flip set
@@ -193,6 +196,13 @@ jobs:
 
       - name: Nudge engine offline self-test
         run: python services/nudge_engine.py --self-test
+
+      - name: GPO pillar audit self-test and repo check
+        run: |
+          python scripts/gpo_pillar_audit.py --self-test
+          python scripts/gpo_pillar_audit.py
+          python scripts/river_customer_receipt.py --self-test
+          python scripts/crown_token_deflation_sim.py --self-test
 
 
   # Provenance leg (Flux ruling 2026-11-22; t_flux_c4 draft hardened by

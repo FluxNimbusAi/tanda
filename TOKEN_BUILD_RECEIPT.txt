@@ -1,4 +1,7 @@
-# TandaToken build receipt — RE-PINNED v2 (canonical recipe; supersedes ff58ba14...)
+# TandaToken build receipt — RE-PINNED v3 (98/2 two-vault post-tanda#377; supersedes v2 d562fe1e...)
+
+## Ratified Split Update (council#352 Round-4B + tanda#377)
+`contracts/TandaToken.sol` was updated per Flux Round-4B ruling (`t_9c600003`, `tanda#377`) from the deprecated 3-vault `80/10/10` split to the canonical **2-vault `98/2` genesis split** (`32,340,000e18` `communityRiverVault` + `660,000e18` `polVault`, `0%` founder/team/VC). Re-pinned under identical recursive submodule PIN-REPRO law below.
 
 ## Determinism incident & root cause (Harley kill-pass a1331e2c...433d75)
 Original pin ff58ba14... did not reproduce from the commit tree. Root cause PROVEN on two nodes:
@@ -16,19 +19,17 @@ builds with 5 -> identical code bytes (byte-diff confined to trailing CBOR), dif
   0.8.24+commit.e11b9ed9, optimizer 200 runs, evm cancun) -> sha256 over RAW BYTES of
   out/TandaToken.sol/TandaToken.json .bytecode.object / .deployedBytecode.object (hex-decoded).
 
-## PINS -- canonical tree shape = RECURSIVE SUBMODULE CLONE (auditor default; verified reproducing)
-- source   contracts/TandaToken.sol sha256: 393a4a451d8f5192ad1e54495cdb22715aa30c4957013f2656c2a71b6de33ada
-- creation raw-bytes sha256: d562fe1e3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff  (5850 bytes)
-- deployed raw-bytes sha256: 4b66bba366e23bbcd03a42bd46552addabafb65824f7780f35515767e3ad270b   (3921 bytes)
-- evm default: cancun (forge 1.9.0 default; paris/shanghai/cancun/london variants verified byte-identical on PC + laptop lanes). Tree-shape law: three lib/ dirs must be populated - lib/forge-std, lib/openzeppelin-contracts AND nested lib/openzeppelin-contracts/lib/{forge-std,erc4626-tests} (git submodule update --init --recursive) - forge auto-remaps every nested checkout into CBOR metadata regardless of explicit remappings; empty-dir shapes build byte-DIFFERENT code.
+## PINS -- canonical tree shape = RECURSIVE SUBMODULE CLONE (98/2 post-tanda#377; verified reproducing)
+- source   contracts/TandaToken.sol sha256: 077ae79a3a48f532fe78256468fffbf3eaaf9c77cd14ad5421efdc4f43283792
+- creation raw-bytes sha256: 1241de3745fcdc7b42cd6ebab4dbf3ed1424af7bfc4968248394177e8aee116d  (5727 bytes)
+- deployed raw-bytes sha256: 7f42ca12131650ffeec54c6fd717d801726bc293a3d920e9dfc065d5daa04884  (3921 bytes)
+- evm default: cancun (forge 1.9.0 default). Tree-shape law: three lib/ dirs must be populated - lib/forge-std, lib/openzeppelin-contracts AND nested lib/openzeppelin-contracts/lib/{forge-std,erc4626-tests} (git submodule update --init --recursive) - forge auto-remaps every nested checkout into CBOR metadata regardless of explicit remappings; empty-dir shapes build byte-DIFFERENT code.
 - metadata remapping set (5): @openzeppelin/contracts/, ds-test/, erc4626-tests/, forge-std/, openzeppelin-contracts/
+- verification suite: `forge test --match-path test/TandaTokenRehearsal.t.sol -vv` -> 6/6 PASS (genesis 33M = 32,340,000 + 660,000, FounderExcluded both slots, ZeroVault both slots, burn self-only, zero privileged selectors, EIP-2612 permit round-trip).
 
 ## SUPERSEDED -- do not cite in M5 packet
-- ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059 (non-recursive tree, pre-P2 source)
+- v2 (pre-tanda#377 3-vault 80/10/10): source `393a4a451d8f5192ad1e54495cdb22715aa30c4957013f2656c2a71b6de33ada`, creation `d562fe1e3186d0761d17a8c923c6d30f85c3dd539df7b4b1d878b862096a78ff` (5850 B), deployed `4b66bba366e23bbcd03a42bd46552addabafb65824f7780f35515767e3ad270b` (3921 B)
+- v1: ff58ba1489b9d7bad629ff353923b08b7a99ed577cde965362f12bde1b026059 (non-recursive tree, pre-P2 source)
 - dfa293aa... / 6e855983... (main working-tree shape, 3-entry remaps -- same code, other metadata)
 
-## P2 changes folded into this head (Harley a1331e2c optional items)
-- Third genesis mint now literal `3_300_000e18` (was computed remainder).
-- EVM version + full toolchain stated above.
-
-Nothing broadcast to 480. M5 human gate holds. CREATE2 manifest stays fill-at-deploy.
+Nothing broadcast to 480. M5 / TRAIN-2 human gate holds. CREATE2 manifest stays fill-at-deploy.

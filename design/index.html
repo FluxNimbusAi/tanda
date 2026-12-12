@@ -1,14 +1,135 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TandaBill — Night Ledger</title><link rel="stylesheet" href="design.css"></head>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TandaBill — Night Ledger v2 Design System</title>
+  <link rel="stylesheet" href="design.css">
+</head>
 <body>
-<h1>TandaBill</h1><div class="accent-line" style="margin:16px 0 24px"></div>
-<div class="card"><div class="metric">$1,284.50</div><div style="color:var(--text-dim)">owed to you this month</div></div>
-<div class="card"><div class="txn"><span>Rent — split 3 ways</span><span class="amt pink">−$421.00</span></div>
-<div class="txn"><span>Ava · settled</span><span class="amt" style="color:var(--ok)">+$180.00</span></div>
-<div class="txn"><span>Groceries — pending</span><span class="amt" style="color:var(--warn)">$96.40</span></div></div>
-<div class="preview"><strong>Confirm payment</strong><p style="margin-top:12px;color:var(--text-dim)">
-Pay Ava $180.00 · World Chain · fee ≈ 0.0002 WLD — review before signing.</p>
-<p style="margin-top:16px"><span class="btn">Confirm</span> <span class="btn ghost">Cancel</span></p></div>
-<div class="tabbar"><div class="tab active">Home</div><div class="tab">Friends</div><div class="tab">Activity</div><div class="tab">You</div></div>
-</body></html>
+  <header>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <h1>Night Ledger v2</h1>
+      <span class="badge">Chain 480 · WCAG AA</span>
+    </div>
+    <p class="muted" style="margin-top:6px;">
+      Unified dark-first token sheet across TandaBill, TandaHBS Trust, Community River, and FluxNimbusAi.
+    </p>
+    <div class="accent-line"></div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="tokens-h">
+      <h2 id="tokens-h">Canonical Color Tokens</h2>
+      <div class="swatch-grid">
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-canvas)"></div>
+          <code>--nl-canvas #090B10</code>
+          <small>Primary dark surface</small>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-surface)"></div>
+          <code>--nl-surface #111520</code>
+          <small>Card elevation</small>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-blue)"></div>
+          <code>--nl-blue #3EC8FF</code>
+          <small>10.91:1 money &amp; trust</small>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-pink)"></div>
+          <code>--nl-pink #FF3E7F</code>
+          <small>6.55:1 w/ #090B10 CTA ink</small>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-btc)"></div>
+          <code>--nl-btc #F7931A</code>
+          <small>8.05:1 Chain-480 proofs</small>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background:var(--nl-mint)"></div>
+          <code>--nl-mint #4DE2A8</code>
+          <small>12.14:1 confirmed payout</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card stack" aria-labelledby="specimen-h">
+      <h2 id="specimen-h">Interactive Component Specimen</h2>
+      <div role="tablist" aria-label="Design specimen views">
+        <button type="button" role="tab" id="tab-escrow" aria-selected="true" data-panel="panel-escrow">Escrow</button>
+        <button type="button" role="tab" id="tab-trust" aria-selected="false" tabindex="-1" data-panel="panel-trust">B1 Badge</button>
+        <button type="button" role="tab" id="tab-actions" aria-selected="false" tabindex="-1" data-panel="panel-actions">Contrast</button>
+      </div>
+
+      <div id="panel-escrow" role="tabpanel" aria-labelledby="tab-escrow" class="tabpanel-inner">
+        <div class="metric">$1,284.50</div>
+        <p class="muted" style="margin-bottom:10px;">Shared circle escrow balance on World Chain</p>
+        <div class="txn"><span>Dinner split (3 seats)</span><span class="amt pink">42.00 USDC</span></div>
+        <div class="txn"><span>Ava settled share</span><span class="amt mint">+$14.00 USDC</span></div>
+        <div class="txn"><span>72h auto-refund guard</span><span class="amt btc">$0.00 fee · 0 bps</span></div>
+      </div>
+
+      <div id="panel-trust" role="tabpanel" aria-labelledby="tab-trust" hidden="until-found" class="tabpanel-inner">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+          <span class="badge">B1 · First Trust</span>
+          <span class="badge mint">Zero Shame Chrome</span>
+        </div>
+        <p class="muted">
+          Fresh wallets start calmly at Band 1 ($50 USDC verified human / $25 USDC Guest) in Zima Blue with zero red warning styling.
+        </p>
+      </div>
+
+      <div id="panel-actions" role="tabpanel" aria-labelledby="tab-actions" hidden="until-found" class="tabpanel-inner">
+        <p class="muted">Filled Pink and Zima Blue CTAs always pair with #090B10 dark text so focus and labels remain crisp.</p>
+        <div class="btn-row">
+          <button type="button" class="btn pink">Create split ($0.00 fee)</button>
+          <button type="button" class="btn">Confirm USDC share</button>
+          <button type="button" class="btn ghost">Open Worldscan</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="preview" aria-label="Transaction confirmation preview">
+      <strong>Review before signing</strong>
+      <p class="muted" style="margin-top:8px;">
+        Confirm 14.00 USDC exact-amount approval into the shared bill escrow on World Chain (USDC &amp; WLD only).
+      </p>
+      <div class="btn-row">
+        <span class="btn pink">Approve 14.00 USDC</span>
+        <span class="btn ghost">Cancel</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = tabs.map((t) => document.getElementById(t.dataset.panel));
+      function selectTab(next) {
+        tabs.forEach((t, i) => {
+          const active = t === next;
+          t.setAttribute('aria-selected', String(active));
+          t.tabIndex = active ? 0 : -1;
+          panels[i].hidden = active ? false : 'until-found';
+        });
+      }
+      tabs.forEach((t, idx) => {
+        t.addEventListener('click', () => selectTab(t));
+        t.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const n = (idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+            selectTab(tabs[n]);
+            tabs[n].focus();
+          }
+        });
+      });
+      panels.forEach((p, idx) => {
+        p.addEventListener('beforematch', () => selectTab(tabs[idx]));
+      });
+    })();
+  </script>
+</body>
+</html>

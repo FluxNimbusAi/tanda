@@ -2,7 +2,7 @@
 
 Anti-hallucination pass on the swarm's claims. Every line below is tool output from this node.
 
-## Tanda W1 byte audit (OneDrive → GitHub)
+## Tanda W1 byte audit (<LOCAL_ARCHIVE> → GitHub)
 | file | local sha256(12) | GitHub read-back match |
 |---|---|---|
 | contracts/TandaBill.sol | f056bc20b5e6 | YES |

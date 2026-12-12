@@ -431,8 +431,8 @@ contract EscrowInvariantTest is Test {
         assertEq(token.balanceOf(address(bill)), 1000, "funding pull wrong");
         assertEq(token.balanceOf(s0), bal0 - 1000, "third-party funder not debited");
 
-        vm.prank(owner);
-        bill.rotateSeatWallet(0, s4); // owner recovery leg, pre-settlement
+        vm.prank(s0);
+        bill.rotateSeatWallet(0, s4); // SC-2: seat holder s0 rotates own seat pre-settlement
         assertEq(bill.seatIdOf(s4), 1, "rotate leg dead");
         assertEq(bill.seatIdOf(s0), 0, "rotate stale mapping");
 
@@ -489,11 +489,14 @@ contract EscrowInvariantTest is Test {
         assertEq(mask2, 0xF, "round-2 expectedMask wrong");
 
         // s2/s3 never confirm -> MAX_HOLD refund leg (fullyConfirmedAt stays 0):
+        // SC-1: s1 funded the 600, so refundSettlement returns 600 to s1 (never owner!).
         uint256 ownerBalRef = token.balanceOf(owner);
+        uint256 s1BalRef = token.balanceOf(s1);
         vm.warp(block.timestamp + 72 hours + 1);
         vm.prank(owner);
         bill.refundSettlement(1);
-        assertEq(token.balanceOf(owner), ownerBalRef + 600, "refund leg dead");
+        assertEq(token.balanceOf(s1), s1BalRef + 600, "SC-1: co-payer s1 refunded own deposit");
+        assertEq(token.balanceOf(owner), ownerBalRef, "SC-1: non-funding owner receives zero");
         (, , , , , , , bool refunded2) = bill.settlements(1);
         assertTrue(refunded2, "refund flag not set");
         assertEq(bill.settlementInitiated(), false, "refund did not drain LATCH-2");

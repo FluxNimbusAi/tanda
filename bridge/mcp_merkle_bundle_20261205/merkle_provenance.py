@@ -1,6 +1,6 @@
 """Onchain Provenance SHA-256 Merkle Anchor Engine for TandaSwarm receipts.
 
-Stdlib-only module operating strictly inside C:\\Users\\dbvis\\antigravity-workbench:
+Stdlib-only module operating strictly inside <LOCAL_WORKSPACE>\\antigravity-workbench:
 - Reads audited runs from a tandabuild_manifest.json snapshot
 - Computes sorted-pair binary SHA-256 Merkle tree across verified REPORT.json digests
 - Exposes verify_merkle_proof(task_id, report_sha256, proof_hex_list, root_hex)
