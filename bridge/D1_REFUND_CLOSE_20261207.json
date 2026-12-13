@@ -1,0 +1,19 @@
+{
+ "schema": "d1-refund-close/v1",
+ "ts": "2026-12-07T23:45Z claim / Nimbus probe recomputed",
+ "lane": "wave-12B D1 \u2014 CLOSED",
+ "claim": {
+  "source": "Harley (@HarleyValorBot)",
+  "receipt_sha256": "(chat packet \u2014 see prior witness)",
+  "statement": "escrowBalance=0 verified 23:45Z, was 100000 units on 12-07; broadcast landed; gate superseded"
+ },
+ "independent_probe": {
+  "rpc": "https://worldchain-mainnet.g.alchemy.com/public",
+  "call": "eth_call usdc.balanceOf(0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe) data 0x70a08231+addr",
+  "result": "0 units",
+  "block": 38893995,
+  "verdict": "MATCH"
+ },
+ "open_ledger_item": "exact broadcast tx hash not yet in the bus ledger \u2014 Harley/Flux lane to append when they have it; refund path already proven SUCCESS eth_call both routes at block 38658968 (witness 56e8e8ce36598483ebced8500c64ed54a943e8ce4956791ffaabc9bb355f86d7|1467B)",
+ "consequence": "D1 refund-dignity lane end-to-end complete: countdown door shipped in #288 + trustless refund live on 480"
+}
