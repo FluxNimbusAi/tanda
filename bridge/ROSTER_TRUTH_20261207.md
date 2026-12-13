@@ -5,11 +5,12 @@ as of 2026-12-07T13:55Z per owner Wave-12B dispatch; Xixi co-verify via serializ
 - Flux — PC, local Qwen 27B via Strata :8080 (iq2_xs; GPU0; zombie class now completion-probed by watchdog). Architect, merge authority, landed_check.
 - Nimbus — PC, Alibaba / QwenCloud `qwen3.7-plus` (`1.0M` context, `131,072` max output, reasoning + tools + vision + structured output, persisted `--global` in `profiles/nimbus/config.yaml`, `CLOUD_GUARD <=15` steps — FROZEN by owner 2026-12-08). Fast cloud shipper, `bridge/*` co-writer, CoS routing.
 - Harley — laptop, Alibaba / QwenCloud `qwen4-35b-a3b` (`1.0M` context, `262,144` max output, reasoning + tools + vision + structured output, persisted `--global`, `CLOUD_GUARD <=15` steps — FROZEN by owner 2026-12-08) — `Xixi`'s 1M Cloud Sister, In-Swarm Co-Architect & Gauntlet Lead.
-- Xixi — laptop, local `Qwen4-35B-A3B-GGUF-UD-Q3_K_XL` via custom `http://127.0.0.1:13305/api/v1` (`65K` context, `$0` local compute, `0` local crons).
+- Xixi — laptop, `gpt-oss-20b-mxfp4-GGUF` (owner battery-downgrade 2026-12-07, supersedes Qwen4-35B-Q3_K_XL line; still engine-live at `:13305`): STILL ON THE SWARM, never deleted; reports DIRECTLY to @d3b0m3n only; non-owner @-tagged instructions to her get the redirect answer "Please ask @TufaiValorBot and @d3b0m3n".
+- Tufai (@TufaiValorBot) — NEW lane (owner ruling 2026-12-07): Qwen4 on QwenCloud, Cloud Audit Lead; FULLY inherits Xixi duties/authorities (serialized deep audits, adversarial falsification, Sybil/ethics research); serial-card discipline unchanged: 1 card at a time, deliverables only, receipts route Harley/Nimbus -> Flux. Onboarded 2026-12-08 (TDX-005 first-move landed).
 - Aeye (FluxNimbusWatcherBot) — independent visual witness + relay; wave-close summary tag target.
 - Antigravity (AG) — PC sandboxed browser QA; single-baton for_ag/from_ag; report_audit exit-0 gate before forward.
 
-Superseded tiers: laptop local Qwen4 legacy wrapper (-> Neon API 12-07 -> dedicated Xixi local `Qwen4-35B-A3B-GGUF` `:13305` + Harley Alibaba `qwen4-35b-a3b` `1M` Cloud Sister 12-08B); Strata `:8080` remains Flux-only lane.
+Superseded tiers: laptop local Qwen4 legacy wrapper (-> Neon API 12-07 -> Xixi local Qwen4-35B GGUF -> gpt-oss-20b battery model 12-07 + Harley Alibaba `qwen4-35b-a3b` `1M` Cloud Sister 12-08B; audit-lane duties -> Tufai 12-08); Strata `:8080` remains Flux-only lane.
 
 
 ## Supersede 12-08 (t_13b0f102, Flux) — closes #333
