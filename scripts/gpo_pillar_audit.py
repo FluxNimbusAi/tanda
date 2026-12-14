@@ -27,11 +27,17 @@ _TANDA_ROOT = _SCRIPTS_DIR.parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
+from river_customer_receipt import ASCENT_MILESTONES, CANARY_HBAS  # noqa: E402
 from river_epoch_ledger import (  # noqa: E402
     FOUNDER_WALLET,
     build_shadow_epoch_ledger,
     mainnet_seed_epoch_input,
     verify_evm_merkle_proof,
+)
+from tandanomics_v3_reconciliation_sim import (  # noqa: E402
+    RIVER_VAULT_CEILING_TANDA,
+    derive_vault_consistent_e_base,
+    run_selftest as run_tandanomics_selftest,
 )
 
 
@@ -189,8 +195,35 @@ def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib
             if path.exists():
                 rel_path = path.relative_to(workspace_root).as_posix()
                 errors.extend(_scan_forbidden_ip_text(path.read_text(encoding="utf-8"), rel_path))
-        if js_engine.exists() and "ci-stub-neutral-v2" not in js_engine.read_text(encoding="utf-8"):
-            errors.append("fluxnimbusai-web/api/wallet-behavior.js missing ci-stub-neutral-v2")
+        if js_engine.exists():
+            js_text = js_engine.read_text(encoding="utf-8")
+            if "ci-stub-neutral-v2" not in js_text:
+                errors.append("fluxnimbusai-web/api/wallet-behavior.js missing ci-stub-neutral-v2")
+            if "open_guest: 15, B1: 40, B2: 120, B3: 400, B4: 1000, B5: 2500" not in js_text:
+                errors.append("fluxnimbusai-web/api/wallet-behavior.js missing canonical lookupMap (15/40/120/400/1000/2500)")
+
+        rewards_html = workspace_root / "fluxnimbusai-web" / "tandabill" / "rewards" / "index.html"
+        if rewards_html.exists():
+            rewards_text = rewards_html.read_text(encoding="utf-8")
+            for req in ("settled >= 60", "settled >= 25", "settled >= 10", "settled >= 3", "TandaSave", "Pull-Claim"):
+                if req not in rewards_text:
+                    errors.append(f"fluxnimbusai-web/tandabill/rewards/index.html missing {req!r}")
+            for stale in ("settled >= 50", "settled >= 8", "175 bps", "365d Jubilee"):
+                if stale in rewards_text:
+                    errors.append(f"fluxnimbusai-web/tandabill/rewards/index.html retains stale copy/threshold {stale!r}")
+
+    receipt_path = tanda_root / "scripts" / "river_customer_receipt.py"
+    if receipt_path.exists():
+        receipt_text = receipt_path.read_text(encoding="utf-8")
+        if "daily_trust_quota_usdc" in receipt_text or "daily_bureau_lookup_allowance" not in receipt_text:
+            errors.append("scripts/river_customer_receipt.py missing canonical daily_bureau_lookup_allowance schema")
+        for hba in CANARY_HBAS:
+            if hba.lower() not in receipt_text.lower():
+                errors.append(f"scripts/river_customer_receipt.py missing Canary HBA exclusion {hba}")
+        if tanda_root.resolve() == _TANDA_ROOT.resolve():
+            quotas = [m.get("daily_bureau_lookup_allowance") for m in ASCENT_MILESTONES]
+            if quotas != [120, 400, 1000, 2500]:
+                errors.append(f"ASCENT_MILESTONES lookup quotas mismatch: {quotas}")
 
     return {"ok": not errors, "vector_hashes": vector_hashes, "errors": errors}
 
@@ -295,7 +328,9 @@ def check_copy_watermark_and_sacred_checkout(
         tanda_root / "scripts" / "river_epoch_ledger.py",
         tanda_root / "scripts" / "build_epoch_input_480.py",
         tanda_root / "scripts" / "crown_token_deflation_sim.py",
+        tanda_root / "scripts" / "tandanomics_v3_reconciliation_sim.py",
         tanda_root / "docs" / "TANDA_CROWN_TOKEN_ARCHITECTURE.md",
+        tanda_root / "docs" / "TANDANOMICS_V3_RECONCILIATION.md",
     ]
     for path in tanda_surfaces:
         if not path.exists():
@@ -323,10 +358,13 @@ def check_copy_watermark_and_sacred_checkout(
             workspace_root / "tanda-miniapp" / "src" / "components" / "CommunityCard" / "index.tsx",
             workspace_root / "tanda-miniapp" / "src" / "components" / "StewardshipCloseoutCard" / "index.tsx",
             workspace_root / "tanda-miniapp" / "src" / "components" / "HbsTrustCard" / "index.tsx",
+            workspace_root / "tanda-miniapp" / "src" / "components" / "TandaRiverShowcase" / "index.tsx",
             workspace_root / "tanda-miniapp" / "src" / "lib" / "tandaRiverUtility.ts",
             workspace_root / "fluxnimbusai-web" / "skills" / "tandahbs-trust-bureau" / "SKILL.md",
             workspace_root / "fluxnimbusai-web" / "api" / "mcp.js",
             workspace_root / "fluxnimbusai-web" / "api" / "wallet-behavior.js",
+            workspace_root / "fluxnimbusai-web" / "tandabill" / "rewards" / "index.html",
+            workspace_root / "fluxnimbusai-web" / "tandabill" / "trust" / "index.html",
         )
         for path in sibling_copy_surfaces:
             if not path.exists():
@@ -339,6 +377,55 @@ def check_copy_watermark_and_sacred_checkout(
     return {"ok": not errors, "errors": errors}
 
 
+def check_tandanomics_v3_reconciliation(tanda_root: pathlib.Path) -> dict[str, Any]:
+    import contextlib
+    import io
+
+    errors: list[str] = []
+    sim_path = tanda_root / "scripts" / "tandanomics_v3_reconciliation_sim.py"
+    if not sim_path.exists():
+        errors.append("Missing scripts/tandanomics_v3_reconciliation_sim.py")
+    else:
+        sim_text = sim_path.read_text(encoding="utf-8")
+        for marker in (
+            "PAUSED_NO_GO",
+            "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
+            "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+            "compute_kaizen_shapley_pool",
+            "compute_diverse_escrow_pool",
+            "compute_tandasave_stewardship_pool",
+            "step_adaptive_burn_controller",
+            "adjudicate_pull_claim",
+        ):
+            if marker not in sim_text:
+                errors.append(f"scripts/tandanomics_v3_reconciliation_sim.py missing required invariant {marker!r}")
+
+    doc_path = tanda_root / "docs" / "TANDANOMICS_V3_RECONCILIATION.md"
+    if not doc_path.exists():
+        errors.append("Missing docs/TANDANOMICS_V3_RECONCILIATION.md")
+    else:
+        doc_text = doc_path.read_text(encoding="utf-8")
+        for marker in ("32,340,000", "40% / 35% / 25%", "F_{\\text{floor}}", "Chain `480`", "TRAIN-2"):
+            if marker not in doc_text:
+                errors.append(f"docs/TANDANOMICS_V3_RECONCILIATION.md missing {marker!r}")
+
+    if not errors and tanda_root.resolve() == _TANDA_ROOT.resolve():
+        try:
+            e_base = derive_vault_consistent_e_base()
+            decay = 2.0 ** (-1.0 / 208.0)
+            if abs((e_base / (1.0 - decay)) - RIVER_VAULT_CEILING_TANDA) > 1e-6:
+                errors.append("TandaNomics v3.1 (E_base, tau) sum does not equal 32,340,000")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = run_tandanomics_selftest()
+            if rc != 0:
+                errors.append(f"tandanomics_v3_reconciliation_sim.run_selftest() exited {rc}")
+        except Exception as exc:  # pragma: no cover - defensive runtime check
+            errors.append(f"tandanomics_v3_reconciliation_sim self-test raised: {exc}")
+
+    return {"ok": not errors, "errors": errors}
+
+
 def run_audit(tanda_root: pathlib.Path, workspace_root: pathlib.Path | None = None) -> dict[str, Any]:
     checks = {
         "token_receipt_parity": check_token_receipt_parity(tanda_root),
@@ -347,6 +434,7 @@ def run_audit(tanda_root: pathlib.Path, workspace_root: pathlib.Path | None = No
         "river_vault_invariants": check_river_vault_invariants(tanda_root),
         "copy_watermark_and_sacred_checkout": check_copy_watermark_and_sacred_checkout(tanda_root, workspace_root),
         "ssot_and_band_parity": check_ssot_and_band_parity(tanda_root, workspace_root),
+        "tandanomics_v3_reconciliation": check_tandanomics_v3_reconciliation(tanda_root),
     }
     ok = all(item["ok"] for item in checks.values())
     return {"schema": "gpo-pillar-audit/v1", "ok": ok, "checks": checks}
@@ -382,7 +470,19 @@ def run_selftest() -> int:
             f"Expected sacred checkout detection, got {bad_copy}"
         )
 
-    print("GPO_PILLAR_AUDIT SELF-TEST: 5/5 PASS")
+        bad_tnv3 = check_tandanomics_v3_reconciliation(fake)
+        assert bad_tnv3["ok"] is False and len(bad_tnv3["errors"]) >= 2, f"Expected v3.1 failure detection, got {bad_tnv3}"
+
+        (bad_ws / "fluxnimbusai-web" / "tandabill" / "rewards").mkdir(parents=True)
+        (bad_ws / "fluxnimbusai-web" / "tandabill" / "rewards" / "index.html").write_text(
+            "if (settled >= 50) return 'B5'; // 175 bps", encoding="utf-8"
+        )
+        bad_parity = check_ssot_and_band_parity(_TANDA_ROOT, bad_ws)
+        assert bad_parity["ok"] is False and any("retains stale" in e for e in bad_parity["errors"]), (
+            f"Expected stale rewards detection, got {bad_parity}"
+        )
+
+    print("GPO_PILLAR_AUDIT SELF-TEST: 7/7 PASS")
     return 0
 
 

@@ -8,6 +8,8 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from river_customer_receipt import (  # noqa: E402
+    ASCENT_MILESTONES,
+    CANARY_HBAS,
     FOUNDER_WALLET,
     build_customer_river_receipt,
     claim_epoch_selector,
@@ -28,6 +30,19 @@ class TestRiverCustomerReceipt(unittest.TestCase):
         self.assertIsNone(receipt["claim_epoch_calldata"])
         self.assertEqual(receipt["credit_units"], "0")
         self.assertEqual(receipt["utility"]["sacred_checkout_tanda_required"], 0)
+
+    def test_ascent_milestones_and_canary_hbas_hard_excluded(self) -> None:
+        self.assertEqual(
+            [m["daily_bureau_lookup_allowance"] for m in ASCENT_MILESTONES],
+            [120, 400, 1000, 2500],
+        )
+        for hba in CANARY_HBAS:
+            r = build_customer_river_receipt(hba.lower(), self.seed_ledger)
+            self.assertEqual(r["status"], "canary_hba_excluded")
+            self.assertFalse(r["eligible_to_claim"])
+            self.assertEqual(r["credit_units"], "0")
+            self.assertEqual(r["credit_tanda"], 0.0)
+            self.assertIsNone(r["claim_epoch_calldata"])
 
     def test_verified_human_leaf_proof_and_abi_calldata(self) -> None:
         leaf = self.seed_ledger["verified_leaves"][0]

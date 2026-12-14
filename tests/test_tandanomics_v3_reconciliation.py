@@ -1,0 +1,161 @@
+import pathlib
+import sys
+import unittest
+
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from tandanomics_v3_reconciliation_sim import (  # noqa: E402
+    CANARY_HBAS,
+    DEFAULT_F_FLOOR_TANDA_EQ,
+    FOUNDER_EXCLUDED,
+    POL_VAULT_CAP_TANDA,
+    RIVER_VAULT_CEILING_TANDA,
+    TOTAL_GENESIS_TANDA,
+    TRAIN2_SOLIDITY_DEPLOY_STATUS,
+    UX_TRUST_BAND_LADDER,
+    adjudicate_pull_claim,
+    allocate_epoch_poc_pools,
+    compute_diverse_escrow_pool,
+    compute_kaizen_shapley_pool,
+    compute_tandasave_stewardship_pool,
+    convert_commercial_fees_to_tanda_eq,
+    fp_insurance_reserve_target,
+    is_hard_excluded_address,
+    reconcile_emission_across_scales,
+    run_selftest,
+    simulate_tandanomics_50yr,
+    step_adaptive_burn_controller,
+    step_fp_insurance_fifo,
+)
+
+
+class TestTandaNomicsV3Reconciliation(unittest.TestCase):
+    def test_supply_cap_and_hard_exclusions(self) -> None:
+        self.assertEqual(TOTAL_GENESIS_TANDA, 33_000_000.0)
+        self.assertEqual(RIVER_VAULT_CEILING_TANDA, 32_340_000.0)
+        self.assertEqual(POL_VAULT_CAP_TANDA, 660_000.0)
+        self.assertEqual(TRAIN2_SOLIDITY_DEPLOY_STATUS, "PAUSED_NO_GO")
+        self.assertTrue(is_hard_excluded_address(FOUNDER_EXCLUDED))
+        for hba in CANARY_HBAS:
+            self.assertTrue(is_hard_excluded_address(hba.lower()))
+
+    def test_utilization_gate_eliminates_day5_whale_capture_and_conserves_ceiling(self) -> None:
+        rec = reconcile_emission_across_scales()
+        self.assertGreater(rec["legacy_175bps_yr1_n5_capture_49wk_pct"], 57.5)
+        self.assertLess(rec["v31_yr1_n5_vault_pct"], 0.05)
+        self.assertAlmostEqual(rec["infinite_horizon_envelope_tanda"], RIVER_VAULT_CEILING_TANDA, places=6)
+        for row in rec["scales"]:
+            self.assertLessEqual(row["yr50_emitted_tanda"], RIVER_VAULT_CEILING_TANDA)
+            self.assertGreater(row["vault_locked_remaining_tanda"], 0.0)
+
+    def test_kaizen_shapley_rejects_unmerged_slop_and_reciprocal_trading(self) -> None:
+        res = compute_kaizen_shapley_pool(
+            800.0,
+            [
+                {"builder": "alice", "reviewers": ["carol"], "merged": True, "artifact_class": "protocol_security", "effort_units": 2.0},
+                {"builder": "slop", "reviewers": ["carol"], "merged": False, "artifact_class": "docs_i18n", "effort_units": 5.0},
+                {"builder": "ring_a", "reviewers": ["ring_b"], "merged": True, "artifact_class": "ux_accessibility", "effort_units": 4.0},
+                {"builder": "ring_b", "reviewers": ["ring_a"], "merged": True, "artifact_class": "ux_accessibility", "effort_units": 4.0},
+                {"builder": CANARY_HBAS[0], "reviewers": ["carol"], "merged": True, "artifact_class": "protocol_security", "effort_units": 2.0},
+            ],
+        )
+        alloc = res["allocations_tanda"]
+        self.assertEqual(alloc["slop"], 0.0)
+        self.assertEqual(alloc["ring_a"], 0.0)
+        self.assertEqual(alloc["ring_b"], 0.0)
+        self.assertEqual(alloc[CANARY_HBAS[0]], 0.0)
+        self.assertGreater(alloc["alice"], 0.0)
+        self.assertGreater(alloc["carol"], 0.0)
+        self.assertAlmostEqual(sum(alloc.values()), 800.0, places=9)
+
+    def test_diverse_escrow_s2_component_cap_and_t5_dust_and_tandasave_flash_defense(self) -> None:
+        comp_map = {f"bot_{i}": "star_cluster" for i in range(5)}
+        comp_map["alice"] = "alice"
+        comp_map["bob"] = "bob"
+        txs = [
+            {"sender": "wash1", "receiver": "wash2", "amount_usdc": 500.0, "rcr": 0.0},
+            {"sender": "micro1", "receiver": "micro2", "amount_usdc": 1.0, "rcr": 1.0},
+            {"sender": "alice", "receiver": "bob", "amount_usdc": 100.0, "rcr": 1.0},
+        ] + [{"sender": f"bot_{i}", "receiver": "sink", "amount_usdc": 100.0, "rcr": 1.0} for i in range(5)]
+        esc = compute_diverse_escrow_pool(700.0, txs, component_by_wallet=comp_map, component_cap_weight=1.0)
+        self.assertEqual(esc["allocations_tanda"]["wash1"], 0.0)
+        self.assertEqual(esc["allocations_tanda"]["micro1"], 0.0)
+        self.assertLessEqual(
+            sum(esc["allocations_tanda"][f"bot_{i}"] for i in range(5)),
+            esc["allocations_tanda"]["alice"] + esc["allocations_tanda"]["bob"],
+        )
+
+        flash = [500_000.0] + [0.0] * 10_079
+        steady = [100.0] * 10_080
+        sav = compute_tandasave_stewardship_pool(
+            500.0,
+            [
+                {"wallet": "flash", "balance_samples_usdc": flash, "is_poh_verified": True},
+                {"wallet": "saver", "balance_samples_usdc": steady, "is_poh_verified": True},
+            ],
+        )
+        self.assertEqual(sav["allocations_tanda"]["flash"], 0.0)
+        self.assertAlmostEqual(sav["allocations_tanda"]["saver"], 500.0, places=9)
+
+    def test_beta_dimensional_regularization_and_zero_consumer_fee(self) -> None:
+        with self.assertRaises(ValueError):
+            convert_commercial_fees_to_tanda_eq({"consumer_p2p": (1.0, 1.0)}, 0.10)
+        conv = convert_commercial_fees_to_tanda_eq(
+            {"erc8183_agent_batch": (250.0, 0.8), "b2b_mcp_api": (100.0, 1.0), "protocol_reserve_surplus": (200.0, 1.0)},
+            0.10,
+        )
+        self.assertEqual(conv["consumer_p2p_fee_bps"], 0)
+        self.assertAlmostEqual(conv["f_verified_tanda_eq"], 5000.0, places=9)
+
+        step_zero = step_adaptive_burn_controller(0.50, net_t_tanda=20_000.0, target_t_tanda=0.0, f_verified_tanda_eq=0.0)
+        self.assertEqual(step_zero["regularized_denom_tanda_eq"], DEFAULT_F_FLOOR_TANDA_EQ)
+        self.assertAlmostEqual(step_zero["beta_next"], 0.55, places=12)
+
+    def test_chain480_pull_claim_and_fp_reserve_and_50yr_solvency(self) -> None:
+        with self.assertRaises(ValueError):
+            adjudicate_pull_claim(
+                wallet="0x1111111111111111111111111111111111111111",
+                chain_id=8453,
+                epoch_id=1,
+                world_id_nullifier="0xabc",
+                claimed_epoch_nullifiers=set(),
+                live_hbs_attestation="clean_verified",
+                amount_tanda=50.0,
+            )
+        gaming = adjudicate_pull_claim(
+            wallet="0x1111111111111111111111111111111111111111",
+            chain_id=480,
+            epoch_id=1,
+            world_id_nullifier="0xabc",
+            claimed_epoch_nullifiers=set(),
+            live_hbs_attestation="gaming_flagged",
+            amount_tanda=50.0,
+        )
+        self.assertEqual(gaming["burned_tanda"], 50.0)
+        exp = adjudicate_pull_claim(
+            wallet="0x1111111111111111111111111111111111111111",
+            chain_id=480,
+            epoch_id=1,
+            world_id_nullifier="0xabc",
+            claimed_epoch_nullifiers=set(),
+            live_hbs_attestation="clean_verified",
+            amount_tanda=50.0,
+            is_expired=True,
+        )
+        self.assertEqual((exp["burned_tanda"], exp["fp_reserve_added_tanda"]), (25.0, 25.0))
+        self.assertAlmostEqual(fp_insurance_reserve_target(5000.0, 0.002, 10.0), 2000.0, places=9)
+        fifo = step_fp_insurance_fifo(1000.0, [{"wallet": "0xa", "owed_tanda": 60.0}])
+        self.assertEqual(fifo["paid_tanda"], 0.0)
+        self.assertEqual(len(fifo["carried_queue"]), 1)
+
+        sim = simulate_tandanomics_50yr()
+        self.assertTrue(sim["monotonic_supply_ok"])
+        self.assertLess(sim["max_conservation_err_tanda"], 1e-6)
+        self.assertEqual([(b["band"], b["min_settled"]) for b in UX_TRUST_BAND_LADDER], [("B1", 0), ("B2", 3), ("B3", 10), ("B4", 25), ("B5", 60)])
+        self.assertEqual(run_selftest(), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -45,11 +45,17 @@ VALID_ASCENT_MASK = 0x3C
 _ADDR_RE = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
 _BYTES32_RE = re.compile(r"^0[xX][0-9a-fA-F]{64}$")
 
+CANARY_HBAS: tuple[str, str] = (
+    "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
+    "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+)
+_CANARY_HBAS_LOWER = frozenset(addr.lower() for addr in CANARY_HBAS)
+
 ASCENT_MILESTONES: tuple[dict[str, Any], ...] = (
-    {"band": 2, "bit_mask": 0x04, "tanda_award": 15, "trust_ceiling_usdc": 250, "daily_trust_quota_usdc": 40},
-    {"band": 3, "bit_mask": 0x08, "tanda_award": 45, "trust_ceiling_usdc": 1500, "daily_trust_quota_usdc": 120},
-    {"band": 4, "bit_mask": 0x10, "tanda_award": 120, "trust_ceiling_usdc": 5000, "daily_trust_quota_usdc": 400},
-    {"band": 5, "bit_mask": 0x20, "tanda_award": 300, "trust_ceiling_usdc": 15000, "daily_trust_quota_usdc": 1000},
+    {"band": 2, "bit_mask": 0x04, "tanda_award": 15, "trust_ceiling_usdc": 250, "daily_bureau_lookup_allowance": 120},
+    {"band": 3, "bit_mask": 0x08, "tanda_award": 45, "trust_ceiling_usdc": 1500, "daily_bureau_lookup_allowance": 400},
+    {"band": 4, "bit_mask": 0x10, "tanda_award": 120, "trust_ceiling_usdc": 5000, "daily_bureau_lookup_allowance": 1000},
+    {"band": 5, "bit_mask": 0x20, "tanda_award": 300, "trust_ceiling_usdc": 15000, "daily_bureau_lookup_allowance": 2500},
 )
 
 
@@ -167,6 +173,29 @@ def build_customer_river_receipt(
                 "Inspect TandaToken.sol and TandaRiverVault.sol constructor/claimEpoch guards for on-chain proof.",
             ],
             "utility": _utility_posture("founder_excluded"),
+        }
+
+    if norm in _CANARY_HBAS_LOWER:
+        return {
+            "schema": SCHEMA,
+            "wallet": norm,
+            "epoch_id": epoch_id,
+            "status": "canary_hba_excluded",
+            "eligible_to_claim": False,
+            "proof_verified": True,
+            "founder_exclusion_verified": bool(active_ledger.get("founder_excluded_verified", False)),
+            "credit_units": "0",
+            "credit_tanda": 0.0,
+            "ascent": _ascent_summary(0),
+            "claim_epoch_calldata": None,
+            "summary": (
+                "Hard Canary HBA Exclusion: Canary synthetic test HBA addresses are hardcoded permanently "
+                "to 0 $TANDA across all TandaRiver PoC pools and pull-claims."
+            ),
+            "next_actions": [
+                "Route real consumer settlements strictly through PoH-verified human circles or sponsored agent mandates.",
+            ],
+            "utility": _utility_posture("canary_hba_excluded"),
         }
 
     verified_by_addr = {
@@ -353,6 +382,10 @@ def run_selftest() -> int:
 
     cold_r = build_customer_river_receipt("0x" + "12" * 20, ledger)
     assert cold_r["status"] == "cold_start_welcome" and cold_r["credit_units"] == "0"
+    assert [m["daily_bureau_lookup_allowance"] for m in ASCENT_MILESTONES] == [120, 400, 1000, 2500]
+    for hba in CANARY_HBAS:
+        hba_r = build_customer_river_receipt(hba, ledger)
+        assert hba_r["status"] == "canary_hba_excluded" and hba_r["eligible_to_claim"] is False and hba_r["credit_tanda"] == 0.0
 
     tampered = json.loads(json.dumps(ledger))
     tampered["verified_leaves"][0]["credit_units"] = "999999999999999999"

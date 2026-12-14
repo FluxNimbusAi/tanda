@@ -13,6 +13,8 @@ from gpo_pillar_audit import (  # noqa: E402
     check_copy_watermark_and_sacred_checkout,
     check_legacy_rewards_quarantine,
     check_river_vault_invariants,
+    check_ssot_and_band_parity,
+    check_tandanomics_v3_reconciliation,
     check_token_receipt_parity,
     run_audit,
 )
@@ -27,6 +29,7 @@ class TestGpoPillarAudit(unittest.TestCase):
         self.assertEqual(res["checks"]["river_v21_proofs"]["verified_leaves"], 3)
         self.assertTrue(res["checks"]["river_vault_invariants"]["ok"])
         self.assertTrue(res["checks"]["copy_watermark_and_sacred_checkout"]["ok"])
+        self.assertTrue(res["checks"]["tandanomics_v3_reconciliation"]["ok"])
 
     def test_audit_script_contains_zero_plaintext_ip_weights(self) -> None:
         self.assertEqual(len(_FORBIDDEN_IP_DIGESTS), 4)
@@ -84,6 +87,24 @@ class TestGpoPillarAudit(unittest.TestCase):
             res = check_copy_watermark_and_sacred_checkout(tanda_root, fake_ws)
             self.assertFalse(res["ok"])
             self.assertTrue(any("Sacred checkout violation" in e for e in res["errors"]))
+
+    def test_tandanomics_v3_reconciliation_rejects_missing_or_drifted_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="gpo_tnv3_mut_") as td:
+            root = pathlib.Path(td)
+            res = check_tandanomics_v3_reconciliation(root)
+            self.assertFalse(res["ok"])
+            self.assertGreaterEqual(len(res["errors"]), 2)
+
+    def test_ssot_and_band_parity_rejects_stale_rewards_copy_and_gate50(self) -> None:
+        tanda_root = pathlib.Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory(prefix="gpo_rewards_mut_") as td:
+            fake_ws = pathlib.Path(td)
+            rewards_dir = fake_ws / "fluxnimbusai-web" / "tandabill" / "rewards"
+            rewards_dir.mkdir(parents=True)
+            (rewards_dir / "index.html").write_text("if (settled >= 50) return 'B5'; // 175 bps", encoding="utf-8")
+            res = check_ssot_and_band_parity(tanda_root, fake_ws)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("retains stale" in e for e in res["errors"]))
 
 
 if __name__ == "__main__":

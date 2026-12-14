@@ -1,0 +1,935 @@
+#!/usr/bin/env python3
+"""Constitutional TandaNomics v3.1, Effort-Fair Shapley PoC & TandaRiver Solvency Engine.
+
+Off-chain Python 3.12 stdlib verification engine reconciling the immutable 33,000,000 $TANDA
+Crown Vault genesis architecture with TandaNomics & TandaRiver v3.1:
+  1. Immutable 33,000,000 $TANDA cap (98% = 32.34M TandaRiverVault / 2% = 660k POL /
+     0% VC/team/founder pre-mine, FounderExcluded(), and Canary HBAs hardcoded to 0 $TANDA;
+     TRAIN-2 Solidity contract deployment strictly PAUSED / NO-GO).
+  2. Scale-invariant utilization-gated emission:
+       E_t = E_base * 2^(-t / tau) * (N_t / (N_t + 5000))
+     with E_base = 32,340,000 * (1 - 2^(-1 / tau)) proving ceiling conservation across
+     N = 5 -> 500,000 over 50 years (eliminating Day-5 N=5 whale capture while locking
+     un-emitted capacity safely inside TandaRiverVault).
+  3. 3-Pool Effort-Fair Artifact Shapley PoC (40% Kaizen Builder / 35% Diverse Escrow /
+     25% TandaSave Stewardship), while preserving 3 / 10 / 25 / 60 diverse settlements strictly
+     as the UX B1 -> B5 Trust Band ceiling ladder.
+  4. Dimensionally regularized adaptive commercial-fee burn controller:
+       beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (net_t - target_t) / max(F_verified_tanda_eq, F_floor))
+     with +/-0.05/wk drift cap over RCR-filtered commercial streams only (consumer P2P escrow
+     has ZERO fee variable by contract construction).
+  5. Chain-480 exclusive 2-layer World ID Nullifier pull-claims + live claim-time TandaHBS
+     re-verification: 100% gaming forfeiture to burn, 50/50 expired split between burn and
+     FP Insurance Reserve (target Reserve = N * FP * R / 0.05, <= 5%/epoch FIFO outflow cap).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import pathlib
+import statistics
+from typing import Any
+
+SCHEMA = "tandanomics-v3.1-reconciliation/v1"
+TOTAL_GENESIS_TANDA = 33_000_000.0
+RIVER_VAULT_CEILING_TANDA = 32_340_000.0  # 98% of 33M
+POL_VAULT_CAP_TANDA = 660_000.0           # 2% of 33M
+POL_COSEED_EPOCHS = 104
+PREMINE_FOUNDER_VC_TANDA = 0.0
+TRAIN2_SOLIDITY_DEPLOY_STATUS = "PAUSED_NO_GO"
+MINT_SELECTOR_PRESENT = False
+WORLD_CHAIN_ID = 480
+
+FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+CANARY_HBAS: tuple[str, str] = (
+    "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
+    "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+)
+HARD_EXCLUDED_LOWER = frozenset({FOUNDER_EXCLUDED.lower(), *(a.lower() for a in CANARY_HBAS)})
+
+UTILIZATION_HALF_SAT_HUMANS = 5_000.0
+DEFAULT_TAU_WEEKS = 208.0  # 4-year weekly halving constant (208 epochs)
+WEEKS_PER_YEAR = 52
+
+POC_POOL_WEIGHTS: dict[str, float] = {
+    "kaizen_builder": 0.40,
+    "diverse_escrow": 0.35,
+    "tandasave_stewardship": 0.25,
+}
+
+ARTIFACT_CLASS_WEIGHTS: dict[str, float] = {
+    "protocol_security": 3.0,
+    "ux_accessibility": 2.0,
+    "rescue_72h_audit": 1.5,
+    "docs_i18n": 1.0,
+}
+
+# UX B1->B5 Trust Band progression ladder ONLY (never multiplies $TANDA PoC minting)
+UX_TRUST_BAND_LADDER: tuple[dict[str, Any], ...] = (
+    {"band": "B1", "min_settled": 0, "min_peers": 0, "human_cap_usdc": 50, "guest_cap_usdc": 25, "hba_cap_usdc": 0},
+    {"band": "B2", "min_settled": 3, "min_peers": 2, "human_cap_usdc": 250, "guest_cap_usdc": 100, "hba_cap_usdc": 0},
+    {"band": "B3", "min_settled": 10, "min_peers": 4, "human_cap_usdc": 1500, "guest_cap_usdc": 300, "hba_cap_usdc": 150},
+    {"band": "B4", "min_settled": 25, "min_peers": 8, "human_cap_usdc": 5000, "guest_cap_usdc": 500, "hba_cap_usdc": 750},
+    {"band": "B5", "min_settled": 60, "min_peers": 15, "human_cap_usdc": 15000, "guest_cap_usdc": 500, "hba_cap_usdc": 2500},
+)
+
+BETA_MIN = 0.10
+BETA_MAX = 1.50
+BETA_GAIN = 0.30
+BETA_MAX_WEEKLY_DRIFT = 0.05
+DEFAULT_F_FLOOR_TANDA_EQ = 10_000.0
+MIN_TWAP_USDC_PER_TANDA = 1e-4
+
+ALLOWED_COMMERCIAL_FEE_STREAMS = frozenset({
+    "erc8183_agent_batch",
+    "b2b_mcp_api",
+    "protocol_reserve_surplus",
+})
+
+FP_OUTFLOW_CAP_PER_EPOCH = 0.05
+EXPIRED_BURN_FRACTION = 0.50
+EXPIRED_FP_RESERVE_FRACTION = 0.50
+
+
+def is_hard_excluded_address(address: str | None) -> bool:
+    """Return True if address is FounderExcluded() or a hardcoded Canary HBA (always 0 $TANDA)."""
+    norm = str(address or "").strip().lower()
+    return norm in HARD_EXCLUDED_LOWER
+
+
+def derive_vault_consistent_e_base(
+    tau_weeks: float = DEFAULT_TAU_WEEKS,
+    vault_ceiling_tanda: float = RIVER_VAULT_CEILING_TANDA,
+) -> float:
+    """Solve E_base * sum_{t=0..inf} 2^(-t/tau) == vault_ceiling_tanda exactly."""
+    if tau_weeks <= 0.0:
+        raise ValueError("tau_weeks must be positive")
+    if vault_ceiling_tanda <= 0.0:
+        raise ValueError("vault_ceiling_tanda must be positive")
+    return vault_ceiling_tanda * (1.0 - 2.0 ** (-1.0 / tau_weeks))
+
+
+def utilization_gate(n_verified_humans: float, k_half: float = UTILIZATION_HALF_SAT_HUMANS) -> float:
+    """Scale-invariant utilization factor g(N_t) = N_t / (N_t + 5000) in [0, 1)."""
+    if n_verified_humans <= 0.0:
+        return 0.0
+    if k_half <= 0.0:
+        raise ValueError("k_half must be positive")
+    return n_verified_humans / (n_verified_humans + k_half)
+
+
+def scheduled_epoch_emission(
+    epoch_t: int,
+    n_verified_humans: float,
+    *,
+    e_base: float | None = None,
+    tau_weeks: float = DEFAULT_TAU_WEEKS,
+    k_half: float = UTILIZATION_HALF_SAT_HUMANS,
+) -> dict[str, float]:
+    """Compute E_t = E_base * 2^(-t/tau) * g(N_t) and retained Vault remainder."""
+    if epoch_t < 0:
+        raise ValueError("epoch_t must be >= 0")
+    base = derive_vault_consistent_e_base(tau_weeks) if e_base is None else float(e_base)
+    envelope = base * (2.0 ** (-float(epoch_t) / tau_weeks))
+    gate = utilization_gate(float(n_verified_humans), k_half=k_half)
+    emitted = envelope * gate
+    return {
+        "epoch_t": float(epoch_t),
+        "e_base_tanda": base,
+        "envelope_tanda": envelope,
+        "g_util": gate,
+        "emitted_tanda": emitted,
+        "locked_unemitted_tanda": envelope - emitted,
+    }
+
+
+def reconcile_emission_across_scales(
+    tau_weeks: float = DEFAULT_TAU_WEEKS,
+    years: int = 50,
+) -> dict[str, Any]:
+    """Quantify legacy 175 bps/wk N=5 capture vs v3.1 utilization-gated vault solvency (N=5..500k)."""
+    epochs = years * WEEKS_PER_YEAR
+    e_base = derive_vault_consistent_e_base(tau_weeks)
+    decay_factor = 2.0 ** (-1.0 / tau_weeks)
+    geom_50yr = (1.0 - (decay_factor ** epochs)) / (1.0 - decay_factor)
+
+    legacy_49wk_pct = (1.0 - (1.0 - 0.0175) ** 49) * 100.0
+    legacy_52wk_pct = (1.0 - (1.0 - 0.0175) ** 52) * 100.0
+    yr1_n5_emitted = sum(
+        scheduled_epoch_emission(t, 5.0, e_base=e_base, tau_weeks=tau_weeks)["emitted_tanda"]
+        for t in range(WEEKS_PER_YEAR)
+    )
+    yr1_n5_pct = (yr1_n5_emitted / RIVER_VAULT_CEILING_TANDA) * 100.0
+
+    scales: list[dict[str, float]] = []
+    for n in (5, 50, 500, 5_000, 50_000, 500_000):
+        gate = utilization_gate(float(n))
+        total_emitted = sum(
+            scheduled_epoch_emission(t, float(n), e_base=e_base, tau_weeks=tau_weeks)["emitted_tanda"]
+            for t in range(epochs)
+        )
+        locked = RIVER_VAULT_CEILING_TANDA - total_emitted
+        scales.append({
+            "active_humans": float(n),
+            "g_util": gate,
+            "yr1_emitted_tanda": sum(
+                scheduled_epoch_emission(t, float(n), e_base=e_base, tau_weeks=tau_weeks)["emitted_tanda"]
+                for t in range(WEEKS_PER_YEAR)
+            ),
+            "yr50_emitted_tanda": total_emitted,
+            "yr50_pct_of_vault": (total_emitted / RIVER_VAULT_CEILING_TANDA) * 100.0,
+            "vault_locked_remaining_tanda": locked,
+        })
+
+    return {
+        "schema": SCHEMA,
+        "tau_weeks": tau_weeks,
+        "e_base_tanda_per_week": e_base,
+        "infinite_horizon_envelope_tanda": e_base / (1.0 - decay_factor),
+        "horizon_50yr_max_envelope_tanda": e_base * geom_50yr,
+        "legacy_175bps_yr1_n5_capture_49wk_pct": round(legacy_49wk_pct, 2),
+        "legacy_175bps_yr1_n5_capture_52wk_pct": round(legacy_52wk_pct, 2),
+        "v31_yr1_n5_emitted_tanda": yr1_n5_emitted,
+        "v31_yr1_n5_vault_pct": round(yr1_n5_pct, 4),
+        "scales": scales,
+    }
+
+
+def _normalize_scores_to_budget(raw_scores: dict[str, float], budget: float) -> dict[str, float]:
+    """Proportionally normalize non-negative scores onto budget; conservation guaranteed."""
+    if budget <= 0.0:
+        return {k: 0.0 for k in raw_scores}
+    positive = {k: float(v) for k, v in raw_scores.items() if float(v) > 0.0 and not is_hard_excluded_address(k)}
+    total = sum(positive.values())
+    if total <= 0.0:
+        return {k: 0.0 for k in raw_scores}
+    return {k: (budget * positive.get(k, 0.0) / total if not is_hard_excluded_address(k) else 0.0) for k in raw_scores}
+
+
+def compute_kaizen_shapley_pool(
+    epoch_budget: float,
+    artifacts: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Pool 1 (40%): Effort-Fair Artifact Shapley PoC for verified merged Kaizen artifacts.
+
+    - Unmerged artifacts (merged=False / LLM slop): strictly 0.0.
+    - FounderExcluded() & Canary HBAs: strictly 0.0.
+    - Self-merges and reciprocal A <-> B merge-trading loops without independent verifiers: 0.0.
+    - Exact coalition Shapley over {builder} U valid_reviewers: phi_b = k/(k+1) * W, phi_r = W/(k*(k+1)),
+      followed by per-participant concave log(1 + credit) saturation against PR-splitting.
+    """
+    all_actors: set[str] = set()
+    review_pairs: set[tuple[str, str]] = set()
+    cleaned_artifacts: list[dict[str, Any]] = []
+
+    for art in artifacts:
+        builder = str(art.get("builder", "")).strip()
+        reviewers = [str(r).strip() for r in (art.get("reviewers") or []) if str(r).strip()]
+        if builder:
+            all_actors.add(builder)
+        all_actors.update(reviewers)
+        if not bool(art.get("merged", False)) or not builder or is_hard_excluded_address(builder):
+            continue
+        for r in reviewers:
+            if r != builder and not is_hard_excluded_address(r):
+                review_pairs.add((r.lower(), builder.lower()))
+        cleaned_artifacts.append(art)
+
+    shapley_raw: dict[str, float] = {actor: 0.0 for actor in all_actors}
+    accepted_count = 0
+    zeroed_unmerged_or_trading = len(artifacts) - len(cleaned_artifacts)
+
+    for art in cleaned_artifacts:
+        builder = str(art["builder"]).strip()
+        b_lo = builder.lower()
+        seen_r: set[str] = set()
+        valid_reviewers: list[str] = []
+        for r in (art.get("reviewers") or []):
+            rs = str(r).strip()
+            r_lo = rs.lower()
+            if not rs or r_lo == b_lo or is_hard_excluded_address(rs) or r_lo in seen_r:
+                continue
+            # Reject reciprocal merge-trading edge (builder <-> reviewer 2-cycle)
+            if (b_lo, r_lo) in review_pairs:
+                continue
+            seen_r.add(r_lo)
+            valid_reviewers.append(rs)
+
+        k = len(valid_reviewers)
+        if k == 0:
+            zeroed_unmerged_or_trading += 1
+            continue
+
+        art_cls = str(art.get("artifact_class", "docs_i18n"))
+        cls_w = ARTIFACT_CLASS_WEIGHTS.get(art_cls, 0.0)
+        effort = max(0.0, float(art.get("effort_units", 0.0)))
+        w_art = cls_w * min(5.0, effort)
+        if w_art <= 0.0:
+            zeroed_unmerged_or_trading += 1
+            continue
+
+        accepted_count += 1
+        shapley_raw[builder] += w_art * (k / (k + 1.0))
+        reviewer_share = w_art / (k * (k + 1.0))
+        for r in valid_reviewers:
+            shapley_raw[r] += reviewer_share
+
+    saturated = {
+        actor: (0.0 if is_hard_excluded_address(actor) else math.log1p(val))
+        for actor, val in shapley_raw.items()
+    }
+    allocations = _normalize_scores_to_budget(saturated, epoch_budget)
+    return {
+        "pool": "kaizen_builder",
+        "budget_tanda": float(epoch_budget),
+        "accepted_artifacts": accepted_count,
+        "zeroed_artifacts": zeroed_unmerged_or_trading,
+        "allocations_tanda": allocations,
+    }
+
+
+def compute_diverse_escrow_pool(
+    epoch_budget: float,
+    settlements: list[dict[str, Any]],
+    *,
+    component_by_wallet: dict[str, str] | None = None,
+    dust_floor_usdc: float = 5.0,
+    component_cap_weight: float = 2.0,
+) -> dict[str, Any]:
+    """Pool 2 (35%): RCR-weighted Diverse Escrow Pool + S2 funding-graph caps + T5-dust grouping.
+
+    - Wash loops / circular netting receive rcr=0 -> 0.0 reward.
+    - T5-dust grouping merges micro-splits (< dust_floor_usdc) per unordered pair & drops
+      pair sums still strictly below dust_floor_usdc.
+    - S2 connected-component cap bounds any funded star-cluster component to <= component_cap_weight.
+    """
+    comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
+    pair_micro_buckets: dict[tuple[str, str, str], dict[str, Any]] = {}
+    qualifying_records: list[dict[str, Any]] = []
+    all_wallets: set[str] = set()
+    dropped_dust_count = 0
+
+    for tx in settlements:
+        s = str(tx.get("sender", "")).strip()
+        r = str(tx.get("receiver", "")).strip()
+        amt = max(0.0, float(tx.get("amount_usdc", 0.0)))
+        rcr = max(0.0, min(1.0, float(tx.get("rcr", 0.0))))
+        if s:
+            all_wallets.add(s)
+        if r:
+            all_wallets.add(r)
+        if not s or not r or s.lower() == r.lower():
+            continue
+        if amt < dust_floor_usdc:
+            lo, hi = sorted([s, r], key=lambda x: x.lower())
+            key = (lo.lower(), hi.lower(), comp_map.get(lo.lower(), lo.lower()))
+            bucket = pair_micro_buckets.setdefault(key, {"sender": lo, "receiver": hi, "amount_usdc": 0.0, "rcr_weighted_amt": 0.0})
+            bucket["amount_usdc"] += amt
+            bucket["rcr_weighted_amt"] += amt * rcr
+        else:
+            qualifying_records.append({"sender": s, "receiver": r, "amount_usdc": amt, "rcr_weighted_amt": amt * rcr})
+
+    for bucket in pair_micro_buckets.values():
+        if bucket["amount_usdc"] >= dust_floor_usdc:
+            qualifying_records.append(bucket)
+        else:
+            dropped_dust_count += 1
+
+    eff_vol: dict[str, float] = {w: 0.0 for w in all_wallets}
+    for rec in qualifying_records:
+        w_amt = rec["rcr_weighted_amt"]
+        if w_amt <= 0.0:
+            continue
+        for participant in (rec["sender"], rec["receiver"]):
+            if not is_hard_excluded_address(participant):
+                eff_vol[participant] = eff_vol.get(participant, 0.0) + w_amt
+
+    raw_concave = {w: (0.0 if is_hard_excluded_address(w) else math.log1p(v / 50.0)) for w, v in eff_vol.items()}
+
+    # Apply S2 connected-component funding-graph cap
+    comp_sums: dict[str, float] = {}
+    for w, score in raw_concave.items():
+        cid = comp_map.get(w.lower(), w.lower())
+        comp_sums[cid] = comp_sums.get(cid, 0.0) + score
+
+    s2_capped: dict[str, float] = {}
+    for w, score in raw_concave.items():
+        cid = comp_map.get(w.lower(), w.lower())
+        csum = comp_sums.get(cid, 0.0)
+        if csum > component_cap_weight > 0.0:
+            s2_capped[w] = score * (component_cap_weight / csum)
+        else:
+            s2_capped[w] = score
+
+    allocations = _normalize_scores_to_budget(s2_capped, epoch_budget)
+    return {
+        "pool": "diverse_escrow",
+        "budget_tanda": float(epoch_budget),
+        "grouped_qualifying_records": len(qualifying_records),
+        "dropped_dust_groups": dropped_dust_count,
+        "allocations_tanda": allocations,
+    }
+
+
+def compute_tandasave_stewardship_pool(
+    epoch_budget: float,
+    positions: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Pool 3 (25%): TandaSave Stewardship Pool using min(7d TWAB, 7d Median) Morpho balance.
+
+    Any 1-minute flash deposit has 7d Median == 0.0 -> strictly 0.0 $TANDA reward.
+    Non-PoH or hard-excluded wallets earn strictly 0.0.
+    """
+    effective_balances: dict[str, float] = {}
+    raw_weights: dict[str, float] = {}
+
+    for pos in positions:
+        wallet = str(pos.get("wallet", "")).strip()
+        if not wallet:
+            continue
+        is_poh = bool(pos.get("is_poh_verified", False))
+        if is_hard_excluded_address(wallet) or not is_poh:
+            effective_balances[wallet] = 0.0
+            raw_weights[wallet] = 0.0
+            continue
+
+        samples = pos.get("balance_samples_usdc")
+        if samples is not None:
+            vals = [max(0.0, float(x)) for x in samples]
+            if vals:
+                twab = sum(vals) / len(vals)
+                med = float(statistics.median(vals))
+            else:
+                twab, med = 0.0, 0.0
+        else:
+            twab = max(0.0, float(pos.get("twab_7d_usdc", 0.0)))
+            med = max(0.0, float(pos.get("median_7d_usdc", 0.0)))
+
+        b_eff = min(twab, med)
+        effective_balances[wallet] = b_eff
+        raw_weights[wallet] = math.sqrt(b_eff) if b_eff > 0.0 else 0.0
+
+    allocations = _normalize_scores_to_budget(raw_weights, epoch_budget)
+    return {
+        "pool": "tandasave_stewardship",
+        "budget_tanda": float(epoch_budget),
+        "effective_balances_usdc": effective_balances,
+        "allocations_tanda": allocations,
+    }
+
+
+def allocate_epoch_poc_pools(
+    total_epoch_emission_tanda: float,
+    *,
+    kaizen_artifacts: list[dict[str, Any]],
+    escrow_settlements: list[dict[str, Any]],
+    save_positions: list[dict[str, Any]],
+    component_by_wallet: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Split E_t strictly 40% Kaizen / 35% Diverse Escrow / 25% TandaSave Stewardship."""
+    b_kaizen = total_epoch_emission_tanda * POC_POOL_WEIGHTS["kaizen_builder"]
+    b_escrow = total_epoch_emission_tanda * POC_POOL_WEIGHTS["diverse_escrow"]
+    b_save = total_epoch_emission_tanda * POC_POOL_WEIGHTS["tandasave_stewardship"]
+    return {
+        "total_epoch_emission_tanda": float(total_epoch_emission_tanda),
+        "pool_budgets_tanda": {
+            "kaizen_builder": b_kaizen,
+            "diverse_escrow": b_escrow,
+            "tandasave_stewardship": b_save,
+        },
+        "kaizen_builder": compute_kaizen_shapley_pool(b_kaizen, kaizen_artifacts),
+        "diverse_escrow": compute_diverse_escrow_pool(
+            b_escrow, escrow_settlements, component_by_wallet=component_by_wallet
+        ),
+        "tandasave_stewardship": compute_tandasave_stewardship_pool(b_save, save_positions),
+    }
+
+
+def convert_commercial_fees_to_tanda_eq(
+    commercial_streams_usdc: dict[str, tuple[float, float]],
+    twap_usdc_per_tanda: float,
+) -> dict[str, Any]:
+    """Convert RCR-filtered commercial USDC revenue to TANDA-eq using Chain-480 TWAP.
+
+    Consumer P2P escrow has ZERO fee variable by contract construction: passing any non-commercial
+    key (e.g. consumer_p2p) fails closed with ValueError.
+    """
+    bad_keys = sorted(set(commercial_streams_usdc.keys()) - ALLOWED_COMMERCIAL_FEE_STREAMS)
+    if bad_keys:
+        raise ValueError(
+            f"Consumer P2P fee is $0.00 by construction; prohibited commercial fee stream keys: {bad_keys}"
+        )
+    safe_twap = max(MIN_TWAP_USDC_PER_TANDA, float(twap_usdc_per_tanda))
+    f_verified_usdc = 0.0
+    breakdown_usdc: dict[str, float] = {}
+    for k, (gross_usdc, rcr) in commercial_streams_usdc.items():
+        net_stream = max(0.0, float(gross_usdc)) * max(0.0, min(1.0, float(rcr)))
+        breakdown_usdc[k] = net_stream
+        f_verified_usdc += net_stream
+    f_verified_tanda_eq = f_verified_usdc / safe_twap
+    return {
+        "twap_usdc_per_tanda": safe_twap,
+        "f_verified_usdc": f_verified_usdc,
+        "f_verified_tanda_eq": f_verified_tanda_eq,
+        "breakdown_usdc": breakdown_usdc,
+        "consumer_p2p_fee_bps": 0,
+    }
+
+
+def step_adaptive_burn_controller(
+    beta_t: float,
+    *,
+    net_t_tanda: float,
+    target_t_tanda: float,
+    f_verified_tanda_eq: float,
+    f_floor_tanda_eq: float = DEFAULT_F_FLOOR_TANDA_EQ,
+) -> dict[str, float]:
+    """Evaluate dimensionally regularized beta_{t+1} with +/-0.05/wk drift cap and [0.10, 1.50] clamp."""
+    if f_floor_tanda_eq <= 0.0:
+        raise ValueError("f_floor_tanda_eq must stay strictly positive to prevent zero division")
+    denom = max(max(0.0, float(f_verified_tanda_eq)), float(f_floor_tanda_eq))
+    raw_delta = BETA_GAIN * (float(net_t_tanda) - float(target_t_tanda)) / denom
+    capped_delta = max(-BETA_MAX_WEEKLY_DRIFT, min(BETA_MAX_WEEKLY_DRIFT, raw_delta))
+    beta_next = max(BETA_MIN, min(BETA_MAX, float(beta_t) + capped_delta))
+    return {
+        "beta_t": float(beta_t),
+        "regularized_denom_tanda_eq": denom,
+        "raw_delta": raw_delta,
+        "capped_delta": capped_delta,
+        "beta_next": beta_next,
+    }
+
+
+def fp_insurance_reserve_target(
+    n_verified_humans: float,
+    fp_rate: float,
+    mean_reward_tanda: float,
+) -> float:
+    """Compute canonical Solvency Reserve = (N * FP * R) / 0.05."""
+    if n_verified_humans < 0.0 or not (0.0 <= fp_rate <= 1.0) or mean_reward_tanda < 0.0:
+        raise ValueError("Invalid FP insurance reserve parameters")
+    return (float(n_verified_humans) * float(fp_rate) * float(mean_reward_tanda)) / FP_OUTFLOW_CAP_PER_EPOCH
+
+
+def adjudicate_pull_claim(
+    *,
+    wallet: str,
+    chain_id: int,
+    epoch_id: int,
+    world_id_nullifier: str | None,
+    claimed_epoch_nullifiers: set[tuple[int, str]],
+    live_hbs_attestation: str,
+    amount_tanda: float,
+    is_expired: bool = False,
+) -> dict[str, Any]:
+    """Execute 2-Layer World ID Nullifier Pull-Claim exclusively on Chain 480.
+
+    - Non-480 chains rejected fail-closed.
+    - Hard-excluded addresses (FounderExcluded, Canary HBAs) always return 0 $TANDA claimed.
+    - Gaming at claim-time redirects 100% of allocation to TandaToken.burn().
+    - Expired inattention past claim window burns 50% and routes 50% to FP Insurance Reserve.
+    """
+    if chain_id != WORLD_CHAIN_ID:
+        raise ValueError(f"Pull-claims execute exclusively on World Chain {WORLD_CHAIN_ID}, got {chain_id}")
+    amt = max(0.0, float(amount_tanda))
+    if is_hard_excluded_address(wallet):
+        return {
+            "status": "hard_excluded_zero",
+            "claimed_tanda": 0.0,
+            "burned_tanda": amt,
+            "fp_reserve_added_tanda": 0.0,
+        }
+    if live_hbs_attestation == "gaming_flagged":
+        return {
+            "status": "gaming_redirected_100pct_burn",
+            "claimed_tanda": 0.0,
+            "burned_tanda": amt,
+            "fp_reserve_added_tanda": 0.0,
+        }
+    if is_expired:
+        burned = amt * EXPIRED_BURN_FRACTION
+        fp_add = amt - burned
+        return {
+            "status": "expired_inattention_50_50_split",
+            "claimed_tanda": 0.0,
+            "burned_tanda": burned,
+            "fp_reserve_added_tanda": fp_add,
+        }
+    nullifier = str(world_id_nullifier or "").strip()
+    if not nullifier:
+        return {"status": "missing_world_id_nullifier", "claimed_tanda": 0.0, "burned_tanda": 0.0, "fp_reserve_added_tanda": 0.0}
+    key = (int(epoch_id), nullifier)
+    if key in claimed_epoch_nullifiers:
+        return {"status": "duplicate_nullifier_blocked", "claimed_tanda": 0.0, "burned_tanda": 0.0, "fp_reserve_added_tanda": 0.0}
+    if live_hbs_attestation != "clean_verified":
+        return {"status": "attestation_hold_deferred", "claimed_tanda": 0.0, "burned_tanda": 0.0, "fp_reserve_added_tanda": 0.0}
+
+    claimed_epoch_nullifiers.add(key)
+    return {
+        "status": "verified_pull_claim_settled",
+        "claimed_tanda": amt,
+        "burned_tanda": 0.0,
+        "fp_reserve_added_tanda": 0.0,
+    }
+
+
+def step_fp_insurance_fifo(
+    reserve_balance_tanda: float,
+    fifo_appeals: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Pay FP Insurance appeals in strict FIFO order capped at 5% of Reserve per epoch."""
+    cap = max(0.0, float(reserve_balance_tanda)) * FP_OUTFLOW_CAP_PER_EPOCH
+    remaining_cap = cap
+    remaining_reserve = max(0.0, float(reserve_balance_tanda))
+    paid: list[dict[str, Any]] = []
+    carry_queue: list[dict[str, Any]] = []
+
+    for appeal in fifo_appeals:
+        amt = max(0.0, float(appeal.get("owed_tanda", 0.0)))
+        if amt <= 0.0 or is_hard_excluded_address(appeal.get("wallet")):
+            continue
+        if len(carry_queue) == 0 and amt <= remaining_cap + 1e-12:
+            remaining_cap -= amt
+            remaining_reserve -= amt
+            paid.append({"wallet": appeal["wallet"], "paid_tanda": amt})
+        else:
+            carry_queue.append(dict(appeal))
+
+    return {
+        "epoch_outflow_cap_tanda": cap,
+        "paid_tanda": sum(x["paid_tanda"] for x in paid),
+        "paid_appeals": paid,
+        "remaining_reserve_tanda": remaining_reserve,
+        "carried_queue": carry_queue,
+    }
+
+
+def _sigmoid(x: float) -> float:
+    return 1.0 / (1.0 + math.exp(-x))
+
+
+def _anchored_adoption(epoch_t: int, *, n_start: float = 5.0, n_end: float = 500_000.0, total_epochs: int = 2_600) -> float:
+    s0 = _sigmoid(-260.0 / 65.0)
+    s1 = _sigmoid(((total_epochs - 1) - 260.0) / 65.0)
+    st = (_sigmoid((epoch_t - 260.0) / 65.0) - s0) / (s1 - s0)
+    return n_start * ((n_end / n_start) ** st)
+
+
+def simulate_tandanomics_50yr(
+    *,
+    years: int = 50,
+    tau_weeks: float = DEFAULT_TAU_WEEKS,
+    f_floor_tanda_eq: float = DEFAULT_F_FLOOR_TANDA_EQ,
+) -> dict[str, Any]:
+    """Run full 50-year (2,600-epoch) N = 5 -> 500,000 solvency & conservation trajectory."""
+    epochs = years * WEEKS_PER_YEAR
+    e_base = derive_vault_consistent_e_base(tau_weeks)
+
+    unalloc_vault = RIVER_VAULT_CEILING_TANDA
+    unclaimed_queue = [0.0] * WEEKS_PER_YEAR
+    fp_reserve = 0.0
+    pol_unseeded = POL_VAULT_CAP_TANDA
+    circulating_plus_pol = 0.0
+    cumulative_burned = 0.0
+    beta = 0.25
+    prev_eff_supply = TOTAL_GENESIS_TANDA
+    monotonic_supply = True
+    max_conservation_err = 0.0
+
+    anchors: dict[int, dict[str, float]] = {
+        0: {
+            "year": 0,
+            "epoch": 0,
+            "n_humans": 5.0,
+            "effective_supply_tanda": TOTAL_GENESIS_TANDA,
+            "cumulative_burned_tanda": 0.0,
+            "vault_locked_tanda": RIVER_VAULT_CEILING_TANDA,
+            "circulating_plus_pol_tanda": 0.0,
+            "fp_insurance_reserve_tanda": 0.0,
+            "beta": beta,
+        }
+    }
+
+    for t in range(epochs):
+        n_t = _anchored_adoption(t, total_epochs=epochs)
+        sched = scheduled_epoch_emission(t, n_t, e_base=e_base, tau_weeks=tau_weeks)
+        e_t = min(unalloc_vault, sched["emitted_tanda"])
+        unalloc_vault -= e_t
+
+        if t < POL_COSEED_EPOCHS and pol_unseeded > 0.0:
+            pol_step = min(pol_unseeded, POL_VAULT_CAP_TANDA / POL_COSEED_EPOCHS)
+            pol_unseeded -= pol_step
+            circulating_plus_pol += pol_step
+
+        gaming_burn = 0.02 * e_t
+        honest_claimed = 0.92 * e_t
+        queued_inattention = e_t - gaming_burn - honest_claimed
+        cumulative_burned += gaming_burn
+        circulating_plus_pol += honest_claimed
+
+        expired = unclaimed_queue.pop(0)
+        unclaimed_queue.append(queued_inattention)
+        exp_burn = expired * EXPIRED_BURN_FRACTION
+        exp_fp = expired - exp_burn
+        cumulative_burned += exp_burn
+        fp_reserve += exp_fp
+
+        r_per_human = e_t / n_t if n_t > 0.0 else 0.0
+        fp_demand = n_t * 0.002 * r_per_human
+        fp_payout = min(FP_OUTFLOW_CAP_PER_EPOCH * fp_reserve, fp_demand)
+        fp_reserve -= fp_payout
+        circulating_plus_pol += fp_payout
+
+        f_ver_tanda_eq = 0.0 if t < 26 else 3.2 * math.sqrt(n_t) * 0.90
+        comm_burn = min(circulating_plus_pol * 0.005, beta * f_ver_tanda_eq)
+        circulating_plus_pol -= comm_burn
+        cumulative_burned += comm_burn
+
+        b_total = gaming_burn + exp_burn + comm_burn
+        ctrl = step_adaptive_burn_controller(
+            beta,
+            net_t_tanda=e_t - b_total,
+            target_t_tanda=0.50 * e_t,
+            f_verified_tanda_eq=f_ver_tanda_eq,
+            f_floor_tanda_eq=f_floor_tanda_eq,
+        )
+        beta = ctrl["beta_next"]
+
+        eff_supply = TOTAL_GENESIS_TANDA - cumulative_burned
+        if eff_supply > prev_eff_supply + 1e-9:
+            monotonic_supply = False
+        prev_eff_supply = eff_supply
+
+        six_bucket_sum = (
+            unalloc_vault
+            + sum(unclaimed_queue)
+            + fp_reserve
+            + pol_unseeded
+            + circulating_plus_pol
+            + cumulative_burned
+        )
+        max_conservation_err = max(max_conservation_err, abs(six_bucket_sum - TOTAL_GENESIS_TANDA))
+
+        if (t + 1) % WEEKS_PER_YEAR == 0:
+            yr = (t + 1) // WEEKS_PER_YEAR
+            if yr in (1, 5, 10, 20, 30, 40, 50):
+                anchors[yr] = {
+                    "year": yr,
+                    "epoch": t + 1,
+                    "n_humans": round(n_t, 2),
+                    "effective_supply_tanda": round(eff_supply, 2),
+                    "cumulative_burned_tanda": round(cumulative_burned, 2),
+                    "vault_locked_tanda": round(unalloc_vault, 2),
+                    "circulating_plus_pol_tanda": round(circulating_plus_pol, 2),
+                    "fp_insurance_reserve_tanda": round(fp_reserve, 2),
+                    "beta": round(beta, 4),
+                }
+
+    return {
+        "schema": SCHEMA,
+        "train2_solidity_deploy_status": TRAIN2_SOLIDITY_DEPLOY_STATUS,
+        "mint_selector_present": MINT_SELECTOR_PRESENT,
+        "total_genesis_tanda": TOTAL_GENESIS_TANDA,
+        "river_vault_ceiling_tanda": RIVER_VAULT_CEILING_TANDA,
+        "pol_vault_cap_tanda": POL_VAULT_CAP_TANDA,
+        "tau_weeks": tau_weeks,
+        "e_base_tanda_per_week": e_base,
+        "f_floor_tanda_eq": f_floor_tanda_eq,
+        "monotonic_supply_ok": monotonic_supply,
+        "max_conservation_err_tanda": max_conservation_err,
+        "anchors": anchors,
+    }
+
+
+def run_selftest() -> int:
+    # 1. Supply split & Hard exclusions (FounderExcluded + Canary HBAs)
+    assert TOTAL_GENESIS_TANDA == RIVER_VAULT_CEILING_TANDA + POL_VAULT_CAP_TANDA
+    assert RIVER_VAULT_CEILING_TANDA == 32_340_000.0 and POL_VAULT_CAP_TANDA == 660_000.0
+    assert TRAIN2_SOLIDITY_DEPLOY_STATUS == "PAUSED_NO_GO" and MINT_SELECTOR_PRESENT is False
+    assert is_hard_excluded_address(FOUNDER_EXCLUDED)
+    for chba in CANARY_HBAS:
+        assert is_hard_excluded_address(chba)
+
+    # 2. (E_base, tau) exact geometric Vault ceiling conservation & N=5 capture fix
+    rec = reconcile_emission_across_scales()
+    assert abs(rec["infinite_horizon_envelope_tanda"] - RIVER_VAULT_CEILING_TANDA) < 1e-6
+    assert rec["legacy_175bps_yr1_n5_capture_49wk_pct"] > 57.5
+    assert rec["v31_yr1_n5_vault_pct"] < 0.05  # 57.90% -> 0.0%
+    for row in rec["scales"]:
+        assert row["yr50_emitted_tanda"] <= RIVER_VAULT_CEILING_TANDA
+        assert row["vault_locked_remaining_tanda"] > 0.0
+
+    # 3. Pool 1 (40%) Kaizen Shapley: unmerged LLM slop=0, A<->B merge-trading=0, Canary=0
+    kaizen_res = compute_kaizen_shapley_pool(
+        1000.0,
+        [
+            {"builder": "alice", "reviewers": ["carol"], "merged": True, "artifact_class": "protocol_security", "effort_units": 2.0},
+            {"builder": "slop_bot", "reviewers": ["alice"], "merged": False, "artifact_class": "docs_i18n", "effort_units": 5.0},
+            {"builder": "trader_a", "reviewers": ["trader_b"], "merged": True, "artifact_class": "ux_accessibility", "effort_units": 3.0},
+            {"builder": "trader_b", "reviewers": ["trader_a"], "merged": True, "artifact_class": "ux_accessibility", "effort_units": 3.0},
+            {"builder": CANARY_HBAS[0], "reviewers": ["carol"], "merged": True, "artifact_class": "protocol_security", "effort_units": 3.0},
+        ],
+    )
+    k_alloc = kaizen_res["allocations_tanda"]
+    assert k_alloc["slop_bot"] == 0.0 and k_alloc["trader_a"] == 0.0 and k_alloc["trader_b"] == 0.0
+    assert k_alloc[CANARY_HBAS[0]] == 0.0 and k_alloc["alice"] > 0.0 and k_alloc["carol"] > 0.0
+    assert abs(sum(k_alloc.values()) - 1000.0) < 1e-9
+
+    # 4. Pool 2 (35%) Diverse Escrow: wash loop RCR=0, T5 dust drops sub-floor, S2 bounds star clusters
+    sybil_cluster = {f"syb_{i}": "attacker_star_0" for i in range(6)}
+    sybil_cluster["honest_a"] = "honest_a"
+    sybil_cluster["honest_b"] = "honest_b"
+    escrow_txs = [
+        {"sender": "wash_1", "receiver": "wash_2", "amount_usdc": 200.0, "rcr": 0.0},
+        {"sender": "dust_a", "receiver": "dust_b", "amount_usdc": 0.50, "rcr": 1.0},
+        {"sender": "honest_a", "receiver": "honest_b", "amount_usdc": 100.0, "rcr": 1.0},
+        {"sender": FOUNDER_EXCLUDED, "receiver": "honest_a", "amount_usdc": 500.0, "rcr": 1.0},
+    ] + [{"sender": f"syb_{i}", "receiver": "syb_sink", "amount_usdc": 100.0, "rcr": 1.0} for i in range(6)]
+    esc_res = compute_diverse_escrow_pool(700.0, escrow_txs, component_by_wallet=sybil_cluster, component_cap_weight=1.0)
+    e_alloc = esc_res["allocations_tanda"]
+    assert e_alloc["wash_1"] == 0.0 and e_alloc["dust_a"] == 0.0 and e_alloc[FOUNDER_EXCLUDED] == 0.0
+    assert sum(e_alloc[f"syb_{i}"] for i in range(6)) <= e_alloc["honest_a"] + e_alloc["honest_b"]
+
+    # 5. Pool 3 (25%) TandaSave Stewardship: 1-min flash deposit = 0 vs 7d sustained > 0
+    flash_samples = [1_000_000.0] + [0.0] * 10_079
+    steady_samples = [250.0] * 10_080
+    save_res = compute_tandasave_stewardship_pool(
+        500.0,
+        [
+            {"wallet": "flash_whale", "balance_samples_usdc": flash_samples, "is_poh_verified": True},
+            {"wallet": "steady_saver", "balance_samples_usdc": steady_samples, "is_poh_verified": True},
+            {"wallet": CANARY_HBAS[1], "balance_samples_usdc": steady_samples, "is_poh_verified": True},
+        ],
+    )
+    assert save_res["allocations_tanda"]["flash_whale"] == 0.0
+    assert save_res["allocations_tanda"][CANARY_HBAS[1]] == 0.0
+    assert abs(save_res["allocations_tanda"]["steady_saver"] - 500.0) < 1e-9
+
+    # 6. Exact 40/35/25 epoch budget conservation
+    ep = allocate_epoch_poc_pools(
+        10_000.0,
+        kaizen_artifacts=[{"builder": "alice", "reviewers": ["carol"], "merged": True, "artifact_class": "ux_accessibility", "effort_units": 1.0}],
+        escrow_settlements=[{"sender": "alice", "receiver": "bob", "amount_usdc": 80.0, "rcr": 1.0}],
+        save_positions=[{"wallet": "carol", "balance_samples_usdc": steady_samples, "is_poh_verified": True}],
+    )
+    assert ep["pool_budgets_tanda"] == {"kaizen_builder": 4000.0, "diverse_escrow": 3500.0, "tandasave_stewardship": 2500.0}
+
+    # 7. Commercial fee dimensional conversion & Consumer P2P zero-fee structural guarantee
+    try:
+        convert_commercial_fees_to_tanda_eq({"consumer_p2p": (10.0, 1.0)}, 0.10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Consumer P2P fee variable must raise ValueError")
+    conv = convert_commercial_fees_to_tanda_eq(
+        {"erc8183_agent_batch": (500.0, 0.90), "b2b_mcp_api": (200.0, 1.0), "protocol_reserve_surplus": (300.0, 1.0)},
+        0.10,
+    )
+    assert conv["consumer_p2p_fee_bps"] == 0 and abs(conv["f_verified_tanda_eq"] - 9500.0) < 1e-9
+
+    # 8. Regularized beta_{t+1} prevents divide-by-zero when F_verified == 0 & clamps drift <= 0.05/wk
+    b_zero = step_adaptive_burn_controller(0.40, net_t_tanda=10_000.0, target_t_tanda=0.0, f_verified_tanda_eq=0.0)
+    assert b_zero["regularized_denom_tanda_eq"] == DEFAULT_F_FLOOR_TANDA_EQ
+    assert abs(b_zero["beta_next"] - 0.45) < 1e-12
+
+    # 9. Chain-480 exclusive 2-layer pull-claims, duplicate nullifier block, gaming=100% burn, expired=50/50 split
+    try:
+        adjudicate_pull_claim(
+            wallet="0x1111111111111111111111111111111111111111",
+            chain_id=1,
+            epoch_id=1,
+            world_id_nullifier="0xnull1",
+            claimed_epoch_nullifiers=set(),
+            live_hbs_attestation="clean_verified",
+            amount_tanda=100.0,
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Non-480 claim must fail closed")
+
+    claimed_set: set[tuple[int, str]] = set()
+    c_ok = adjudicate_pull_claim(
+        wallet="0x1111111111111111111111111111111111111111",
+        chain_id=480,
+        epoch_id=1,
+        world_id_nullifier="0xnull1",
+        claimed_epoch_nullifiers=claimed_set,
+        live_hbs_attestation="clean_verified",
+        amount_tanda=100.0,
+    )
+    assert c_ok["claimed_tanda"] == 100.0
+    c_dup = adjudicate_pull_claim(
+        wallet="0x2222222222222222222222222222222222222222",
+        chain_id=480,
+        epoch_id=1,
+        world_id_nullifier="0xnull1",
+        claimed_epoch_nullifiers=claimed_set,
+        live_hbs_attestation="clean_verified",
+        amount_tanda=100.0,
+    )
+    assert c_dup["status"] == "duplicate_nullifier_blocked" and c_dup["claimed_tanda"] == 0.0
+    c_game = adjudicate_pull_claim(
+        wallet="0x3333333333333333333333333333333333333333",
+        chain_id=480,
+        epoch_id=1,
+        world_id_nullifier="0xnull2",
+        claimed_epoch_nullifiers=claimed_set,
+        live_hbs_attestation="gaming_flagged",
+        amount_tanda=80.0,
+    )
+    assert c_game["burned_tanda"] == 80.0 and c_game["claimed_tanda"] == 0.0
+    c_exp = adjudicate_pull_claim(
+        wallet="0x4444444444444444444444444444444444444444",
+        chain_id=480,
+        epoch_id=1,
+        world_id_nullifier="0xnull3",
+        claimed_epoch_nullifiers=claimed_set,
+        live_hbs_attestation="clean_verified",
+        amount_tanda=80.0,
+        is_expired=True,
+    )
+    assert c_exp["burned_tanda"] == 40.0 and c_exp["fp_reserve_added_tanda"] == 40.0
+
+    # 10. FP Insurance Reserve formula & 5% FIFO outflow cap
+    assert abs(fp_insurance_reserve_target(5_000.0, 0.002, 20.0) - 4_000.0) < 1e-9
+    fifo_res = step_fp_insurance_fifo(
+        1_000.0,
+        [{"wallet": "0xaaaa", "owed_tanda": 40.0}, {"wallet": "0xbbbb", "owed_tanda": 30.0}],
+    )
+    assert fifo_res["epoch_outflow_cap_tanda"] == 50.0 and fifo_res["paid_tanda"] == 40.0
+    assert len(fifo_res["carried_queue"]) == 1 and fifo_res["carried_queue"][0]["owed_tanda"] == 30.0
+
+    # 11. UX 3/10/25/60 separation sanity check
+    assert [(b["band"], b["min_settled"], b["min_peers"]) for b in UX_TRUST_BAND_LADDER] == [
+        ("B1", 0, 0), ("B2", 3, 2), ("B3", 10, 4), ("B4", 25, 8), ("B5", 60, 15)
+    ]
+
+    # 12. 50-year 6-bucket conservation across N=5 -> 500,000
+    sim50 = simulate_tandanomics_50yr()
+    assert sim50["monotonic_supply_ok"] is True
+    assert sim50["max_conservation_err_tanda"] < 1e-6
+    assert sim50["anchors"][50]["cumulative_burned_tanda"] > 0.0
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 12/12 PASS")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="TandaNomics v3.1 Reconciliation & Solvency Simulator")
+    parser.add_argument("--self-test", action="store_true", help="Run all 12 mathematical and adversarial invariants")
+    parser.add_argument("--json", action="store_true", help="Print scale reconciliation and 50-year trajectory JSON")
+    args = parser.parse_args(argv)
+    if args.json:
+        payload = {
+            "scale_reconciliation": reconcile_emission_across_scales(),
+            "simulation_50yr": simulate_tandanomics_50yr(),
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
+    return run_selftest()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
