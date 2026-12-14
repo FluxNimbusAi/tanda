@@ -46,10 +46,10 @@ _ADDR_RE = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
 _BYTES32_RE = re.compile(r"^0[xX][0-9a-fA-F]{64}$")
 
 ASCENT_MILESTONES: tuple[dict[str, Any], ...] = (
-    {"band": 2, "bit_mask": 0x04, "tanda_award": 15, "trust_ceiling_usdc": 250, "daily_trust_quota_usdc": 40},
-    {"band": 3, "bit_mask": 0x08, "tanda_award": 45, "trust_ceiling_usdc": 1500, "daily_trust_quota_usdc": 120},
-    {"band": 4, "bit_mask": 0x10, "tanda_award": 120, "trust_ceiling_usdc": 5000, "daily_trust_quota_usdc": 400},
-    {"band": 5, "bit_mask": 0x20, "tanda_award": 300, "trust_ceiling_usdc": 15000, "daily_trust_quota_usdc": 1000},
+    {"band": 2, "bit_mask": 0x04, "tanda_award": 15, "trust_ceiling_usdc": 250, "daily_bureau_lookup_allowance": 120},
+    {"band": 3, "bit_mask": 0x08, "tanda_award": 45, "trust_ceiling_usdc": 1500, "daily_bureau_lookup_allowance": 400},
+    {"band": 4, "bit_mask": 0x10, "tanda_award": 120, "trust_ceiling_usdc": 5000, "daily_bureau_lookup_allowance": 1000},
+    {"band": 5, "bit_mask": 0x20, "tanda_award": 300, "trust_ceiling_usdc": 15000, "daily_bureau_lookup_allowance": 2500},
 )
 
 
@@ -353,6 +353,7 @@ def run_selftest() -> int:
 
     cold_r = build_customer_river_receipt("0x" + "12" * 20, ledger)
     assert cold_r["status"] == "cold_start_welcome" and cold_r["credit_units"] == "0"
+    assert [m["daily_bureau_lookup_allowance"] for m in ASCENT_MILESTONES] == [120, 400, 1000, 2500]
 
     tampered = json.loads(json.dumps(ledger))
     tampered["verified_leaves"][0]["credit_units"] = "999999999999999999"

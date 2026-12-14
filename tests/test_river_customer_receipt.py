@@ -8,6 +8,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from river_customer_receipt import (  # noqa: E402
+    ASCENT_MILESTONES,
     FOUNDER_WALLET,
     build_customer_river_receipt,
     claim_epoch_selector,
@@ -20,6 +21,10 @@ class TestRiverCustomerReceipt(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.seed_ledger = build_shadow_epoch_ledger(mainnet_seed_epoch_input(), include_proofs=True)
+
+    def test_ascent_milestones_canonical_lookup_allowances(self) -> None:
+        allowances = [m["daily_bureau_lookup_allowance"] for m in ASCENT_MILESTONES]
+        self.assertEqual(allowances, [120, 400, 1000, 2500])
 
     def test_founder_wallet_hard_excluded(self) -> None:
         receipt = build_customer_river_receipt(FOUNDER_WALLET.upper(), self.seed_ledger)
