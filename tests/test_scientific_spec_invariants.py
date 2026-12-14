@@ -175,9 +175,18 @@ class ScientificSpecInvariantsTest(unittest.TestCase):
             "Module D: Smart Contract Security & Escrow / Reserve Invariants",
             "Module E: Ethical Habit Loops & Privacy-Preserving Telemetry",
             "4.4 Mandatory 4-Step Pre-Commit Reflection Loop",
+            "TANDA_POVB_TOKENOMICS_RFC_V1.md",
+            "33,000,000",
+            "Container B",
+            "Engine 1 (Genesis PoVB Mining)",
+            "Engine 2 (Zero-Inflation River Recycling)",
         ]
         for anchor in required_anchors:
             self.assertIn(anchor, text, f"Missing mandatory section/guardrail: {anchor}")
+        self.assertTrue(
+            (REPO_ROOT / "docs" / "TANDA_POVB_TOKENOMICS_RFC_V1.md").is_file(),
+            "Referenced docs/TANDA_POVB_TOKENOMICS_RFC_V1.md must exist",
+        )
 
         proc_ssot = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / "ssot_check.py")],
