@@ -14,10 +14,16 @@ Crown Vault genesis architecture with TandaNomics & TandaRiver v3.1:
   3. 3-Pool Effort-Fair Artifact Shapley PoC (40% Kaizen Builder / 35% Diverse Escrow /
      25% TandaSave Stewardship), while preserving 3 / 10 / 25 / 60 diverse settlements strictly
      as the UX B1 -> B5 Trust Band ceiling ladder.
-  4. Dimensionally regularized adaptive commercial-fee burn controller:
-       beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (net_t - target_t) / max(F_verified_tanda_eq, F_floor))
-     with +/-0.05/wk drift cap over RCR-filtered commercial streams only (consumer P2P escrow
-     has ZERO fee variable by contract construction).
+  4. Dimensionally regularized adaptive burn controllers:
+     a. Oracle-Free Dimensionless controller (Wave V1-A slice 1, decree t_9d121041):
+          beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (E_t - B_realized_t) / max(E_t, E_floor))
+        driven by REALIZED on-chain buy-and-burn $TANDA events — dimensionless $TANDA/$TANDA
+        ratio, ZERO external price oracle, ZERO divide-by-zero (E_floor strictly positive,
+        fail-closed). Adjudication: Flux.
+     b. Legacy commercial-fee controller (TWAP path preserved for compatibility):
+          beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (net_t - target_t) / max(F_verified_tanda_eq, F_floor))
+        with +/-0.05/wk drift cap over RCR-filtered commercial streams only (consumer P2P escrow
+        has ZERO fee variable by contract construction).
   5. Chain-480 exclusive 2-layer World ID Nullifier pull-claims + live claim-time TandaHBS
      re-verification: 100% gaming forfeiture to burn, 50/50 expired split between burn and
      FP Insurance Reserve (target Reserve = N * FP * R / 0.05, <= 5%/epoch FIFO outflow cap).
@@ -79,6 +85,9 @@ BETA_MAX = 1.50
 BETA_GAIN = 0.30
 BETA_MAX_WEEKLY_DRIFT = 0.05
 DEFAULT_F_FLOOR_TANDA_EQ = 10_000.0
+# Oracle-free controller dimensional regularizer ($TANDA): denominator floor for
+# max(E_t, E_floor). Strictly positive by construction (fail-closed). Flux adjudicates.
+DEFAULT_E_FLOOR_TANDA = 1_000.0
 MIN_TWAP_USDC_PER_TANDA = 1e-4
 
 ALLOWED_COMMERCIAL_FEE_STREAMS = frozenset({
@@ -501,6 +510,76 @@ def step_adaptive_burn_controller(
     }
 
 
+def realized_buy_and_burn_by_epoch(
+    events: list[dict[str, Any]],
+) -> dict[int, float]:
+    """Aggregate realized on-chain buy-and-burn $TANDA events per epoch (oracle-free).
+
+    - Hard-excluded burners (FounderExcluded / Canary HBAs) contribute strictly 0.0.
+    - Non-positive amounts are ignored; a missing/non-integer epoch_t fails closed.
+    - Amounts are $TANDA realized on-chain — never USDC/TWAP-converted.
+    """
+    totals: dict[int, float] = {}
+    for ev in events:
+        raw_epoch = ev.get("epoch_t")
+        if raw_epoch is None:
+            raise ValueError("buy-and-burn event missing epoch_t (fail closed)")
+        try:
+            epoch_t = int(raw_epoch)
+        except (TypeError, ValueError):
+            raise ValueError(f"buy-and-burn event epoch_t not integer: {raw_epoch!r}")
+        try:
+            amt = float(ev.get("amount_tanda", 0.0))
+        except (TypeError, ValueError):
+            raise ValueError(f"buy-and-burn event amount_tanda not numeric: {ev.get('amount_tanda')!r}")
+        if amt <= 0.0:
+            continue
+        if is_hard_excluded_address(ev.get("burner")):
+            continue
+        totals[epoch_t] = totals.get(epoch_t, 0.0) + amt
+    return totals
+
+
+def step_oracle_free_burn_controller(
+    beta_t: float,
+    *,
+    e_t: float,
+    b_realized_t: float,
+    e_floor_tanda: float = DEFAULT_E_FLOOR_TANDA,
+) -> dict[str, Any]:
+    """Oracle-Free Dimensionless Burn Controller (Wave V1-A slice 1, decree t_9d121041).
+
+        beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (E_t - B_realized_t) / max(E_t, E_floor))
+
+    - Error signal is dimensionless: E_t (scheduled emission) and B_realized_t (realized
+      on-chain buy-and-burn $TANDA) are both $TANDA — ZERO external price oracle, no TWAP
+      conversion anywhere in this path.
+    - ZERO divide-by-zero: denominator = max(max(0, E_t), E_floor) with E_floor validated
+      strictly positive (fail-closed ValueError).
+    - +/-0.05/wk drift cap and [0.10, 1.50] clamp inherited from v3.1 law.
+    - Adjudication: Flux (per decree).
+    """
+    if e_floor_tanda <= 0.0:
+        raise ValueError("e_floor_tanda must stay strictly positive to prevent zero division")
+    e = max(0.0, float(e_t))
+    b_real = max(0.0, float(b_realized_t))
+    denom = max(e, float(e_floor_tanda))
+    raw_delta = BETA_GAIN * (e - b_real) / denom
+    capped_delta = max(-BETA_MAX_WEEKLY_DRIFT, min(BETA_MAX_WEEKLY_DRIFT, raw_delta))
+    beta_next = max(BETA_MIN, min(BETA_MAX, float(beta_t) + capped_delta))
+    return {
+        "beta_t": float(beta_t),
+        "e_t": e,
+        "b_realized_t": b_real,
+        "e_floor_tanda": float(e_floor_tanda),
+        "regularized_denom_tanda": denom,
+        "raw_delta": raw_delta,
+        "capped_delta": capped_delta,
+        "beta_next": beta_next,
+        "oracle_free": True,
+    }
+
+
 def fp_insurance_reserve_target(
     n_verified_humans: float,
     fp_rate: float,
@@ -621,11 +700,20 @@ def simulate_tandanomics_50yr(
     years: int = 50,
     tau_weeks: float = DEFAULT_TAU_WEEKS,
     f_floor_tanda_eq: float = DEFAULT_F_FLOOR_TANDA_EQ,
+    e_floor_tanda: float = DEFAULT_E_FLOOR_TANDA,
+    buy_and_burn_events: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run full 50-year (2,600-epoch) N = 5 -> 500,000 solvency & conservation trajectory."""
+    """Run full 50-year (2,600-epoch) N = 5 -> 500,000 solvency & conservation trajectory.
+
+    Adaptive beta uses the Oracle-Free Dimensionless controller fed by realized on-chain
+    buy-and-burn $TANDA events (Wave V1-A slice 1); realized burns move circulating ->
+    burned, capped by available circulation, so the six-bucket conservation invariant
+    holds with or without events.
+    """
     epochs = years * WEEKS_PER_YEAR
     e_base = derive_vault_consistent_e_base(tau_weeks)
 
+    b_realized_map = realized_buy_and_burn_by_epoch(buy_and_burn_events or [])
     unalloc_vault = RIVER_VAULT_CEILING_TANDA
     unclaimed_queue = [0.0] * WEEKS_PER_YEAR
     fp_reserve = 0.0
@@ -686,13 +774,18 @@ def simulate_tandanomics_50yr(
         circulating_plus_pol -= comm_burn
         cumulative_burned += comm_burn
 
-        b_total = gaming_burn + exp_burn + comm_burn
-        ctrl = step_adaptive_burn_controller(
+        # Realized on-chain buy-and-burn $TANDA (oracle-free error signal). Accounting moves
+        # circulating -> burned, capped by available circulation, so six-bucket conservation holds.
+        b_realized_t = b_realized_map.get(t, 0.0)
+        bb_accounted_burn = min(circulating_plus_pol, b_realized_t)
+        circulating_plus_pol -= bb_accounted_burn
+        cumulative_burned += bb_accounted_burn
+
+        ctrl = step_oracle_free_burn_controller(
             beta,
-            net_t_tanda=e_t - b_total,
-            target_t_tanda=0.50 * e_t,
-            f_verified_tanda_eq=f_ver_tanda_eq,
-            f_floor_tanda_eq=f_floor_tanda_eq,
+            e_t=e_t,
+            b_realized_t=b_realized_t,
+            e_floor_tanda=e_floor_tanda,
         )
         beta = ctrl["beta_next"]
 
@@ -912,7 +1005,51 @@ def run_selftest() -> int:
     assert sim50["max_conservation_err_tanda"] < 1e-6
     assert sim50["anchors"][50]["cumulative_burned_tanda"] > 0.0
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 12/12 PASS")
+    # 13. Oracle-Free Dimensionless Burn Controller (decree t_9d121041): dimensionless
+    #     $TANDA/$TANDA ratio, zero price oracle, zero divide-by-zero, inherited cap+clamp
+    o_zero = step_oracle_free_burn_controller(0.25, e_t=0.0, b_realized_t=0.0)
+    assert o_zero["oracle_free"] is True
+    assert o_zero["regularized_denom_tanda"] == DEFAULT_E_FLOOR_TANDA
+    assert o_zero["beta_next"] == 0.25  # zero error signal -> no drift
+
+    o_case = step_oracle_free_burn_controller(0.25, e_t=1_000.0, b_realized_t=400.0)
+    assert abs(o_case["raw_delta"] - 0.18) < 1e-12  # 0.30 * 600 / 1000
+    assert abs(o_case["capped_delta"] - BETA_MAX_WEEKLY_DRIFT) < 1e-12
+    assert abs(o_case["beta_next"] - 0.30) < 1e-12
+
+    o_over = step_oracle_free_burn_controller(0.12, e_t=100.0, b_realized_t=900.0)
+    assert abs(o_over["capped_delta"] + BETA_MAX_WEEKLY_DRIFT) < 1e-12
+    assert o_over["beta_next"] == BETA_MIN  # clamp floor holds
+
+    try:
+        step_oracle_free_burn_controller(0.25, e_t=1.0, b_realized_t=0.0, e_floor_tanda=0.0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("e_floor <= 0 must fail closed (zero-division guard)")
+
+    bb_map = realized_buy_and_burn_by_epoch([
+        {"epoch_t": 3, "amount_tanda": 120.0, "burner": "0xaaa"},
+        {"epoch_t": 3, "amount_tanda": 80.0, "burner": FOUNDER_EXCLUDED},
+        {"epoch_t": 3, "amount_tanda": -5.0, "burner": "0xbbb"},
+        {"epoch_t": 7, "amount_tanda": 40.0, "burner": "0xccc"},
+    ])
+    assert bb_map == {3: 120.0, 7: 40.0}
+    try:
+        realized_buy_and_burn_by_epoch([{"amount_tanda": 10.0}])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("event without epoch_t must fail closed")
+
+    sim_ev = simulate_tandanomics_50yr(
+        buy_and_burn_events=[{"epoch_t": t, "amount_tanda": 50.0, "burner": "0xdd"} for t in range(0, 2_600, 4)]
+    )
+    assert sim_ev["monotonic_supply_ok"] is True
+    assert sim_ev["max_conservation_err_tanda"] < 1e-6
+    assert BETA_MIN <= sim_ev["anchors"][50]["beta"] <= BETA_MAX
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 13/13 PASS")
     return 0
 
 
