@@ -87,3 +87,17 @@ Reward depth and honesty rather than superficial clicks:
    - **Kill / Simplify:** Any channel or copy variant with `> 100` views and `< 5%` `explored_sandbox` conversion over 14 days.
    - **Keep:** Channels cleanly clearing `explored_sandbox` without support backlog spikes.
    - **Double Down:** The top `active_circle` locale (`en`/`es`/`pt`/`id`) and door (`qr_table_tent` vs. `world_chat` vs. `mcp_agent`) each Friday in the weekly CIC Guru SitRep.
+
+---
+
+## Scientific HCI, Behavioral Economics & Pipeline Governance (`V1`)
+
+All VPGU onboarding, invitation, lifecycle messaging, and split rehearsal experiences obey **[SCIENTIFIC_HCI_BEHAVIORAL_WEB3_SPEC_V1.md](../docs/SCIENTIFIC_HCI_BEHAVIORAL_WEB3_SPEC_V1.md)**:
+
+- **Cognitive Load & Progressive Disclosure:** Primary screens cap at `<= 4` clusters with Equal Split default; Natural-Language split parsing, proportional tax/tip, penny ordering, and verification proofs stay collapsed in secondary drawers.
+- **Psychophysics & Monetary Determinism:** Primary CTAs enforce Fitts's Law (`>= 48 x 48 px`), `< 400 ms` optimistic rehearsal feedback, pure `BigInt` atomic currency math (`0` float arithmetic), Min-Cash-Flow `<= N - 1` debt netting, and neutral loss-aversion harmony nudges (`no streaks`, zero aggressive debt phrasing).
+- **Module E Behavioral Velocity Targets (`user_lifecycle_manager.py --kaizen-report`):**
+  - Median **Time-to-First-Split (`TTFS`)**: `< 45 seconds`
+  - **Guest-to-User Conversion Rate**: `> 35%`
+  - **24-Hour Split Settlement Velocity**: `> 80%`
+
