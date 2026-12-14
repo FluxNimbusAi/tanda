@@ -8,6 +8,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from tandanomics_v3_reconciliation_sim import (  # noqa: E402
     CANARY_HBAS,
+    DEFAULT_E_FLOOR_TANDA,
     DEFAULT_F_FLOOR_TANDA_EQ,
     FOUNDER_EXCLUDED,
     POL_VAULT_CAP_TANDA,
@@ -23,11 +24,13 @@ from tandanomics_v3_reconciliation_sim import (  # noqa: E402
     convert_commercial_fees_to_tanda_eq,
     fp_insurance_reserve_target,
     is_hard_excluded_address,
+    realized_buy_and_burn_by_epoch,
     reconcile_emission_across_scales,
     run_selftest,
     simulate_tandanomics_50yr,
     step_adaptive_burn_controller,
     step_fp_insurance_fifo,
+    step_oracle_free_burn_controller,
 )
 
 
@@ -112,6 +115,41 @@ class TestTandaNomicsV3Reconciliation(unittest.TestCase):
         step_zero = step_adaptive_burn_controller(0.50, net_t_tanda=20_000.0, target_t_tanda=0.0, f_verified_tanda_eq=0.0)
         self.assertEqual(step_zero["regularized_denom_tanda_eq"], DEFAULT_F_FLOOR_TANDA_EQ)
         self.assertAlmostEqual(step_zero["beta_next"], 0.55, places=12)
+
+    def test_oracle_free_dimensionless_burn_controller_and_realized_events(self) -> None:
+        zero = step_oracle_free_burn_controller(0.25, e_t=0.0, b_realized_t=0.0)
+        self.assertTrue(zero["oracle_free"])
+        self.assertEqual(zero["regularized_denom_tanda"], DEFAULT_E_FLOOR_TANDA)
+        self.assertAlmostEqual(zero["beta_next"], 0.25, places=12)
+
+        case = step_oracle_free_burn_controller(0.25, e_t=1_000.0, b_realized_t=400.0)
+        self.assertAlmostEqual(case["raw_delta"], 0.18, places=12)
+        self.assertAlmostEqual(case["beta_next"], 0.30, places=12)
+
+        over = step_oracle_free_burn_controller(0.12, e_t=100.0, b_realized_t=900.0)
+        self.assertAlmostEqual(over["capped_delta"], -0.05, places=12)
+        self.assertEqual(over["beta_next"], 0.10)
+
+        with self.assertRaises(ValueError):
+            step_oracle_free_burn_controller(0.25, e_t=1.0, b_realized_t=0.0, e_floor_tanda=0.0)
+
+        bb = realized_buy_and_burn_by_epoch([
+            {"epoch_t": 3, "amount_tanda": 120.0, "burner": "0xaaa"},
+            {"epoch_t": 3, "amount_tanda": 80.0, "burner": FOUNDER_EXCLUDED},
+            {"epoch_t": 3, "amount_tanda": -5.0, "burner": "0xbbb"},
+            {"epoch_t": 7, "amount_tanda": 40.0, "burner": "0xccc"},
+        ])
+        self.assertEqual(bb, {3: 120.0, 7: 40.0})
+        with self.assertRaises(ValueError):
+            realized_buy_and_burn_by_epoch([{"amount_tanda": 10.0}])
+
+        sim = simulate_tandanomics_50yr(
+            buy_and_burn_events=[{"epoch_t": t, "amount_tanda": 50.0, "burner": "0xdd"} for t in range(0, 2_600, 4)]
+        )
+        self.assertTrue(sim["monotonic_supply_ok"])
+        self.assertLess(sim["max_conservation_err_tanda"], 1e-6)
+        self.assertGreaterEqual(sim["anchors"][50]["beta"], 0.10)
+        self.assertLessEqual(sim["anchors"][50]["beta"], 1.50)
 
     def test_chain480_pull_claim_and_fp_reserve_and_50yr_solvency(self) -> None:
         with self.assertRaises(ValueError):
