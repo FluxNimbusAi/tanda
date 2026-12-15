@@ -34,21 +34,18 @@ refreshes it at every milestone/close. Supersedes chat scrollback as source of t
   pixel-pending; blocker 2 routed per record). Full pixel cert waits bridge-connected context.
 
 ## IN FLIGHT — NIMBUS LANE (t_9d121052 owner-designated slice order)
-- Slice 2 pulse v1.1 (branch nimbus/v1c-pulse-digest-v11, wt-nimbus/agentmail-receiver-v1c):
-  pulse_digest_tests.py 18/18 OK (closed-schema v1.1: non-bool pw denied, lease cap +
-  non-string drop, old-v1 reject, closed top-keys). vercel.json = git.deploymentEnabled.sight:
-  false exactly (owner spec). Companion-mirror retirement CLOSED as review item: token absent
-  from BOTH v1.0 (HEAD schema) and v1.1 schemas — retirement lives at the deploy layer
-  (vercel.json sight:false), no schema-field retirement exists or is needed.
-  OPEN before commit: cso_category4_airlock_jury_tests.test_pulse_digest_builds_cleanly_and_
-  detects_dec10_stale_posture FAILs (suite imports pulse_digest) — adjudicate WIP-deviation vs
-  stale-pin; if WIP-caused, migrate the pin in the SAME commit per pin-migration law.
-  Discovery census (pre-existing, NOT WIP-caused): 3 ERRORs guru_mailbox wake-bridge (node
-  endpoint env), FAIL cso_endpoint_sentinel disk/FTS5 scrub, FAIL vpgps_profile_audit live-repo.
-- Slice 1 Door-A: branch nimbus/v1c-door-a-api-clean off f556efbda1 (api/*.js only, 8-vector
-  parity test) — queued after slice-2 commit.
-- Slice 3 :8096 backfill: bill_index.py Chain-480 backfill STAGING ONLY (read-only); wire-swap
-  HELD (n<30, :8096 frozen 2026-12-01); never restart :8080.
+- Slice 2 pulse v1.1: SHIPPED — branch nimbus/v1c-pulse-digest-v11, commit
+  f20f6895b1aa48b4cb8480c914aefaacd8ba2f47, RECEIPT-SHA256
+  7c405db406f3337392fb97b2cb1126378cad9c79ce5d43da784a0691f08969b2 (PARITY-OK),
+  PR FluxNimbusAi/agentmail-receiver#49 OPEN (base main). Gates: pulse_digest_tests
+  18/18 · airlock jury 9/9 · discovery 128 tests == pre-existing env baseline only.
+  Pin migration same-commit per Flux fork ruling: cso_category4_airlock_jury_tests.py:255
+  v1.0-shape schema pin → v1.1 (only v1 literal pin repo-wide; tests.py:160 negative
+  test untouched). Companion-mirror retirement = deploy layer (vercel.json sight:false).
+- Slice 1 Door-A: branch nimbus/v1c-door-a-api-clean off f556efbda1 (api/*.js only,
+  8-vector parity test) — queued next.
+- Slice 3 :8096 backfill: bill_index.py Chain-480 backfill STAGING ONLY (read-only);
+  wire-swap HELD (n<30, :8096 frozen 2026-12-01); never restart :8080.
 
 ## CARDS / GOVERNANCE
 - t_9d121051 = umbrella GURU card-of-record (Flux V1-C directive order; task-4 = badge).
@@ -82,3 +79,4 @@ direction; Flux merges Nimbus PRs after 375px/sign-off, Nimbus certifies Flux PR
 ## REFRESH LOG
 - 2026-12-15 ~02:00 UTC: initial anchor (post-#454-merge, pre-PART-2-commit, slice-2 gate
   census complete, airlock-jury pin open).
+- 2026-12-15 ~02:40 UTC: refresh 2 — PART-2 committed+pushed+PR #455 OPEN (cbaad63053e1c62245b5ecc880d190b466ee2ae4, receipt a65949d16cec67068402191bc3a067942b8f4f71deba486503ebe43bb6108ab6, gates recomputed by Nimbus: tsc 0 · 1071/1071 · 138/138; awaits Flux COS_MERGE_SIGN_OFF at head SHA then Nimbus certifies merge). Slice-2 SHIPPED: agentmail-receiver PR #49 OPEN (f20f6895, receipt 7c405db4…, pin migration same-commit per fork ruling). Bus anchor lane note: PROVGATE=$HOME/agent-bench/tools/provgate_wrapper.py is the working hook config for repos shipping a root provgate.py that subprocesses git (MSIX wall); agentmail-receiver clone has NO hooks installed (shim git commits clean there).
