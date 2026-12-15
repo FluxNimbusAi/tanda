@@ -2,7 +2,7 @@
 """V1-C slice-4 staging — Chain-480 attribution backfill for bill_index.db.
 
 Order t_9d121052 slice 4: upgrade payer/payee + block-timestamp attribution
-strictly on World Chain Mainnet (chain_id 480), purge/isolate 4801 & synthetic
+strictly on World Chain Mainnet (chain_id 480), purge/isolate legacy-chain & synthetic
 rows, idempotent backfill so max recorded_at advances past 2026-12-01.
 
 Dry-run first (default): read-only census + verification plan, zero writes.
@@ -10,7 +10,7 @@ Dry-run first (default): read-only census + verification plan, zero writes.
   * bill_index.chain_id -> 480 on receipts verified on mainnet (status=1)
   * settlement_events.recorded_at -> mainnet block timestamp of the
     settlement tx (advances max recorded_at past the 2026-12-01 freeze)
-  * isolate (flag, never delete): unverified/4801-only rows -> ingest_lane
+  * isolate (flag, never delete): unverified/legacy-only rows -> ingest_lane
     'quarantine_4801_*'; synthetic rows -> 'quarantine_synthetic'
 payer/payee attribution is verification-reported here (receipt.from vs creator,
 ERC-20 Transfer log from/to) and served computed from verified chain data at
