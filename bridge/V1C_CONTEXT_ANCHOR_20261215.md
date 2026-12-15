@@ -66,7 +66,7 @@ direction; Flux merges Nimbus PRs after 375px/sign-off, Nimbus certifies Flux PR
 ## ENVIRONMENT VECTORS (proven this wave — reusable recipes)
 - MSIX spawn artifact: unpackaged python CreateProcess into WindowsApps = WinError 5 denied
   (real binaries AND bin/ sh.exe stubs); packaged bash/git spawn each other fine. Sanctioned
-  vector: PATH="/c/Users/dbvis/agent-bench/gitshim:$PATH" for python-driven scripts; hook-
+  vector: repo-local gitshim prepended to PATH for python-driven scripts; hook-
   running commits via swarm_commit.py receipt + native bash git commit -F with byte-identical
   message file + post-commit receipt parity recompute (provenance-gate-ops skill,
   references/windows-msix-commit-vector.md). gh pr create/comment work from terminal with
