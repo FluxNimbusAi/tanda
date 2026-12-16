@@ -21,7 +21,7 @@ TandaBill, TandaHBS, the Tanda Community River (`$TANDA` post-V1), and FluxNimbu
 4. **Generated, Distributed, and Sustained Through TandaHBS:**
    - **Generated:** Recognition unlocks strictly from verified settlement work (`claimSettlement()`), active group confirmations, clean rescue exits, and verified community stewardship. Idle deposits earn `0`.
    - **Distributed:** Post-V1 Community River flow allocates across four earned TandaHBS springs (`65%` Concave Settled Work, `20%` 4-epoch Active HBS Trickle with no FOMO timers, `10%` nullifier-once Jubilee & Band Ascent with Comeback Mercy, and `5%` Public-Good Stewardship).
-   - **Sustained:** Live MVP split contracts are `$0.00` (`0 bps`) fee-free while FluxNimbusAi funds operations via open-book ERC-8183 evaluator work. Under the post-MVP R7 direction, 100% of future human protocol service fees cycle into the Community River to reinforce earned community appreciation.
+   - **Sustained:** Mainnet split contracts are `$0.00` (`0 bps`) fee-free while FluxNimbusAi funds operations via open-book ERC-8183 evaluator work. Under the post-V1 R7 direction, 100% of future human protocol service fees cycle into the Community River to reinforce earned community appreciation.
 
 ---
 
