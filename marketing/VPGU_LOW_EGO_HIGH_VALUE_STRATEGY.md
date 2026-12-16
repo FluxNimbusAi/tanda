@@ -2,7 +2,7 @@
 
 > **Officer:** VP of Users and Comms (`vpg_users`) · **Directive:** `t_9d107002`  
 > **Compounds Over:** [TOP_50_LOW_EGO_CRYPTO_PROMOTION_PLAYBOOK.md](./TOP_50_LOW_EGO_CRYPTO_PROMOTION_PLAYBOOK.md) & [directory_submissions/DIRECTORY_SUBMISSION_PACK.json](./directory_submissions/DIRECTORY_SUBMISSION_PACK.json)  
-> **Constitutional Baseline:** `$0.00` (`0 bps`) live MVP protocol fee · `USDC` & `WLD` only · Non-custodial World Chain Mainnet (`480`) `claimSettlement()` & `72h refundExpired()` · `FounderExcluded()` pinned to Band 1 · `0` immediate HBS points on raw clicks (`no streaks`) · `support@fluxnimbusai.com` (`<24h` SLA).
+> **Constitutional Baseline:** `$0.00` (`0 bps`) Mainnet protocol fee · `USDC` & `WLD` only · Non-custodial World Chain Mainnet (`480`) `claimSettlement()` & `72h refundExpired()` · `FounderExcluded()` pinned to Band 1 · `0` immediate HBS points on raw clicks (`no streaks`) · `support@fluxnimbusai.com` (`<24h` SLA).
 
 ---
 
