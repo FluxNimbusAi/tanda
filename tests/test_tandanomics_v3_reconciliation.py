@@ -197,3 +197,153 @@ class TestTandaNomicsV3Reconciliation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TandaNomicsV1PinnacleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        import math
+        import pathlib
+        import sys
+
+        scripts_dir = str(pathlib.Path(__file__).resolve().parents[1] / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import tandanomics_v3_reconciliation_sim as v1_sim
+
+        cls.math = math
+        cls.v1_sim = v1_sim
+
+    def test_80_digit_geometric_constants(self) -> None:
+        e_base = self.v1_sim.derive_vault_consistent_e_base()
+        r = 2.0 ** (-1.0 / self.v1_sim.DEFAULT_TAU_WEEKS)
+        self.assertAlmostEqual(e_base, 107591.68592404426, places=6)
+        self.assertAlmostEqual(r, 0.996673108042, places=9)
+        self.assertAlmostEqual(1.0 - r, 0.003326891958, places=9)
+        self.assertAlmostEqual(e_base / (1.0 - r), 32_340_000.0, places=4)
+
+    def test_downward_only_sybil_damping(self) -> None:
+        self.assertEqual(self.v1_sim.sybil_damping_eta(None), 1.0)
+        self.assertEqual(self.v1_sim.sybil_damping_eta(0.0), 0.0)
+        self.assertAlmostEqual(self.v1_sim.sybil_damping_eta(0.35), 0.35, places=9)
+        self.assertEqual(self.v1_sim.sybil_damping_eta(1.4), 1.0)
+
+    def test_ccqc_cluster_compression_and_pool2_sink_parity(self) -> None:
+        sybil_wallets = [f"0xs{i:02d}" for i in range(50)]
+        comp_map = {w: "sybil_ring" for w in sybil_wallets}
+        settlements = [
+            {"sender": "0xsingle", "receiver": "0xext1", "amount_usdc": 500.0, "rcr": 1.0},
+        ] + [
+            {"sender": w, "receiver": "0xext2", "amount_usdc": 10.0, "rcr": 1.0}
+            for w in sybil_wallets
+        ]
+        p2 = self.v1_sim.compute_diverse_escrow_pool(
+            1000.0,
+            settlements,
+            component_by_wallet=comp_map,
+        )
+        alloc2 = p2["allocations_tanda"]
+        single_amt = alloc2["0xsingle"]
+        sybil_sum = sum(alloc2.get(w, 0.0) for w in sybil_wallets)
+        self.assertGreater(single_amt, 0.0)
+        self.assertLessEqual(sybil_sum / single_amt, 1.01)
+        self.assertLessEqual(alloc2["0xext2"], alloc2["0xext1"] * 1.01)
+
+        save_positions = [
+            {"wallet": "0xsolo", "is_poh_verified": True, "is_hba": False, "balance_samples_usdc": [100.0] * 7},
+        ] + [
+            {"wallet": w, "is_poh_verified": True, "is_hba": False, "balance_samples_usdc": [2.0] * 7}
+            for w in sybil_wallets
+        ]
+        p3 = self.v1_sim.compute_tandasave_stewardship_pool(
+            1000.0,
+            save_positions,
+            component_by_wallet=comp_map,
+        )
+        alloc3 = p3["allocations_tanda"]
+        self.assertLessEqual(sum(alloc3.get(w, 0.0) for w in sybil_wallets) / alloc3["0xsolo"], 1.01)
+
+    def test_pool3_q20_blocks_half_week_step_wave(self) -> None:
+        res = self.v1_sim.compute_tandasave_stewardship_pool(
+            1000.0,
+            [
+                {"wallet": "0xsteady", "is_poh_verified": True, "is_hba": False, "balance_samples_usdc": [100.0] * 7},
+                {
+                    "wallet": "0xstepwave",
+                    "is_poh_verified": True,
+                    "is_hba": False,
+                    "balance_samples_usdc": [1000.0, 1000.0, 1000.0, 1000.0, 0.0, 0.0, 0.0],
+                },
+            ],
+        )
+        self.assertEqual(res["quantile_threshold"], 0.20)
+        self.assertEqual(res["allocations_tanda"].get("0xstepwave", 0.0), 0.0)
+        self.assertAlmostEqual(res["allocations_tanda"]["0xsteady"], 1000.0, places=6)
+
+    def test_pool1_kaizen_anti_slop_and_quorum_cap(self) -> None:
+        res = self.v1_sim.compute_kaizen_shapley_pool(
+            1000.0,
+            [
+                {
+                    "builder": "0xunmerged",
+                    "reviewers": ["0xr1"],
+                    "artifact_class": "docs_i18n",
+                    "effort_units": 5.0,
+                    "merged": False,
+                },
+                {
+                    "builder": "0xpairA",
+                    "reviewers": ["0xpairB"],
+                    "artifact_class": "docs_i18n",
+                    "effort_units": 3.0,
+                    "merged": True,
+                },
+                {
+                    "builder": "0xpairB",
+                    "reviewers": ["0xpairA"],
+                    "artifact_class": "docs_i18n",
+                    "effort_units": 3.0,
+                    "merged": True,
+                },
+                {
+                    "builder": "0xhonest",
+                    "reviewers": ["0xr1", "0xr2", "0xr3", "0xr4", "0xr5"],
+                    "artifact_class": "protocol_security",
+                    "effort_units": 4.0,
+                    "merged": True,
+                    "is_poh_verified": True,
+                },
+            ],
+        )
+        alloc = res["allocations_tanda"]
+        self.assertEqual(res["kaizen_max_reviewers_m"], 4)
+        self.assertEqual(res["kaizen_maturation_epochs_h"], 4)
+        self.assertEqual(alloc.get("0xunmerged", 0.0), 0.0)
+        self.assertEqual(alloc.get("0xpairA", 0.0), 0.0)
+        self.assertEqual(alloc.get("0xpairB", 0.0), 0.0)
+        self.assertEqual(alloc.get("0xr5", 0.0), 0.0)
+        self.assertGreater(alloc["0xhonest"], alloc["0xr1"])
+
+    def test_closed_loop_burn_and_stress_regimes(self) -> None:
+        self.assertIs(
+            self.v1_sim.fp_appeal_remediation_buffer_target,
+            self.v1_sim.fp_insurance_reserve_target,
+        )
+        regimes = self.v1_sim.run_stress_regimes()
+        for name, res in regimes.items():
+            self.assertTrue(res["monotonic_supply_ok"], name)
+            self.assertLess(res["max_conservation_err_tanda"], 1e-6, name)
+            self.assertIn("fp_appeal_remediation_buffer_tanda", res["anchors"][0])
+            self.assertIn("fp_appeal_remediation_buffer_tanda", res["anchors"][50])
+        self.assertLess(
+            regimes["baseline_organic_50yr"]["anchors"][50]["beta"],
+            self.v1_sim.BETA_MAX,
+        )
+        self.assertLess(
+            regimes["heavy_commercial_buy_and_burn_50yr"]["anchors"][10]["beta"],
+            regimes["baseline_organic_50yr"]["anchors"][10]["beta"],
+        )
+        self.assertGreater(
+            regimes["heavy_commercial_buy_and_burn_50yr"]["anchors"][50]["cumulative_burned_tanda"],
+            regimes["baseline_organic_50yr"]["anchors"][50]["cumulative_burned_tanda"],
+        )

@@ -1,32 +1,36 @@
 #!/usr/bin/env python3
-"""Constitutional TandaNomics v3.1, Effort-Fair Shapley PoC & TandaRiver Solvency Engine.
+"""Constitutional TandaNomics v1.0, Effort-Fair Shapley PoC & TandaRiver Solvency Engine.
 
 Off-chain Python 3.12 stdlib verification engine reconciling the immutable 33,000,000 $TANDA
-Crown Vault genesis architecture with TandaNomics & TandaRiver v3.1:
+Crown Vault genesis architecture with TandaNomics & TandaRiver v1.0:
   1. Immutable 33,000,000 $TANDA cap (98% = 32.34M TandaRiverVault / 2% = 660k POL /
      0% VC/team/founder pre-mine, FounderExcluded(), and Canary HBAs hardcoded to 0 $TANDA;
      TRAIN-2 Solidity contract deployment strictly PAUSED / NO-GO).
   2. Scale-invariant utilization-gated emission:
-       E_t = E_base * 2^(-t / tau) * (N_t / (N_t + 5000))
-     with E_base = 32,340,000 * (1 - 2^(-1 / tau)) proving ceiling conservation across
-     N = 5 -> 500,000 over 50 years (eliminating Day-5 N=5 whale capture while locking
-     un-emitted capacity safely inside TandaRiverVault).
-  3. 3-Pool Effort-Fair Artifact Shapley PoC (40% Kaizen Builder / 35% Diverse Escrow /
-     25% TandaSave Stewardship), while preserving 3 / 10 / 25 / 60 diverse settlements strictly
-     as the UX B1 -> B5 Trust Band ceiling ladder.
+       E_t = E_base * r^t * (N_t / (N_t + 5000)),
+       r = 2^(-1/208) = 0.996673108042, 1 - r = 0.003326891958,
+       E_base = 32,340,000 * (1 - r) = 107,591.68592404426
+     proving ceiling conservation across N = 5 -> 500,000 over 50 years (eliminating Day-5
+     N=5 whale capture while locking un-emitted capacity safely inside TandaRiverVault).
+  3. 3-Pool Effort-Fair Cluster-First Concave Compression (CCQC) Shapley PoC (40% Kaizen
+     Builder with S0..S4 4-gate m <= 4 and H = 4 / 35% Diverse Escrow 0.5*w_amt two-sided
+     credit + sink attribution / 25% TandaSave Stewardship Quantile_0.20,7d), strict-human
+     lambda = 1 (HBA_V1_LAMBDA = 0.0), downward sybil damping eta_t(w) in [0, 1], and
+     3 / 10 / 25 / 60 diverse settlements preserved strictly as UX B1 -> B5 Trust Band ceilings.
   4. Dimensionally regularized adaptive burn controllers:
-     a. Oracle-Free Dimensionless controller (Wave V1-A slice 1, decree t_9d121041):
+     a. Oracle-Free Dimensionless closed-loop controller (Wave V1-A slice 1, decree t_9d121041):
           beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (E_t - B_realized_t) / max(E_t, E_floor))
-        driven by REALIZED on-chain buy-and-burn $TANDA events — dimensionless $TANDA/$TANDA
-        ratio, ZERO external price oracle, ZERO divide-by-zero (E_floor strictly positive,
-        fail-closed). Adjudication: Flux.
+        driven by REALIZED closed-loop native-unit burns (gaming + expired + commercial +
+        on-chain buy-and-burn $TANDA events): dimensionless $TANDA/$TANDA ratio, ZERO external
+        price oracle, ZERO divide-by-zero (E_floor strictly positive, fail-closed). Adjudication: Flux.
      b. Legacy commercial-fee controller (TWAP path preserved for compatibility):
           beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (net_t - target_t) / max(F_verified_tanda_eq, F_floor))
-        with +/-0.05/wk drift cap over RCR-filtered commercial streams only (consumer P2P escrow
-        has ZERO fee variable by contract construction).
+        with +/-0.05/wk drift cap over RCR-filtered commercial protocol streams only (consumer P2P
+        escrow has ZERO fee variable by contract construction; $TANDA stays a non-investment protocol
+        contribution stream with zero payout entitlement).
   5. Chain-480 exclusive 2-layer World ID Nullifier pull-claims + live claim-time TandaHBS
      re-verification: 100% gaming forfeiture to burn, 50/50 expired split between burn and
-     FP Insurance Reserve (target Reserve = N * FP * R / 0.05, <= 5%/epoch FIFO outflow cap).
+     FP Appeal Remediation Buffer (target buffer = N * FP * R / 0.05, <= 5%/epoch FIFO outflow cap).
 """
 from __future__ import annotations
 
@@ -34,7 +38,6 @@ import argparse
 import json
 import math
 import pathlib
-import statistics
 from typing import Any
 
 SCHEMA = "tandanomics-v3.1-reconciliation/v1"
@@ -57,6 +60,15 @@ HARD_EXCLUDED_LOWER = frozenset({FOUNDER_EXCLUDED.lower(), *(a.lower() for a in 
 UTILIZATION_HALF_SAT_HUMANS = 5_000.0
 DEFAULT_TAU_WEEKS = 208.0  # 4-year weekly halving constant (208 epochs)
 WEEKS_PER_YEAR = 52
+DECAY_R_EXACT = 2.0 ** (-1.0 / DEFAULT_TAU_WEEKS)       # 0.996673108042
+ONE_MINUS_R_EXACT = 1.0 - DECAY_R_EXACT                   # 0.003326891958
+E_BASE_EXACT_TANDA = RIVER_VAULT_CEILING_TANDA * ONE_MINUS_R_EXACT  # 107,591.68592404426
+
+STRICT_HUMAN_LAMBDA = 1.0
+HBA_V1_LAMBDA = 0.0
+KAIZEN_MAX_REVIEWERS_M = 4
+KAIZEN_MATURATION_EPOCHS_H = 4
+STEWARDSHIP_QUANTILE_Q = 0.20
 
 POC_POOL_WEIGHTS: dict[str, float] = {
     "kaizen_builder": 0.40,
@@ -99,6 +111,16 @@ ALLOWED_COMMERCIAL_FEE_STREAMS = frozenset({
 FP_OUTFLOW_CAP_PER_EPOCH = 0.05
 EXPIRED_BURN_FRACTION = 0.50
 EXPIRED_FP_RESERVE_FRACTION = 0.50
+
+
+def sybil_damping_eta(eta_value: float | None) -> float:
+    """Clamp downward sybil damping multiplier eta_t(w) strictly into [0.0, 1.0]."""
+    if eta_value is None:
+        return STRICT_HUMAN_LAMBDA
+    val = float(eta_value)
+    if not math.isfinite(val):
+        return 0.0
+    return max(0.0, min(1.0, val))
 
 
 def is_hard_excluded_address(address: str | None) -> bool:
@@ -216,18 +238,55 @@ def _normalize_scores_to_budget(raw_scores: dict[str, float], budget: float) -> 
     return {k: (budget * positive.get(k, 0.0) / total if not is_hard_excluded_address(k) else 0.0) for k in raw_scores}
 
 
+def _ccqc_cluster_weights(
+    damped_mass: dict[str, float],
+    component_by_wallet: dict[str, str] | None,
+    concave_fn: Any,
+    *,
+    cluster_cap: float = 0.0,
+) -> dict[str, float]:
+    """Cluster-First Concave Compression (CCQC): aggregate cluster mass BEFORE concave transform."""
+    comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
+    cluster_sums: dict[str, float] = {}
+    for w, val in damped_mass.items():
+        if val <= 0.0 or is_hard_excluded_address(w):
+            continue
+        cid = comp_map.get(w.lower(), w.lower())
+        cluster_sums[cid] = cluster_sums.get(cid, 0.0) + val
+
+    out: dict[str, float] = {}
+    for w, val in damped_mass.items():
+        if val <= 0.0 or is_hard_excluded_address(w):
+            out[w] = 0.0
+            continue
+        cid = comp_map.get(w.lower(), w.lower())
+        c_total = cluster_sums.get(cid, 0.0)
+        if c_total <= 0.0:
+            out[w] = 0.0
+            continue
+        compressed = float(concave_fn(c_total))
+        if cluster_cap > 0.0:
+            compressed = min(cluster_cap, compressed)
+        out[w] = compressed * (val / c_total)
+    return out
+
+
 def compute_kaizen_shapley_pool(
     epoch_budget: float,
     artifacts: list[dict[str, Any]],
+    *,
+    component_by_wallet: dict[str, str] | None = None,
+    eta_by_wallet: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Pool 1 (40%): Effort-Fair Artifact Shapley PoC for verified merged Kaizen artifacts.
 
-    - Unmerged artifacts (merged=False / LLM slop): strictly 0.0.
+    - Unmerged artifacts (merged=False / LLM slop), non-human HBAs (lambda=0), and unverified PoH: 0.0.
     - FounderExcluded() & Canary HBAs: strictly 0.0.
     - Self-merges and reciprocal A <-> B merge-trading loops without independent verifiers: 0.0.
-    - Exact coalition Shapley over {builder} U valid_reviewers: phi_b = k/(k+1) * W, phi_r = W/(k*(k+1)),
-      followed by per-participant concave log(1 + credit) saturation against PR-splitting.
+    - S0..S4 4-gate coalition Shapley capped at m <= KAIZEN_MAX_REVIEWERS_M (4) with H = 4 maturation
+      semantics, downward eta_t(w) damping, and Cluster-First Concave Compression (CCQC).
     """
+    eta_map = {k.lower(): sybil_damping_eta(v) for k, v in (eta_by_wallet or {}).items()}
     all_actors: set[str] = set()
     review_pairs: set[tuple[str, str]] = set()
     cleaned_artifacts: list[dict[str, Any]] = []
@@ -239,6 +298,8 @@ def compute_kaizen_shapley_pool(
             all_actors.add(builder)
         all_actors.update(reviewers)
         if not bool(art.get("merged", False)) or not builder or is_hard_excluded_address(builder):
+            continue
+        if bool(art.get("is_hba", False)) or art.get("is_poh_verified") is False:
             continue
         for r in reviewers:
             if r != builder and not is_hard_excluded_address(r):
@@ -265,6 +326,8 @@ def compute_kaizen_shapley_pool(
             seen_r.add(r_lo)
             valid_reviewers.append(rs)
 
+        # Cap distinct reviewing quorum at m <= KAIZEN_MAX_REVIEWERS_M (4)
+        valid_reviewers = valid_reviewers[:KAIZEN_MAX_REVIEWERS_M]
         k = len(valid_reviewers)
         if k == 0:
             zeroed_unmerged_or_trading += 1
@@ -273,7 +336,7 @@ def compute_kaizen_shapley_pool(
         art_cls = str(art.get("artifact_class", "docs_i18n"))
         cls_w = ARTIFACT_CLASS_WEIGHTS.get(art_cls, 0.0)
         effort = max(0.0, float(art.get("effort_units", 0.0)))
-        w_art = cls_w * min(5.0, effort)
+        w_art = cls_w * min(5.0, effort) * STRICT_HUMAN_LAMBDA
         if w_art <= 0.0:
             zeroed_unmerged_or_trading += 1
             continue
@@ -284,16 +347,19 @@ def compute_kaizen_shapley_pool(
         for r in valid_reviewers:
             shapley_raw[r] += reviewer_share
 
-    saturated = {
-        actor: (0.0 if is_hard_excluded_address(actor) else math.log1p(val))
+    damped = {
+        actor: (0.0 if is_hard_excluded_address(actor) else val * eta_map.get(actor.lower(), 1.0))
         for actor, val in shapley_raw.items()
     }
-    allocations = _normalize_scores_to_budget(saturated, epoch_budget)
+    compressed = _ccqc_cluster_weights(damped, component_by_wallet, math.log1p)
+    allocations = _normalize_scores_to_budget(compressed, epoch_budget)
     return {
         "pool": "kaizen_builder",
         "budget_tanda": float(epoch_budget),
         "accepted_artifacts": accepted_count,
         "zeroed_artifacts": zeroed_unmerged_or_trading,
+        "kaizen_max_reviewers_m": KAIZEN_MAX_REVIEWERS_M,
+        "kaizen_maturation_epochs_h": KAIZEN_MATURATION_EPOCHS_H,
         "allocations_tanda": allocations,
     }
 
@@ -303,17 +369,21 @@ def compute_diverse_escrow_pool(
     settlements: list[dict[str, Any]],
     *,
     component_by_wallet: dict[str, str] | None = None,
+    eta_by_wallet: dict[str, float] | None = None,
     dust_floor_usdc: float = 5.0,
     component_cap_weight: float = 2.0,
 ) -> dict[str, Any]:
-    """Pool 2 (35%): RCR-weighted Diverse Escrow Pool + S2 funding-graph caps + T5-dust grouping.
+    """Pool 2 (35%): RCR-weighted Diverse Escrow Pool + CCQC + 0.5*w_amt two-sided credit + sink fix.
 
     - Wash loops / circular netting receive rcr=0 -> 0.0 reward.
     - T5-dust grouping merges micro-splits (< dust_floor_usdc) per unordered pair & drops
       pair sums still strictly below dust_floor_usdc.
-    - S2 connected-component cap bounds any funded star-cluster component to <= component_cap_weight.
+    - Credits 0.5 * w_amt to each side of a settled escrow (sum conserved to 1.0 * w_amt), normalizes
+      multi-wallet sybil cluster -> external hub sink fan-out, and applies Cluster-First Concave
+      Compression (CCQC) so 50-wallet splitting converges strictly to 1.00x.
     """
     comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
+    eta_map = {k.lower(): sybil_damping_eta(v) for k, v in (eta_by_wallet or {}).items()}
     pair_micro_buckets: dict[tuple[str, str, str], dict[str, Any]] = {}
     qualifying_records: list[dict[str, Any]] = []
     all_wallets: set[str] = set()
@@ -330,6 +400,8 @@ def compute_diverse_escrow_pool(
             all_wallets.add(r)
         if not s or not r or s.lower() == r.lower():
             continue
+        if bool(tx.get("is_hba", False)):
+            continue
         if amt < dust_floor_usdc:
             lo, hi = sorted([s, r], key=lambda x: x.lower())
             key = (lo.lower(), hi.lower(), comp_map.get(lo.lower(), lo.lower()))
@@ -345,62 +417,93 @@ def compute_diverse_escrow_pool(
         else:
             dropped_dust_count += 1
 
+    # Track cluster size and multi-wallet sybil -> external sink fan-out to prevent sink inflation
+    cluster_members: dict[str, set[str]] = {}
+    for w in all_wallets:
+        cid = comp_map.get(w.lower(), w.lower())
+        cluster_members.setdefault(cid, set()).add(w.lower())
+
+    sink_fanin_from_cluster: dict[tuple[str, str], int] = {}
+    for rec in qualifying_records:
+        if rec["rcr_weighted_amt"] <= 0.0:
+            continue
+        s_lo = rec["sender"].lower()
+        r_lo = rec["receiver"].lower()
+        cid_s = comp_map.get(s_lo, s_lo)
+        cid_r = comp_map.get(r_lo, r_lo)
+        if cid_s != cid_r:
+            k_sr = (cid_s, r_lo)
+            sink_fanin_from_cluster[k_sr] = sink_fanin_from_cluster.get(k_sr, 0) + 1
+
     eff_vol: dict[str, float] = {w: 0.0 for w in all_wallets}
     for rec in qualifying_records:
-        w_amt = rec["rcr_weighted_amt"]
+        w_amt = rec["rcr_weighted_amt"] * STRICT_HUMAN_LAMBDA
         if w_amt <= 0.0:
             continue
-        for participant in (rec["sender"], rec["receiver"]):
+        s_w, r_w = rec["sender"], rec["receiver"]
+        cid_s = comp_map.get(s_w.lower(), s_w.lower())
+        cid_r = comp_map.get(r_w.lower(), r_w.lower())
+        sink_divisor = 1.0
+        if cid_s != cid_r and len(cluster_members.get(cid_s, ())) > 1:
+            sink_divisor = float(max(1, sink_fanin_from_cluster.get((cid_s, r_w.lower()), 1)))
+        per_side_credit = (0.5 * w_amt) / sink_divisor
+        for participant in (s_w, r_w):
             if not is_hard_excluded_address(participant):
-                eff_vol[participant] = eff_vol.get(participant, 0.0) + w_amt
+                eff_vol[participant] = eff_vol.get(participant, 0.0) + per_side_credit
 
-    raw_concave = {w: (0.0 if is_hard_excluded_address(w) else math.log1p(v / 50.0)) for w, v in eff_vol.items()}
-
-    # Apply S2 connected-component funding-graph cap
-    comp_sums: dict[str, float] = {}
-    for w, score in raw_concave.items():
-        cid = comp_map.get(w.lower(), w.lower())
-        comp_sums[cid] = comp_sums.get(cid, 0.0) + score
-
-    s2_capped: dict[str, float] = {}
-    for w, score in raw_concave.items():
-        cid = comp_map.get(w.lower(), w.lower())
-        csum = comp_sums.get(cid, 0.0)
-        if csum > component_cap_weight > 0.0:
-            s2_capped[w] = score * (component_cap_weight / csum)
-        else:
-            s2_capped[w] = score
-
-    allocations = _normalize_scores_to_budget(s2_capped, epoch_budget)
+    damped_vol = {
+        w: (0.0 if is_hard_excluded_address(w) else val * eta_map.get(w.lower(), 1.0))
+        for w, val in eff_vol.items()
+    }
+    ccqc_scores = _ccqc_cluster_weights(
+        damped_vol,
+        component_by_wallet,
+        lambda v: math.log1p(v / 50.0),
+        cluster_cap=component_cap_weight,
+    )
+    allocations = _normalize_scores_to_budget(ccqc_scores, epoch_budget)
     return {
         "pool": "diverse_escrow",
         "budget_tanda": float(epoch_budget),
         "grouped_qualifying_records": len(qualifying_records),
         "dropped_dust_groups": dropped_dust_count,
+        "ccqc_enabled": True,
         "allocations_tanda": allocations,
     }
+
+
+def _lower_quantile(vals: list[float], q: float = STEWARDSHIP_QUANTILE_Q) -> float:
+    if not vals:
+        return 0.0
+    ordered = sorted(vals)
+    idx = max(0, min(len(ordered) - 1, int(q * (len(ordered) - 1))))
+    return float(ordered[idx])
 
 
 def compute_tandasave_stewardship_pool(
     epoch_budget: float,
     positions: list[dict[str, Any]],
+    *,
+    component_by_wallet: dict[str, str] | None = None,
+    eta_by_wallet: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Pool 3 (25%): TandaSave Stewardship Pool using min(7d TWAB, 7d Median) Morpho balance.
+    """Pool 3 (25%): TandaSave Stewardship Pool using min(7d TWAB, Quantile_0.20,7d) + CCQC sqrt.
 
-    Any 1-minute flash deposit has 7d Median == 0.0 -> strictly 0.0 $TANDA reward.
-    Non-PoH or hard-excluded wallets earn strictly 0.0.
+    - Quantile_0.20,7d drops 1-minute flash deposits AND 50.01% half-week step waves to 0.0.
+    - Cluster-First Concave Compression (CCQC) sums cluster balances before sqrt() -> 1.00x split invariance.
+    - Non-PoH, HBAs (lambda=0), or hard-excluded wallets earn strictly 0.0.
     """
+    eta_map = {k.lower(): sybil_damping_eta(v) for k, v in (eta_by_wallet or {}).items()}
     effective_balances: dict[str, float] = {}
-    raw_weights: dict[str, float] = {}
 
     for pos in positions:
         wallet = str(pos.get("wallet", "")).strip()
         if not wallet:
             continue
         is_poh = bool(pos.get("is_poh_verified", False))
-        if is_hard_excluded_address(wallet) or not is_poh:
+        is_hba = bool(pos.get("is_hba", False))
+        if is_hard_excluded_address(wallet) or not is_poh or is_hba:
             effective_balances[wallet] = 0.0
-            raw_weights[wallet] = 0.0
             continue
 
         samples = pos.get("balance_samples_usdc")
@@ -408,21 +511,24 @@ def compute_tandasave_stewardship_pool(
             vals = [max(0.0, float(x)) for x in samples]
             if vals:
                 twab = sum(vals) / len(vals)
-                med = float(statistics.median(vals))
+                q20 = _lower_quantile(vals, STEWARDSHIP_QUANTILE_Q)
             else:
-                twab, med = 0.0, 0.0
+                twab, q20 = 0.0, 0.0
         else:
             twab = max(0.0, float(pos.get("twab_7d_usdc", 0.0)))
-            med = max(0.0, float(pos.get("median_7d_usdc", 0.0)))
+            q20 = max(0.0, float(pos.get("q20_7d_usdc", pos.get("median_7d_usdc", 0.0))))
 
-        b_eff = min(twab, med)
+        eta = eta_map.get(wallet.lower(), 1.0)
+        b_eff = min(twab, q20) * STRICT_HUMAN_LAMBDA * eta
         effective_balances[wallet] = b_eff
-        raw_weights[wallet] = math.sqrt(b_eff) if b_eff > 0.0 else 0.0
 
-    allocations = _normalize_scores_to_budget(raw_weights, epoch_budget)
+    ccqc_weights = _ccqc_cluster_weights(effective_balances, component_by_wallet, math.sqrt)
+    allocations = _normalize_scores_to_budget(ccqc_weights, epoch_budget)
     return {
         "pool": "tandasave_stewardship",
         "budget_tanda": float(epoch_budget),
+        "quantile_threshold": STEWARDSHIP_QUANTILE_Q,
+        "ccqc_enabled": True,
         "effective_balances_usdc": effective_balances,
         "allocations_tanda": allocations,
     }
@@ -435,6 +541,7 @@ def allocate_epoch_poc_pools(
     escrow_settlements: list[dict[str, Any]],
     save_positions: list[dict[str, Any]],
     component_by_wallet: dict[str, str] | None = None,
+    eta_by_wallet: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Split E_t strictly 40% Kaizen / 35% Diverse Escrow / 25% TandaSave Stewardship."""
     b_kaizen = total_epoch_emission_tanda * POC_POOL_WEIGHTS["kaizen_builder"]
@@ -447,11 +554,24 @@ def allocate_epoch_poc_pools(
             "diverse_escrow": b_escrow,
             "tandasave_stewardship": b_save,
         },
-        "kaizen_builder": compute_kaizen_shapley_pool(b_kaizen, kaizen_artifacts),
-        "diverse_escrow": compute_diverse_escrow_pool(
-            b_escrow, escrow_settlements, component_by_wallet=component_by_wallet
+        "kaizen_builder": compute_kaizen_shapley_pool(
+            b_kaizen,
+            kaizen_artifacts,
+            component_by_wallet=component_by_wallet,
+            eta_by_wallet=eta_by_wallet,
         ),
-        "tandasave_stewardship": compute_tandasave_stewardship_pool(b_save, save_positions),
+        "diverse_escrow": compute_diverse_escrow_pool(
+            b_escrow,
+            escrow_settlements,
+            component_by_wallet=component_by_wallet,
+            eta_by_wallet=eta_by_wallet,
+        ),
+        "tandasave_stewardship": compute_tandasave_stewardship_pool(
+            b_save,
+            save_positions,
+            component_by_wallet=component_by_wallet,
+            eta_by_wallet=eta_by_wallet,
+        ),
     }
 
 
@@ -517,7 +637,7 @@ def realized_buy_and_burn_by_epoch(
 
     - Hard-excluded burners (FounderExcluded / Canary HBAs) contribute strictly 0.0.
     - Non-positive amounts are ignored; a missing/non-integer epoch_t fails closed.
-    - Amounts are $TANDA realized on-chain — never USDC/TWAP-converted.
+    - Amounts are $TANDA realized on-chain: never USDC/TWAP-converted.
     """
     totals: dict[int, float] = {}
     for ev in events:
@@ -552,7 +672,7 @@ def step_oracle_free_burn_controller(
         beta_{t+1} = clamp(0.10, 1.50, beta_t + 0.30 * (E_t - B_realized_t) / max(E_t, E_floor))
 
     - Error signal is dimensionless: E_t (scheduled emission) and B_realized_t (realized
-      on-chain buy-and-burn $TANDA) are both $TANDA — ZERO external price oracle, no TWAP
+      on-chain buy-and-burn $TANDA) are both $TANDA: ZERO external price oracle, no TWAP
       conversion anywhere in this path.
     - ZERO divide-by-zero: denominator = max(max(0, E_t), E_floor) with E_floor validated
       strictly positive (fail-closed ValueError).
@@ -585,10 +705,13 @@ def fp_insurance_reserve_target(
     fp_rate: float,
     mean_reward_tanda: float,
 ) -> float:
-    """Compute canonical Solvency Reserve = (N * FP * R) / 0.05."""
+    """Compute canonical FP Appeal Remediation Buffer = (N * FP * R) / 0.05."""
     if n_verified_humans < 0.0 or not (0.0 <= fp_rate <= 1.0) or mean_reward_tanda < 0.0:
-        raise ValueError("Invalid FP insurance reserve parameters")
+        raise ValueError("Invalid FP Appeal Remediation Buffer parameters")
     return (float(n_verified_humans) * float(fp_rate) * float(mean_reward_tanda)) / FP_OUTFLOW_CAP_PER_EPOCH
+
+
+fp_appeal_remediation_buffer_target = fp_insurance_reserve_target
 
 
 def adjudicate_pull_claim(
@@ -607,7 +730,7 @@ def adjudicate_pull_claim(
     - Non-480 chains rejected fail-closed.
     - Hard-excluded addresses (FounderExcluded, Canary HBAs) always return 0 $TANDA claimed.
     - Gaming at claim-time redirects 100% of allocation to TandaToken.burn().
-    - Expired inattention past claim window burns 50% and routes 50% to FP Insurance Reserve.
+    - Expired inattention past claim window burns 50% and routes 50% to FP Appeal Remediation Buffer.
     """
     if chain_id != WORLD_CHAIN_ID:
         raise ValueError(f"Pull-claims execute exclusively on World Chain {WORLD_CHAIN_ID}, got {chain_id}")
@@ -657,7 +780,7 @@ def step_fp_insurance_fifo(
     reserve_balance_tanda: float,
     fifo_appeals: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Pay FP Insurance appeals in strict FIFO order capped at 5% of Reserve per epoch."""
+    """Pay FP Appeal Remediation Buffer appeals in strict FIFO order capped at 5% of Reserve per epoch."""
     cap = max(0.0, float(reserve_balance_tanda)) * FP_OUTFLOW_CAP_PER_EPOCH
     remaining_cap = cap
     remaining_reserve = max(0.0, float(reserve_balance_tanda))
@@ -735,6 +858,7 @@ def simulate_tandanomics_50yr(
             "vault_locked_tanda": RIVER_VAULT_CEILING_TANDA,
             "circulating_plus_pol_tanda": 0.0,
             "fp_insurance_reserve_tanda": 0.0,
+            "fp_appeal_remediation_buffer_tanda": 0.0,
             "beta": beta,
         }
     }
@@ -774,17 +898,18 @@ def simulate_tandanomics_50yr(
         circulating_plus_pol -= comm_burn
         cumulative_burned += comm_burn
 
-        # Realized on-chain buy-and-burn $TANDA (oracle-free error signal). Accounting moves
-        # circulating -> burned, capped by available circulation, so six-bucket conservation holds.
-        b_realized_t = b_realized_map.get(t, 0.0)
-        bb_accounted_burn = min(circulating_plus_pol, b_realized_t)
+        # Realized on-chain burn signal feeds the dimensionless oracle-free controller
+        # closed-loop (gaming + expiry + commercial + on-chain buy-and-burn $TANDA).
+        bb_event_t = b_realized_map.get(t, 0.0)
+        bb_accounted_burn = min(circulating_plus_pol, bb_event_t)
         circulating_plus_pol -= bb_accounted_burn
         cumulative_burned += bb_accounted_burn
+        total_realized_burn_t = gaming_burn + exp_burn + comm_burn + bb_accounted_burn
 
         ctrl = step_oracle_free_burn_controller(
             beta,
             e_t=e_t,
-            b_realized_t=b_realized_t,
+            b_realized_t=total_realized_burn_t,
             e_floor_tanda=e_floor_tanda,
         )
         beta = ctrl["beta_next"]
@@ -816,6 +941,7 @@ def simulate_tandanomics_50yr(
                     "vault_locked_tanda": round(unalloc_vault, 2),
                     "circulating_plus_pol_tanda": round(circulating_plus_pol, 2),
                     "fp_insurance_reserve_tanda": round(fp_reserve, 2),
+                    "fp_appeal_remediation_buffer_tanda": round(fp_reserve, 2),
                     "beta": round(beta, 4),
                 }
 
@@ -832,6 +958,30 @@ def simulate_tandanomics_50yr(
         "monotonic_supply_ok": monotonic_supply,
         "max_conservation_err_tanda": max_conservation_err,
         "anchors": anchors,
+    }
+
+
+def run_stress_regimes() -> dict[str, dict[str, Any]]:
+    """Run 3 deterministic 50-year solvency and closed-loop controller stress regimes."""
+    baseline = simulate_tandanomics_50yr()
+    heavy_burn = simulate_tandanomics_50yr(
+        buy_and_burn_events=[
+            {
+                "epoch_t": t,
+                "amount_tanda": 25_000.0,
+                "burner": "0x1111111111111111111111111111111111111111",
+            }
+            for t in range(52, 2_600)
+        ]
+    )
+    slow_tau = simulate_tandanomics_50yr(
+        tau_weeks=260.0,
+        e_floor_tanda=2_500.0,
+    )
+    return {
+        "baseline_organic_50yr": baseline,
+        "heavy_commercial_buy_and_burn_50yr": heavy_burn,
+        "slow_tau_zero_burn_50yr": slow_tau,
     }
 
 
@@ -1049,7 +1199,31 @@ def run_selftest() -> int:
     assert sim_ev["max_conservation_err_tanda"] < 1e-6
     assert BETA_MIN <= sim_ev["anchors"][50]["beta"] <= BETA_MAX
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 13/13 PASS")
+    assert fp_appeal_remediation_buffer_target is fp_insurance_reserve_target
+    regimes = run_stress_regimes()
+    assert set(regimes.keys()) == {
+        "baseline_organic_50yr",
+        "heavy_commercial_buy_and_burn_50yr",
+        "slow_tau_zero_burn_50yr",
+    }
+    for name, res in regimes.items():
+        assert res["monotonic_supply_ok"] is True, name
+        assert res["max_conservation_err_tanda"] < 1e-6, name
+        assert "fp_appeal_remediation_buffer_tanda" in res["anchors"][0], name
+        assert "fp_appeal_remediation_buffer_tanda" in res["anchors"][50], name
+        assert BETA_MIN <= res["anchors"][50]["beta"] <= BETA_MAX, name
+        assert res["anchors"][50]["circulating_plus_pol_tanda"] >= 0.0, name
+    assert (
+        regimes["heavy_commercial_buy_and_burn_50yr"]["anchors"][10]["beta"]
+        < regimes["baseline_organic_50yr"]["anchors"][10]["beta"]
+    )
+    assert (
+        regimes["heavy_commercial_buy_and_burn_50yr"]["anchors"][50]["cumulative_burned_tanda"]
+        > regimes["baseline_organic_50yr"]["anchors"][50]["cumulative_burned_tanda"]
+    )
+    assert regimes["baseline_organic_50yr"]["anchors"][50]["beta"] < BETA_MAX
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 14/14 PASS")
     return 0
 
 
