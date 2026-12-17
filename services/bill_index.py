@@ -19,6 +19,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -107,6 +108,39 @@ ADDR_RE = re.compile(r"^0x[a-fA-F0-9]{40}$")
 MAX_HOLD_SECONDS = 72 * 3600
 SETTLEMENTS_PAGE_SIZE = 20  # M4-2 issue #19 SR-RV-A1: page window for GET /api/settlements
 RP_ID_RE = re.compile(r"^rp_[a-z0-9]+$")
+
+# ── PSTI Reservation Ledger (TandaHBS v1.0 Phase-1 — gpo_hbs_trust Spec
+# t_9d121280, Cornerstone A; card t_9d121281) ─────────────────────────────────
+# Atomic concurrent-exposure guard for above-B1 escrow reservations. Every
+# mutation runs inside an explicit SQLite BEGIN IMMEDIATE transaction on a
+# dedicated connection, so concurrent reserve/release writers serialize on the
+# write lock instead of racing a deferred transaction. Exit law: the 72h
+# refundExpired()/claimSettlement() grace is UNCONDITIONAL (Delta_rescue = 0)
+# and never trust-gated — bands bind capital-at-risk, never settlement rights.
+PSTI_TRAIN2_PAUSED = True             # TRAIN-2 Solidity deploys: PAUSED / NO-GO
+PSTI_CANARY_HBA_HOLD = True           # Canary HBA wallets: $0 HOLD / NO-GO
+PSTI_EXIT_TRUST_GATED = False         # exits are never trust-gated
+PSTI_DELTA_RESCUE = 0                 # unconditional full-amount rescue delta
+PSTI_EXIT_GRACE_SECONDS = 72 * 3600   # refundExpired()/claimSettlement() grace
+PSTI_QUALIFYING_FLOOR_MICRO_USDC = 10_000_000  # $10.00 trailing qualifying floor
+PSTI_PAIR_QUALIFYING_CAP_7D = 2       # <= 2 qualifying settlements per pair / 7d
+PSTI_EPOCH_SECONDS = 7 * 86400
+PSTI_ABOVE_B1_PER_LINEAGE_PER_BLOCK = 1
+
+PSTI_BLOCK_TRANCHE_CODE = "CONCURRENT_BLOCK_TRANCHE_LOCKED"
+PSTI_DUST_CODE = "DUST_BELOW_QUALIFYING_FLOOR"
+PSTI_VELOCITY_CODE = "PAIR_VELOCITY_CAP_EXCEEDED"
+PSTI_FROZEN_CODE = "STATE_DB_FROZEN_READONLY"
+PSTI_TRAIN2_CODE = "TRAIN2_PAUSED_NO_GO"
+PSTI_CANARY_CODE = "CANARY_HBA_HOLD_NO_GO"
+
+# Hard Canary HBA exclusion (source of truth: scripts/river_customer_receipt.py
+# CANARY_HBAS) — synthetic test HBAs are permanently $0 HOLD / NO-GO.
+CANARY_HBA_ADDRESSES = (
+    "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
+    "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+)
+_CANARY_HBA_LOWER = frozenset(a.lower() for a in CANARY_HBA_ADDRESSES)
 
 SERVER_START = time.time()  # Track A #8: uptime basis for GET /health
 
@@ -471,6 +505,29 @@ def get_db():
         wallet TEXT
     )""")
     db.execute("CREATE INDEX IF NOT EXISTS ix_events_ts ON app_events(ts)")
+    # PSTI reservation ledger (TandaHBS v1.0 Phase-1, t_9d121281): atomic
+    # concurrent-exposure guard for above-B1 escrow reservations. Mutations run
+    # on a dedicated BEGIN IMMEDIATE connection (see _psti_conn helpers).
+    db.execute("""CREATE TABLE IF NOT EXISTS lineage_reservations (
+        reservation_id TEXT PRIMARY KEY,
+        lineage TEXT NOT NULL,
+        counterparty TEXT NOT NULL,
+        pair_key TEXT NOT NULL,
+        bill_address TEXT,
+        chain_id NUMERIC NOT NULL DEFAULT 480,
+        block NUMERIC,
+        band TEXT NOT NULL DEFAULT 'B2',
+        amount_usdc NUMERIC NOT NULL,
+        qualifying INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at NUMERIC NOT NULL,
+        released_at NUMERIC,
+        exit_grace_until NUMERIC NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS lineage_reservations_lineage_block_idx"
+               " ON lineage_reservations (lineage, chain_id, block, status)")
+    db.execute("CREATE INDEX IF NOT EXISTS lineage_reservations_pair_idx"
+               " ON lineage_reservations (pair_key, created_at)")
     return db
 
 
@@ -489,6 +546,316 @@ def _meta_set(db, key, value):
                " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
                " updated_at=excluded.updated_at", (key, str(value)))
     db.commit()
+
+
+def _psti_conn():
+    """Dedicated connection for the PSTI ledger (BEGIN IMMEDIATE lane)."""
+    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn.execute("PRAGMA busy_timeout=15000")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _ensure_lineage_schema(conn):
+    """Idempotent schema for the reservation ledger (mirrors get_db())."""
+    conn.execute("""CREATE TABLE IF NOT EXISTS lineage_reservations (
+        reservation_id TEXT PRIMARY KEY,
+        lineage TEXT NOT NULL,
+        counterparty TEXT NOT NULL,
+        pair_key TEXT NOT NULL,
+        bill_address TEXT,
+        chain_id NUMERIC NOT NULL DEFAULT 480,
+        block NUMERIC,
+        band TEXT NOT NULL DEFAULT 'B2',
+        amount_usdc NUMERIC NOT NULL,
+        qualifying INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at NUMERIC NOT NULL,
+        released_at NUMERIC,
+        exit_grace_until NUMERIC NOT NULL
+    )""")
+    conn.execute("CREATE INDEX IF NOT EXISTS lineage_reservations_lineage_block_idx"
+                 " ON lineage_reservations (lineage, chain_id, block, status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS lineage_reservations_pair_idx"
+                 " ON lineage_reservations (pair_key, created_at)")
+
+
+def _state_freeze_active(conn):
+    """True when the state.db freeze latch is set (indexer_state.state_freeze=1)."""
+    try:
+        row = conn.execute("SELECT value FROM indexer_state"
+                           " WHERE key='state_freeze'").fetchone()
+    except sqlite3.OperationalError:
+        return False
+    return row is not None and str(row[0]).strip() == "1"
+
+
+def psti_posture():
+    """Current PSTI guard posture (TRAIN-2 PAUSED, Canary HBA $0 HOLD)."""
+    return {
+        "train2": "PAUSED_NO_GO" if PSTI_TRAIN2_PAUSED else "ACTIVE",
+        "canary_hba": "HOLD_NO_GO" if PSTI_CANARY_HBA_HOLD else "ACTIVE",
+        "exit_trust_gated": PSTI_EXIT_TRUST_GATED,
+        "delta_rescue": PSTI_DELTA_RESCUE,
+    }
+
+
+def reserve_lineage_exposure(lineage, counterparty, amount_usdc, *, block=None,
+                             chain_id=480, bill_address=None, band="B2", lane=None,
+                             now_ts=None):
+    """Atomic above-B1 escrow reservation (PSTI Cornerstone A).
+
+    Enforces, inside one BEGIN IMMEDIATE transaction:
+      * at most 1 ACTIVE above-B1 reservation per human lineage per Chain-480
+        block (B1 reservations never consume the slot) — else
+        CONCURRENT_BLOCK_TRANCHE_LOCKED;
+      * trailing qualifying floor $10.00 (10_000_000 micro-USDC): sub-floor dust
+        never qualifies and never counts toward band/velocity headroom —
+        DUST_BELOW_QUALIFYING_FLOOR;
+      * <= 2 qualifying settlements per counterparty pair per 7d epoch before
+        upward band/velocity headroom counts — PAIR_VELOCITY_CAP_EXCEEDED.
+    Strictly read-only under state.db freeze; TRAIN-2 / Canary HBA NO-GO.
+    """
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    lineage = str(lineage).strip()
+    counterparty = str(counterparty).strip()
+    band = str(band).strip().upper()
+    if not lineage or not counterparty:
+        return {"ok": False, "code": "INVALID_LINEAGE_KEY"}
+    amount_usdc = int(amount_usdc)
+    if amount_usdc <= 0:
+        return {"ok": False, "code": "INVALID_AMOUNT"}
+    # NO-GO posture gates (never reach the ledger).
+    if lane and str(lane).strip().lower().replace("_", "-") in ("train-2", "train2"):
+        return {"ok": False, "code": PSTI_TRAIN2_CODE, "posture": "PAUSED_NO_GO"}
+    hay = " ".join((lineage, counterparty, str(bill_address or ""))).lower()
+    if any(a in hay for a in _CANARY_HBA_LOWER):
+        return {"ok": False, "code": PSTI_CANARY_CODE, "posture": "HOLD_NO_GO"}
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        if _state_freeze_active(conn):
+            return {"ok": False, "code": PSTI_FROZEN_CODE, "read_only": True}
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            # (1) at most 1 ACTIVE above-B1 reservation per lineage per block.
+            if band != "B1":
+                if block is None:
+                    dup = conn.execute(
+                        "SELECT reservation_id FROM lineage_reservations"
+                        " WHERE lineage=? AND chain_id=? AND block IS NULL"
+                        " AND status='active' AND band!='B1' LIMIT 1",
+                        (lineage, int(chain_id))).fetchone()
+                else:
+                    dup = conn.execute(
+                        "SELECT reservation_id FROM lineage_reservations"
+                        " WHERE lineage=? AND chain_id=? AND block=?"
+                        " AND status='active' AND band!='B1' LIMIT 1",
+                        (lineage, int(chain_id), int(block))).fetchone()
+                if dup is not None:
+                    conn.execute("ROLLBACK")
+                    return {"ok": False, "code": PSTI_BLOCK_TRANCHE_CODE,
+                            "lineage": lineage, "block": block,
+                            "holding": dup["reservation_id"]}
+            # (2) trailing qualifying floor: sub-$10 dust never qualifies.
+            qualifying = 1 if amount_usdc >= PSTI_QUALIFYING_FLOOR_MICRO_USDC else 0
+            if not qualifying:
+                conn.execute("ROLLBACK")
+                return {"ok": False, "code": PSTI_DUST_CODE,
+                        "amount_usdc": amount_usdc,
+                        "floor_usdc": PSTI_QUALIFYING_FLOOR_MICRO_USDC}
+            # (3) <= 2 qualifying settlements per counterparty pair per 7d epoch
+            # (released reservations have exited the commitment and do not count).
+            pair_key = "::".join(sorted((lineage, counterparty)))
+            epoch_start = now_ts - PSTI_EPOCH_SECONDS
+            pair_n = conn.execute(
+                "SELECT COUNT(*) AS n FROM lineage_reservations"
+                " WHERE pair_key=? AND qualifying=1 AND created_at>=?"
+                " AND status!='released'", (pair_key, epoch_start)).fetchone()["n"]
+            if pair_n >= PSTI_PAIR_QUALIFYING_CAP_7D:
+                conn.execute("ROLLBACK")
+                return {"ok": False, "code": PSTI_VELOCITY_CODE, "pair_key": pair_key,
+                        "count_7d": pair_n, "cap": PSTI_PAIR_QUALIFYING_CAP_7D}
+            reservation_id = "lr_" + uuid.uuid4().hex[:20]
+            conn.execute(
+                "INSERT INTO lineage_reservations (reservation_id, lineage,"
+                " counterparty, pair_key, bill_address, chain_id, block, band,"
+                " amount_usdc, qualifying, status, created_at, exit_grace_until)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?, 'active', ?, ?)",
+                (reservation_id, lineage, counterparty, pair_key, bill_address,
+                 int(chain_id), block, band, amount_usdc, qualifying, now_ts,
+                 now_ts + PSTI_EXIT_GRACE_SECONDS))
+            conn.execute("COMMIT")
+            return {"ok": True, "reservation_id": reservation_id,
+                    "qualifying": qualifying, "pair_key": pair_key,
+                    "amount_usdc": amount_usdc, "band": band, "created_at": now_ts,
+                    "exit_grace_until": now_ts + PSTI_EXIT_GRACE_SECONDS}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()
+
+
+def release_lineage_exposure(reservation_id, reason="released", now_ts=None):
+    """Explicitly release a reservation (exits the commitment; frees the
+    per-lineage/per-block above-B1 slot). Read-only under state.db freeze."""
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        if _state_freeze_active(conn):
+            return {"ok": False, "code": PSTI_FROZEN_CODE, "read_only": True}
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = conn.execute("SELECT reservation_id FROM lineage_reservations"
+                               " WHERE reservation_id=?", (reservation_id,)).fetchone()
+            if row is None:
+                conn.execute("ROLLBACK")
+                return {"ok": False, "code": "RESERVATION_NOT_FOUND"}
+            conn.execute("UPDATE lineage_reservations SET status='released',"
+                         " released_at=? WHERE reservation_id=?", (now_ts, reservation_id))
+            conn.execute("COMMIT")
+            return {"ok": True, "reservation_id": reservation_id,
+                    "status": "released", "reason": reason}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()
+
+
+def exit_grace_active(reservation_id, now_ts=None):
+    """True iff the reservation exists and is still inside its 72h exit grace.
+    Unconditional and never trust-gated (Delta_rescue = 0) — bands never gate
+    settlement rights."""
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        row = conn.execute("SELECT exit_grace_until FROM lineage_reservations"
+                           " WHERE reservation_id=?", (reservation_id,)).fetchone()
+        if row is None:
+            return False
+        return now_ts <= int(row["exit_grace_until"])
+    finally:
+        conn.close()
+
+
+def claim_settlement_exit(reservation_id, now_ts=None):
+    """Mirror of the on-chain claimSettlement() exit: unconditional within the
+    72h grace, never trust-gated (Delta_rescue = 0). Does NOT consume the
+    reservation lock — the exit is a right, not a release. The audit event is
+    best-effort and suppressed under state.db freeze."""
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        row = conn.execute("SELECT status, exit_grace_until FROM lineage_reservations"
+                           " WHERE reservation_id=?", (reservation_id,)).fetchone()
+        if row is None:
+            return {"ok": False, "code": "RESERVATION_NOT_FOUND"}
+        grace_until = int(row["exit_grace_until"])
+        if now_ts > grace_until:
+            return {"ok": False, "code": "CLAIM_GRACE_EXPIRED",
+                    "exit_grace_until": grace_until}
+        if not _state_freeze_active(conn):
+            try:
+                conn.execute("INSERT INTO app_events (ts, kind, source, bill_id, wallet)"
+                             " VALUES (?,?,?,?,?)",
+                             (now_ts, "psti_claim_exit", "bill_index",
+                              reservation_id, None))
+                conn.commit()
+            except sqlite3.OperationalError:
+                pass  # audit is best-effort; the exit right never depends on it
+        return {"ok": True, "trust_gated": PSTI_EXIT_TRUST_GATED,
+                "delta_rescue": PSTI_DELTA_RESCUE, "exit_grace_until": grace_until,
+                "lock_status": row["status"]}
+    finally:
+        conn.close()
+
+
+def refund_expired_lineage(reservation_id, now_ts=None):
+    """Mirror of the on-chain refundExpired() rescue: unconditional once the
+    72h grace has elapsed (Delta_rescue = 0, never trust-gated). Under
+    state.db freeze the rescue VERDICT stands but the ledger write is
+    suppressed (strict read-only)."""
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        row = conn.execute("SELECT exit_grace_until FROM lineage_reservations"
+                           " WHERE reservation_id=?", (reservation_id,)).fetchone()
+        if row is None:
+            return {"ok": False, "code": "RESERVATION_NOT_FOUND"}
+        grace_until = int(row["exit_grace_until"])
+        if now_ts <= grace_until:
+            return {"ok": False, "code": "REFUND_GRACE_NOT_REACHED",
+                    "exit_grace_until": grace_until}
+        if _state_freeze_active(conn):
+            return {"ok": True, "read_only": True, "written": False,
+                    "delta_rescue": PSTI_DELTA_RESCUE,
+                    "trust_gated": PSTI_EXIT_TRUST_GATED, "status": "expired"}
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            conn.execute("UPDATE lineage_reservations SET status='expired',"
+                         " released_at=? WHERE reservation_id=?", (now_ts, reservation_id))
+            conn.execute("COMMIT")
+            return {"ok": True, "read_only": False, "written": True,
+                    "delta_rescue": PSTI_DELTA_RESCUE,
+                    "trust_gated": PSTI_EXIT_TRUST_GATED, "status": "expired"}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()
+
+
+def expire_lineage_reservations(now_ts=None):
+    """Unconditional 72h rescue sweep: every 'active' reservation past its exit
+    grace becomes 'expired' (Delta_rescue = 0, never trust-gated; idempotent).
+    Read-only under state.db freeze."""
+    now_ts = int(now_ts if now_ts is not None else time.time())
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        if _state_freeze_active(conn):
+            return {"ok": False, "code": PSTI_FROZEN_CODE, "read_only": True}
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            cur = conn.execute(
+                "UPDATE lineage_reservations SET status='expired', released_at=?"
+                " WHERE status='active' AND exit_grace_until<=?", (now_ts, now_ts))
+            n = cur.rowcount
+            conn.execute("COMMIT")
+            return {"ok": True, "expired": n, "delta_rescue": PSTI_DELTA_RESCUE}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()
+
+
+def list_lineage_reservations(lineage=None, pair_key=None, status=None):
+    """Read-only ledger view (works under state.db freeze)."""
+    conn = _psti_conn()
+    try:
+        _ensure_lineage_schema(conn)
+        sql = "SELECT * FROM lineage_reservations WHERE 1=1"
+        args = []
+        if lineage:
+            sql += " AND lineage=?"
+            args.append(lineage)
+        if pair_key:
+            sql += " AND pair_key=?"
+            args.append(pair_key)
+        if status:
+            sql += " AND status=?"
+            args.append(status)
+        sql += " ORDER BY created_at DESC"
+        return [dict(r) for r in conn.execute(sql, args).fetchall()]
+    finally:
+        conn.close()
 
 
 # ── W2.5-2 scan lane: checkpoint + overlap window + reorg sweep ──────────────
