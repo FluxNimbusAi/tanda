@@ -212,8 +212,8 @@ class BillIndexSecurityTests(unittest.TestCase):
         self.assertEqual(r1["code"], 200)
         self.assertEqual(r1["obj"]["status"], "granted")
 
-        # Same human nullifier rotating to w2 succeeds
-        r_rot = _drive_post(
+        # Immediate < 30d rotation for same human nullifier is rejected fail-closed (429)
+        r_cool = _drive_post(
             "/grants",
             {
                 "rp_id": "rp_test123",
@@ -225,6 +225,24 @@ class BillIndexSecurityTests(unittest.TestCase):
             },
             auth,
         )
+        self.assertEqual(r_cool["code"], 429)
+
+        # Advancing clock >= 30d allows deterministic rotation to w2 (200)
+        import unittest.mock
+        future_ts = int(bi.time.time()) + 31 * 86400
+        with unittest.mock.patch.object(bi.time, "time", return_value=future_ts):
+            r_rot = _drive_post(
+                "/grants",
+                {
+                    "rp_id": "rp_test123",
+                    "nonce": "0x" + "04" * 32,
+                    "nullifier": nul1,
+                    "wallet_address": w2,
+                    "bill_address": bill,
+                    "signal": f"{bill}:{w2}",
+                },
+                auth,
+            )
         self.assertEqual(r_rot["code"], 200)
         self.assertEqual(r_rot["obj"]["status"], "rotated")
         self.assertEqual(r_rot["obj"]["wallet"], w2)
