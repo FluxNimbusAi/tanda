@@ -17,7 +17,7 @@ TandaBill does not grow through paid boosts, hype copy, or promotional funnels. 
 3. **Humans Verify Counterparties & Hand Links to Peers:**
    Users inspect their own TandaHBS standing (`app.tandabill.world/profile` or `fluxnimbusai.com/tandabill/trust/`), see why nobody can bribe a tier or cheat by resetting (`B1` at `0`), and share their 1200x630 Trust Badge (`api/trust-og`) or report link with counterparties before locking funds.
 4. **Counterparties Equip Their Own Agents & Settle Non-Custodially:**
-   Using **Copy MCP Config** or **Copy Prompt for My AI Assistant**, each new counterparty plugs the same unbiased facts into their own assistant and settles `USDC` or `WLD` splits (`$0.00` / `0 bps` live MVP protocol fee) in `app.tandabill.world/create`.
+   Using **Copy MCP Config** or **Copy Prompt for My AI Assistant**, each new counterparty plugs the same unbiased facts into their own assistant and settles `USDC` or `WLD` splits (`$0.00` / `0 bps` Mainnet protocol fee) in `app.tandabill.world/create`.
 
 ---
 

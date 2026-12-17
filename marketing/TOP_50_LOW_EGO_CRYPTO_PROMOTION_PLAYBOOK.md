@@ -2,7 +2,7 @@
 
 > **Owner Role:** VP of Users and Comms (`vpg_users`)  
 > **Execution Strategy (Read First):** [VPGU_LOW_EGO_HIGH_VALUE_STRATEGY.md](./VPGU_LOW_EGO_HIGH_VALUE_STRATEGY.md) distills these 50 tactics into **3 compounding flywheels** (`P0 Core 12`, `P1 Next 10`, and `28 Cut/Deferred`).  
-> **Directive:** `t_9d107002` (Wave 107) · **Ethos Lock:** `$0.00` (`0 bps`) live MVP protocol fee · `USDC` & `WLD` only · Non-custodial World Chain Mainnet (`480`) `claimSettlement()` & `72h refundExpired()` · `0` immediate HBS points on raw clicks (`no streaks`) · Real settled escrows build verifiable `TandaHBS` standing (`B1 -> B5`) · Verified UX, locale, and security feedback shipped in merged PRs earns Stage-6 Co-Builder PR Attribution (`KZ-SHIPPED-*`) and Gate-0 Contribution Ledger recognition · Zero unauthorized third-party spam, zero CAPTCHA bypass, zero autonomous X/Telegram publishing (`VOICE_GUIDE.md`).
+> **Directive:** `t_9d107002` (Wave 107) · **Ethos Lock:** `$0.00` (`0 bps`) Mainnet protocol fee · `USDC` & `WLD` only · Non-custodial World Chain Mainnet (`480`) `claimSettlement()` & `72h refundExpired()` · `0` immediate HBS points on raw clicks (`no streaks`) · Real settled escrows build verifiable `TandaHBS` standing (`B1 -> B5`) · Verified UX, locale, and security feedback shipped in merged PRs earns Stage-6 Co-Builder PR Attribution (`KZ-SHIPPED-*`) and Gate-0 Contribution Ledger recognition · Zero unauthorized third-party spam, zero CAPTCHA bypass, zero autonomous X/Telegram publishing (`VOICE_GUIDE.md`).
 
 Every channel below answers one low-ego question first: **"What genuine, verifiable value does the user, host, developer, or AI agent get before they ever risk a single cent?"**
 
@@ -126,4 +126,4 @@ Every channel below answers one low-ego question first: **"What genuine, verifia
 - No unsolicited comments, issues, or fork PRs on strangers' GitHub repos (`[HUMAN_GATE]` on upstream PRs; zero spam).
 - No autonomous X or Telegram publishing without owner approval (`VOICE_GUIDE.md`).
 - No CAPTCHA solving/bypassing on web directories (`DIRECTORY_SUBMISSION_PACK.json` hands owner crisp pre-filled payloads instead).
-- No click-farming points, airdrops, APY/yield claims, urgency timers, streaks (`no streaks`), `$WLD`, or hidden fees (`$0.00` live MVP fee).
+- No click-farming points, airdrops, APY/yield claims, urgency timers, streaks (`no streaks`), `$WLD`, or hidden fees (`$0.00` Mainnet fee).
