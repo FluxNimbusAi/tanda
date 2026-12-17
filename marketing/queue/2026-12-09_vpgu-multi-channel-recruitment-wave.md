@@ -9,7 +9,7 @@ Status: staged for human edit. Zero autonomous external posting (per `marketing/
   - Lets newcomers pick their front door (`Door 1: TandaBill Group Split`, `Door 2: 6-Chain TandaHBS Trust Check`, or `Both`), rehearse group splits interactively (Practice `0.02`, Dinner `24.00`, Circle `120.00`, House `450.00 USDC`), inspect dynamic `/api/og/welcome` cards, and jump into `0.01 USDC` micro practice with `$0.00` (`0 bps`) fee.
 - **Web Concierge + Printable QR Circle & Friendly-Tester Invite Kit (`FluxNimbusAi/fluxnimbusai-web#77`, `#79`, `#81` 5/5 CI green):**
   - `fluxnimbusai.com/tandabill/welcome/`: Browser dual-door studio, 6-stage companion explorer, and direct Gate-0 UX feedback submission (`POST /api/contributions`).
-  - `fluxnimbusai.com/tandabill/invite/`: Pure client-side ISO/IEC 18004 QR table-tent SVG generator, `@media print` pass, SVG download, and 4-language (`EN`, `ES`, `PT`, `ID`) copy cards for World Chat, WhatsApp, Telegram, Friendly Testers, and MCP Agents.
+  - `fluxnimbusai.com/tandabill/invite/`: Pure client-side ISO/IEC 18004 QR table-tent SVG generator, `@media print` pass, SVG download, and 4-language (`EN`, `ES`, `PT`, `ID`) copy cards for World Chat, group chats, Telegram, Friendly Testers, and MCP Agents.
 - **Agentic Discovery & Markdown Content Negotiation (`FluxNimbusAi/fluxnimbusai-web#81`, `FluxNimbusAi/tandabill-website#61` 4/4 CI green, `FluxNimbusAi/FluxNimbusAi` Org Profile):**
   - Published read-only `is-agentic` public scan baselines:
     - `https://is-agentic.com/scan/fluxnimbusai.com/mcp` (`100/100` Strong technical baseline)

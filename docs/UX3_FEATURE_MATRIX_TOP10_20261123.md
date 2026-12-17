@@ -23,7 +23,7 @@
 - **Advanced:** preview-before-sign with explicit intent ("You are approving X USDC to contract Y"), gas estimation on the signing surface, multi-chain balance consolidation, trust earned *at the moment of signing*.
 - **Hooks:** notification center, dapp persistence, badge counts, biometric re-entry.
 
-### Cash App (retail P2P)
+### Traditional P2P payment apps (retail P2P)
 - **Standard:** simple send/receive, activity list, phone/contact-first identity.
 - **Advanced:** Lightning BTC, Cash Card, round-ups, direct-deposit early.
 - **Hooks:** boost/reward game layer, referral bonuses, event-driven nudges — a known engagement-lift via *incentive*, not just information.

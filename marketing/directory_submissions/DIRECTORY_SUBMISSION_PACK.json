@@ -18,7 +18,10 @@
     "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
     "chain_id": 480,
     "protocol_fee_usd": "0.00",
-    "settlement_tokens": ["USDC", "WLD"],
+    "settlement_tokens": [
+      "USDC",
+      "WLD"
+    ],
     "contracts": {
       "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
       "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
@@ -52,7 +55,7 @@
       "priority": "P0_CORE",
       "target": "Glama MCP Server Directory (glama.ai/mcp/servers)",
       "channel_number": 7,
-      "method": "Owner OAuth claim -> <GLAMA_ID> badge",
+      "method": "$0 free MCP directory claim only (no Glama paid API key or billing) -> <GLAMA_ID> badge",
       "url": "https://fluxnimbusai.com/mcp",
       "server_card": "https://fluxnimbusai.com/.well-known/mcp/server-card.json"
     },
@@ -92,7 +95,12 @@
       "name": "TandaBill",
       "tagline": "Non-custodial group bill splitting and cultural savings circles on World Chain ($0.00 protocol fee, USDC & WLD).",
       "description": "Split dinner tabs, travel expenses, tandas, vaquinhas, and arisan circles in seconds. Escrow funds stay locked in immutable World Chain (480) contracts, release only via explicit claimSettlement(), and auto-unlock full permissionless refunds after 72h via refundExpired(). Paired with TandaHBS, a 6-chain zero-API behavioral counterparty comfort check, and TandaSave non-custodial Morpho Re7 vaults.",
-      "categories": ["Payments", "Consumer", "Social", "World Chain"],
+      "categories": [
+        "Payments",
+        "Consumer",
+        "Social",
+        "World Chain"
+      ],
       "links": {
         "website": "https://tandabill.world",
         "app": "https://app.tandabill.world/learn",
@@ -139,7 +147,12 @@
         "WLD",
         "trust score"
       ],
-      "locales": ["en", "es", "pt", "id"],
+      "locales": [
+        "en",
+        "es",
+        "pt",
+        "id"
+      ],
       "entry_url": "https://app.tandabill.world/learn"
     }
   ]
