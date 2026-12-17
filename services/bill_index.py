@@ -17,6 +17,7 @@ import re
 import sqlite3
 import threading
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +25,9 @@ from pathlib import Path
 _LOOPBACK_HOST_RE = re.compile(
     r"^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$", re.IGNORECASE
 )
+NULLIFIER_ROTATION_COOLDOWN_SEC = 30 * 86400
+NULLIFIER_ROTATION_YEAR_SEC = 365 * 86400
+NULLIFIER_MAX_ROTATIONS_PER_YEAR = 2
 
 # Track A incident 2026-11-17: launching from services/ silently forked the ledger
 # onto a fresh empty sibling DB while consumers (Next /api/seat-grants default
@@ -362,6 +366,19 @@ def get_db():
         PRIMARY KEY (bill_address, nullifier),
         UNIQUE (bill_address, wallet_address)
     )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS human_nullifier_bindings (
+        nullifier TEXT PRIMARY KEY,
+        active_wallet TEXT NOT NULL UNIQUE,
+        first_bound_ts INTEGER NOT NULL,
+        last_rotated_ts INTEGER NOT NULL,
+        rotation_window_start_ts INTEGER NOT NULL,
+        rotations_in_window INTEGER NOT NULL DEFAULT 0,
+        previous_wallets_json TEXT NOT NULL DEFAULT '[]',
+        sticky_quarantined INTEGER NOT NULL DEFAULT 0,
+        sticky_defaults INTEGER NOT NULL DEFAULT 0,
+        sticky_reason TEXT NOT NULL DEFAULT ''
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_hnb_active_wallet ON human_nullifier_bindings(active_wallet)")
     # SR-KP-A1 (Flux ruling 2026-11-19, issue #18): settlement index written
     # in the same tx-lane as bill_index rows — indexer stays the single
     # audited source for the M3 settlement-vector render (NOT client RPC).
@@ -1012,6 +1029,235 @@ def resolve_userop(db, user_op_hash):
     return db.execute("SELECT * FROM bill_index WHERE user_op_hash=?", (user_op_hash,)).fetchone()
 
 
+def bind_or_rotate_global_nullifier(
+    db: sqlite3.Connection,
+    nullifier: str,
+    wallet: str,
+    now_ts: int | None = None,
+    *,
+    commit: bool = True,
+) -> tuple[int, dict]:
+    """Enforce global 1:1 human nullifier -> active_wallet binding with 30d cooldown & max 2/yr."""
+    nul = (nullifier or "").strip().lower()
+    w = (wallet or "").strip().lower()
+    ts = int(time.time() if now_ts is None else now_ts)
+    if not HEX64.match(nul):
+        return 400, {"error": "bad nullifier"}
+    if not ADDR_RE.match(w):
+        return 400, {"error": "bad wallet address"}
+
+    wallet_owner = db.execute(
+        "SELECT nullifier FROM human_nullifier_bindings WHERE active_wallet=?",
+        (w,),
+    ).fetchone()
+    if wallet_owner and wallet_owner["nullifier"].lower() != nul:
+        return 409, {"error": "wallet already bound to a different human nullifier"}
+
+    row = db.execute(
+        "SELECT * FROM human_nullifier_bindings WHERE nullifier=?",
+        (nul,),
+    ).fetchone()
+    if not row:
+        db.execute(
+            "INSERT INTO human_nullifier_bindings ("
+            "nullifier, active_wallet, first_bound_ts, last_rotated_ts, "
+            "rotation_window_start_ts, rotations_in_window, previous_wallets_json, "
+            "sticky_quarantined, sticky_defaults, sticky_reason"
+            ") VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (nul, w, ts, ts, ts, 0, "[]", 0, 0, ""),
+        )
+        if commit:
+            db.commit()
+        return 200, {
+            "status": "bound",
+            "wallet": w,
+            "nullifier": nul,
+            "sticky_quarantined": False,
+            "sticky_defaults": 0,
+            "rotations_in_window": 0,
+        }
+
+    if row["active_wallet"].lower() == w:
+        return 200, {
+            "status": "already_bound",
+            "wallet": w,
+            "nullifier": nul,
+            "sticky_quarantined": bool(row["sticky_quarantined"]),
+            "sticky_defaults": int(row["sticky_defaults"]),
+            "rotations_in_window": int(row["rotations_in_window"]),
+        }
+
+    elapsed_since_last = ts - int(row["last_rotated_ts"])
+    if elapsed_since_last < NULLIFIER_ROTATION_COOLDOWN_SEC:
+        return 429, {
+            "error": "nullifier wallet rotation cooldown active (30d)",
+            "retry_after_sec": max(1, NULLIFIER_ROTATION_COOLDOWN_SEC - elapsed_since_last),
+        }
+
+    win_start = int(row["rotation_window_start_ts"])
+    win_count = int(row["rotations_in_window"])
+    if ts - win_start >= NULLIFIER_ROTATION_YEAR_SEC:
+        win_start = ts
+        win_count = 0
+    if win_count >= NULLIFIER_MAX_ROTATIONS_PER_YEAR:
+        return 429, {"error": "nullifier annual wallet rotation cap reached (max 2/yr)"}
+
+    try:
+        prev_list = json.loads(row["previous_wallets_json"] or "[]")
+        if not isinstance(prev_list, list):
+            prev_list = []
+    except Exception:
+        prev_list = []
+    old_w = row["active_wallet"].lower()
+    prev_norm = [str(p).lower() for p in prev_list if isinstance(p, str)]
+    if old_w not in prev_norm:
+        prev_norm.append(old_w)
+
+    new_win_count = win_count + 1
+    db.execute(
+        "UPDATE human_nullifier_bindings "
+        "SET active_wallet=?, last_rotated_ts=?, rotation_window_start_ts=?, "
+        "rotations_in_window=?, previous_wallets_json=? "
+        "WHERE nullifier=?",
+        (w, ts, win_start, new_win_count, json.dumps(prev_norm), nul),
+    )
+    if commit:
+        db.commit()
+    return 200, {
+        "status": "rotated",
+        "wallet": w,
+        "previous_wallet": old_w,
+        "nullifier": nul,
+        "sticky_quarantined": bool(row["sticky_quarantined"]),
+        "sticky_defaults": int(row["sticky_defaults"]),
+        "rotations_in_window": new_win_count,
+    }
+
+
+def flag_nullifier_standing(
+    db: sqlite3.Connection,
+    nullifier_or_wallet: str,
+    *,
+    quarantined: bool = False,
+    add_defaults: int = 0,
+    reason: str = "",
+) -> bool:
+    """Propagate quarantine/default standing flags onto the global human nullifier row."""
+    key = (nullifier_or_wallet or "").strip().lower()
+    if not key:
+        return False
+    row = db.execute(
+        "SELECT * FROM human_nullifier_bindings WHERE nullifier=? OR active_wallet=?",
+        (key, key),
+    ).fetchone()
+    if not row:
+        for cand in db.execute("SELECT * FROM human_nullifier_bindings").fetchall():
+            try:
+                prevs = json.loads(cand["previous_wallets_json"] or "[]")
+            except Exception:
+                prevs = []
+            if any(isinstance(p, str) and p.lower() == key for p in prevs):
+                row = cand
+                break
+    if not row:
+        return False
+    next_q = 1 if (quarantined or int(row["sticky_quarantined"])) else 0
+    next_d = max(0, int(row["sticky_defaults"]) + max(0, int(add_defaults)))
+    next_reason = reason.strip() if reason.strip() else str(row["sticky_reason"] or "")
+    db.execute(
+        "UPDATE human_nullifier_bindings "
+        "SET sticky_quarantined=?, sticky_defaults=?, sticky_reason=? "
+        "WHERE nullifier=?",
+        (next_q, next_d, next_reason, row["nullifier"]),
+    )
+    db.commit()
+    return True
+
+
+def query_human_verified(db: sqlite3.Connection, wallet: str) -> dict:
+    """Server-side truth for /api/hbs-standing & /api/human-verified."""
+    w = (wallet or "").strip().lower()
+    grant_count_row = db.execute(
+        "SELECT COUNT(*) AS n FROM seat_grants WHERE wallet_address=?",
+        (w,),
+    ).fetchone()
+    seat_grant_count = int(grant_count_row["n"]) if grant_count_row else 0
+
+    active = db.execute(
+        "SELECT * FROM human_nullifier_bindings WHERE active_wallet=?",
+        (w,),
+    ).fetchone()
+    if active:
+        quarantined = bool(active["sticky_quarantined"])
+        return {
+            "wallet": w,
+            "verified_human": not quarantined,
+            "active_binding": True,
+            "rotated_away": False,
+            "sticky_quarantined": quarantined,
+            "sticky_defaults": int(active["sticky_defaults"]),
+            "sticky_reason": str(active["sticky_reason"] or ""),
+            "rotations_in_window": int(active["rotations_in_window"]),
+            "nullifier_prefix": str(active["nullifier"])[:10],
+            "seat_grant_count": seat_grant_count,
+        }
+
+    for cand in db.execute("SELECT * FROM human_nullifier_bindings").fetchall():
+        try:
+            prevs = json.loads(cand["previous_wallets_json"] or "[]")
+        except Exception:
+            prevs = []
+        if any(isinstance(p, str) and p.lower() == w for p in prevs):
+            return {
+                "wallet": w,
+                "verified_human": False,
+                "active_binding": False,
+                "rotated_away": True,
+                "sticky_quarantined": bool(cand["sticky_quarantined"]),
+                "sticky_defaults": int(cand["sticky_defaults"]),
+                "sticky_reason": str(cand["sticky_reason"] or ""),
+                "rotations_in_window": int(cand["rotations_in_window"]),
+                "nullifier_prefix": str(cand["nullifier"])[:10],
+                "seat_grant_count": seat_grant_count,
+            }
+
+    legacy_rows = db.execute(
+        "SELECT nullifier FROM seat_grants WHERE wallet_address=?",
+        (w,),
+    ).fetchall()
+    for sg in legacy_rows:
+        bound_elsewhere = db.execute(
+            "SELECT * FROM human_nullifier_bindings WHERE nullifier=?",
+            (sg["nullifier"].lower(),),
+        ).fetchone()
+        if not bound_elsewhere:
+            return {
+                "wallet": w,
+                "verified_human": True,
+                "active_binding": True,
+                "rotated_away": False,
+                "sticky_quarantined": False,
+                "sticky_defaults": 0,
+                "sticky_reason": "",
+                "rotations_in_window": 0,
+                "nullifier_prefix": str(sg["nullifier"])[:10],
+                "seat_grant_count": seat_grant_count,
+            }
+
+    return {
+        "wallet": w,
+        "verified_human": False,
+        "active_binding": False,
+        "rotated_away": False,
+        "sticky_quarantined": False,
+        "sticky_defaults": 0,
+        "sticky_reason": "",
+        "rotations_in_window": 0,
+        "nullifier_prefix": None,
+        "seat_grant_count": seat_grant_count,
+    }
+
+
 MAX_JSON_BODY_BYTES = 65536
 
 
@@ -1240,6 +1486,10 @@ class Handler(BaseHTTPRequestHandler):
         if wallet_owner and wallet_owner["nullifier"].lower() != nul.lower():
             db.rollback()
             return self._json(409, {"error": "wallet already seated by a different human"})
+        g_code, g_res = bind_or_rotate_global_nullifier(db, nul.lower(), wallet, commit=False)
+        if g_code != 200:
+            db.rollback()
+            return self._json(g_code, g_res)
         # 2) Check if this human `nullifier` already holds a grant on this bill (re-grant or SC-2 wallet rotation).
         existing_nul = db.execute(
             "SELECT wallet_address FROM seat_grants WHERE bill_address=? AND nullifier=?",
@@ -1515,12 +1765,22 @@ class Handler(BaseHTTPRequestHandler):
                                 "bill_count": len({c["bill"] for c in claims}),
                                 "total_unclaimed_units": total, "indexed": True})
 
+    def _handle_human_verified(self):
+        parsed = urllib.parse.urlparse(self.path)
+        qp = urllib.parse.parse_qs(parsed.query)
+        wallet = (qp.get("wallet") or [""])[0].strip().lower()
+        if not ADDR_RE.match(wallet):
+            return self._json(400, {"error": "bad wallet"})
+        return self._json(200, query_human_verified(get_db(), wallet))
+
     def do_GET(self):
         if not self._host_allowed():
             return self._json(403, {"error": "forbidden host"})
         hdrs = getattr(self, "headers", None)
         if hdrs is not None and (hdrs.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
             return self._json(403, {"error": "cross-site GET forbidden"})
+        if self.path.startswith("/api/human-verified"):
+            return self._handle_human_verified()
         if self.path.startswith("/api/funnel"):
             return self._handle_funnel()
         if self.path.startswith("/api/bills-for"):
