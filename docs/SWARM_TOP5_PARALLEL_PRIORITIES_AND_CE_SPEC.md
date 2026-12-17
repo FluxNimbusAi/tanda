@@ -37,7 +37,7 @@ Because each Swarm lane owns a non-overlapping execution surface bounded by shar
    - Submitting CE clicks or text accrues **`0` immediate HBS points** (`immediateHbsPoints: 0`). A bot spamming `/api/ce-kaizen` gains zero standing.
    - Recognition unlocks **only** after independent Swarm triage verifies and ships an actual improvement (`eligible_on_merged_kaizen_pr`) OR a participant completes real Chain-480 non-custodial settlements via `claimSettlement()` after cluster-netting removes `A <-> B` loops.
 2. **"Earn to Burn" Utility Architecture (Post-V1 `$TANDA`):**
-   - Live MVP split contracts remain **`$0.00` (`0 bps`)** fee-free.
+   - Mainnet split contracts remain **`$0.00` (`0 bps`)** fee-free.
    - When the post-V1 Community River launches, **earned** `$TANDA` unlocks voluntary burn-to-use sinks without altering risk limits:
      - Optional `registerSeat` micro-stakes & permanent provenance badges on Living Receipts
      - High-throughput automated AI agent Trust Bureau quotas above the free `2,500/day` tier
