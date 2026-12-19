@@ -391,6 +391,8 @@ def check_tandanomics_v3_reconciliation(tanda_root: pathlib.Path) -> dict[str, A
             "PAUSED_NO_GO",
             "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
             "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+            "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+            "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
             "compute_kaizen_shapley_pool",
             "compute_diverse_escrow_pool",
             "compute_tandasave_stewardship_pool",

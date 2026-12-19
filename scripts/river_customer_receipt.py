@@ -45,9 +45,12 @@ VALID_ASCENT_MASK = 0x3C
 _ADDR_RE = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
 _BYTES32_RE = re.compile(r"^0[xX][0-9a-fA-F]{64}$")
 
-CANARY_HBAS: tuple[str, str] = (
+CANARY_HBAS: tuple[str, ...] = (
     "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
     "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+    # WAVE_SOVEREIGN_15 Gate A v2 re-mint (card t_9d121358) — permanently 0 $TANDA.
+    "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+    "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
 )
 _CANARY_HBAS_LOWER = frozenset(addr.lower() for addr in CANARY_HBAS)
 

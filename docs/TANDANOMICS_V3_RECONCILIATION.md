@@ -14,7 +14,7 @@
 | **Max Genesis Supply** | `33,000,000 $TANDA` (`ZERO mint()` selector) | `TOTAL_GENESIS_TANDA = 33_000_000.0` |
 | **Genesis Bucket Split** | `98%` (`32,340,000`) `TandaRiverVault` / `2%` (`660,000`) `POLVault` (`104` epochs) | `RIVER_VAULT_CEILING_TANDA`, `POL_VAULT_CAP_TANDA` |
 | **Insider / Pre-Mine** | `0%` VC / Team / Founder + `FounderExcluded()` (`0xb3d6c7745d84bcd845dbbc996994fe698dd171f8`) | Hardcoded `0 $TANDA` |
-| **Canary HBA Exclusion** | `0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A`, `0xf19E3F24040824D96fb95eb904d7c868f2E5db51` | Hardcoded `0 $TANDA` across all pools & claims |
+| **Canary HBA Exclusion** | `0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A`, `0xf19E3F24040824D96fb95eb904d7c868f2E5db51` (retired Dec-14 orphans) + `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3`, `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` (WAVE_SOVEREIGN_15 Gate A v2) | Hardcoded `0 $TANDA` across all pools & claims |
 | **Consumer Checkout Fee** | `$0.00` (`0 bps`) on `USDC` & `WLD` splits (`0 $TANDA` required) | `convert_commercial_fees_to_tanda_eq` rejects `consumer_p2p` |
 
 ---
