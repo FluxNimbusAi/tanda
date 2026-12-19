@@ -46,10 +46,14 @@ _ADDR_RE = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
 _BYTES32_RE = re.compile(r"^0[xX][0-9a-fA-F]{64}$")
 
 CANARY_HBAS: tuple[str, str] = (
+    "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+    "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+)
+RETIRED_DEC14_CANARY_HBAS: tuple[str, str] = (
     "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
     "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
 )
-_CANARY_HBAS_LOWER = frozenset(addr.lower() for addr in CANARY_HBAS)
+_CANARY_HBAS_LOWER = frozenset(addr.lower() for addr in (*CANARY_HBAS, *RETIRED_DEC14_CANARY_HBAS))
 
 ASCENT_MILESTONES: tuple[dict[str, Any], ...] = (
     {"band": 2, "bit_mask": 0x04, "tanda_award": 15, "trust_ceiling_usdc": 250, "daily_bureau_lookup_allowance": 120},

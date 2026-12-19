@@ -135,12 +135,16 @@ PSTI_TRAIN2_CODE = "TRAIN2_PAUSED_NO_GO"
 PSTI_CANARY_CODE = "CANARY_HBA_HOLD_NO_GO"
 
 # Hard Canary HBA exclusion (source of truth: scripts/river_customer_receipt.py
-# CANARY_HBAS) — synthetic test HBAs are permanently $0 HOLD / NO-GO.
+# CANARY_HBAS): synthetic test HBAs are permanently $0 HOLD / NO-GO.
 CANARY_HBA_ADDRESSES = (
+    "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+    "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+)
+RETIRED_DEC14_CANARY_HBAS = (
     "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
     "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
 )
-_CANARY_HBA_LOWER = frozenset(a.lower() for a in CANARY_HBA_ADDRESSES)
+_CANARY_HBA_LOWER = frozenset(a.lower() for a in (*CANARY_HBA_ADDRESSES, *RETIRED_DEC14_CANARY_HBAS))
 
 SERVER_START = time.time()  # Track A #8: uptime basis for GET /health
 
