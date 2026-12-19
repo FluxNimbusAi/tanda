@@ -1,0 +1,17 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "@tandabill/trust-guard",
+  "description": "Pre-payment verification middleware for EIP-712 TrustAttestationV2 (v4) capacity leases. Covers x402 HTTP payment-header pre-verification, ERC-8004 Sybil wash-loop rejection, and POST /api/verify-receipt attestation checks. Verification only: zero trust-scoring internals.",
+  "folders": [
+    "packages/trust-guard",
+    "docs"
+  ],
+  "excludeFolders": [
+    "**/node_modules"
+  ],
+  "rules": [
+    "Verify the attestation before any payment path executes.",
+    "ALLOW delegates to the next handler; DEGRADED returns HTTP 409 and is recoverable; QUARANTINED returns HTTP 403 and is terminal.",
+    "The DEGRADED and QUARANTINED code sets are disjoint; a DEGRADED outcome never auto-escalates."
+  ]
+}
