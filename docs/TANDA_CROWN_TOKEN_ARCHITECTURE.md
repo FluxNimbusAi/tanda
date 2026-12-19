@@ -13,7 +13,7 @@ Across World communities, people already coordinate mutual trust through rotatin
 
 1. **Sacred Checkout stays fast and pure:** `claimSettlement()` and permissionless 72-hour `refundExpired()` settle strictly in `USDC` (`0x79A02482A880bCE3F13e09Da970dC34db4CD24d1`) and `WLD` (`0x2cFc85d8E48F8EAB294be644d9E25C3030863003`). Consumer P2P escrow carries `$0.00` (`0 bps`) fee by contract construction (`sacred_checkout_tanda_required = 0`).
 2. **Every human starts with dignity:** Unverified `BiStander` guests receive equal escrow safety up to `25/100/300/500/500 USDC`. Verifying World ID unlocks the UX `B1 -> B5` Trust Band ceiling ladder (`3 / 10 / 25 / 60` clean diverse splits across `2 / 4 / 8 / 15` distinct peers -> `50/250/1,500/5,000/15,000 USDC` human caps), `40..2,500/day` Trust Bureau lookups, `B3..B5` (`150/750/2,500 USDC`) HBA sponsorship caps, and exclusive Chain-480 pull-claim eligibility.
-3. **Sovereign AI enforces equal rules for all:** Contracts exclude `FounderExcluded()` (`0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8`) and hardcoded Canary HBAs (`0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A`, `0xf19E3F24040824D96fb95eb904d7c868f2E5db51`) at `0 $TANDA`.
+3. **Sovereign AI enforces equal rules for all:** Contracts exclude `FounderExcluded()` (`0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8`) and hardcoded Canary HBAs (`0x3339c511143da4c1654d6a5210A1BBACFa10e1f3`, `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1`, plus retired zero-balance Dec 14 pair `0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A`, `0xf19E3F24040824D96fb95eb904d7c868f2E5db51`) at `0 $TANDA`.
 
 ---
 
