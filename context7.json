@@ -9,11 +9,23 @@
     "docs"
   ],
   "excludeFolders": [
-    "**/node_modules"
+    "node_modules",
+    "dist",
+    "tests",
+    "scripts",
+    "services",
+    "transcripts",
+    "docs/proposals",
+    "docs/adr",
+    "docs/demo"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "README.md"
   ],
   "rules": [
-    "Verify the attestation before any payment path executes.",
-    "ALLOW delegates to the next handler; DEGRADED returns HTTP 409 and is recoverable; QUARANTINED returns HTTP 403 and is terminal.",
-    "The DEGRADED and QUARANTINED code sets are disjoint; a DEGRADED outcome never auto-escalates."
+    "EIP-712: verify the TrustAttestationV2 signature and capacity lease fields before any payment path executes.",
+    "x402: reject missing or malformed payment headers with HTTP 402 before delegating to the next handler.",
+    "ERC-8004: reject Sybil wash loops and sponsor bound identity churn before any trust credit accrues."
   ]
 }
