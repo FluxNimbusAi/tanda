@@ -1,5 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/fluxnimbusai/tanda",
+  "public_key": "pk_BWufz3Qi0tKqWFbuEVwp5",
   "projectTitle": "@tandabill/trust-guard",
   "description": "Pre-payment verification middleware for EIP-712 TrustAttestationV2 (v4) capacity leases. Covers x402 HTTP payment-header pre-verification, ERC-8004 Sybil wash-loop rejection, and POST /api/verify-receipt attestation checks. Verification only: zero trust-scoring internals.",
   "folders": [
