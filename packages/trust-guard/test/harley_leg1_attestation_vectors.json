@@ -1,0 +1,69 @@
+{
+  "suite": "harley_leg1_attestation_vectors",
+  "card": "t_9d121401",
+  "generated_utc": "2026-12-20T18:10:00Z",
+  "chain_id": 480,
+  "now": 1700000000,
+  "scope": "Ephemeral leg-1 boundary vectors. packages/trust-guard/src stays strictly JS verification (zero scoring, zero enclave tokens); nonce uniqueness is the attestation registry's job per the package README, so ERR_NONCE_ALREADY_SPENT is exercised by a test-local ephemeral replay registry and never by src.",
+  "vectors": [
+    {
+      "id": "harley_leg1_lease_expired_01",
+      "err": "ERR_LEASE_EXPIRED",
+      "expected": {
+        "decision": "DEGRADED",
+        "code": "LEASE_EXPIRED",
+        "recoverable": true
+      },
+      "attestation": {
+        "subject": "0x3333333333333333333333333333333333333333",
+        "issuer": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "capacity": 250,
+        "leaseStart": 1699996400,
+        "leaseExpiry": 1699999999,
+        "chainId": 480,
+        "nonce": "0xabababababababababababababababababababababababababababababababab",
+        "status": 0
+      },
+      "note": "lease window closed before now; recoverable DEGRADED band"
+    },
+    {
+      "id": "harley_leg1_quarantine_veto_01",
+      "err": "ERR_QUARANTINED_VETO",
+      "expected": {
+        "decision": "QUARANTINED",
+        "code": "ATTESTATION_QUARANTINED",
+        "recoverable": false
+      },
+      "attestation": {
+        "subject": "0x3333333333333333333333333333333333333333",
+        "issuer": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "capacity": 250,
+        "leaseStart": 1699996400,
+        "leaseExpiry": 1700003600,
+        "chainId": 480,
+        "nonce": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "status": 2
+      },
+      "note": "issuer-declared QUARANTINED is a terminal veto; band disjoint from DEGRADED"
+    },
+    {
+      "id": "harley_leg1_nonce_replay_01",
+      "err": "ERR_NONCE_ALREADY_SPENT",
+      "expected": {
+        "decision": "REGISTRY_REJECT",
+        "code": "ERR_NONCE_ALREADY_SPENT"
+      },
+      "attestation": {
+        "subject": "0x3333333333333333333333333333333333333333",
+        "issuer": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "capacity": 250,
+        "leaseStart": 1699996400,
+        "leaseExpiry": 1700003600,
+        "chainId": 480,
+        "nonce": "0xefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+        "status": 0
+      },
+      "note": "second presentation of a spent nonce is rejected at the ephemeral registry boundary"
+    }
+  ]
+}
