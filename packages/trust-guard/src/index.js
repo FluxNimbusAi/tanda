@@ -9,6 +9,11 @@
  *    bands with disjoint codes; neither auto-escalates into the other.
  *  - Verification only: all trust-scoring internals live outside this
  *    package and are deliberately absent from it.
+ *
+ * Card t_9d121415 adds the canonical 10-field TrustAttestationV2 lane,
+ * the actuarial margin scale, and the ERC-8183 three-seat independence
+ * gate. The v4 lane above is untouched; the new lane is additive and
+ * single-sourced in this file.
  */
 
 import { verifyTypedData } from "ethers";
@@ -48,6 +53,10 @@ export const CODE = Object.freeze({
   ISSUER_MISMATCH: "ISSUER_MISMATCH",
   CHAIN_MISMATCH: "CHAIN_MISMATCH",
   ATTESTATION_QUARANTINED: "ATTESTATION_QUARANTINED",
+  // Canonical 10-field V2 lane hard rejects (card t_9d121415)
+  ERR_ZERO_SIGNER: "ERR_ZERO_SIGNER",
+  ERR_MASTER_WALLET: "ERR_MASTER_WALLET",
+  ERR_SLICE_EXCEEDED: "ERR_SLICE_EXCEEDED",
 });
 
 /** Codes that belong to the recoverable DEGRADED band. */
@@ -64,6 +73,9 @@ export const QUARANTINED_CODES = Object.freeze([
   CODE.ISSUER_NOT_TRUSTED,
   CODE.ISSUER_MISMATCH,
   CODE.CHAIN_MISMATCH,
+  CODE.ERR_ZERO_SIGNER,
+  CODE.ERR_MASTER_WALLET,
+  CODE.ERR_SLICE_EXCEEDED,
   CODE.ATTESTATION_QUARANTINED,
 ]);
 
@@ -88,6 +100,13 @@ function isUint(v) {
   if (typeof v === "bigint") return v >= 0n;
   if (typeof v === "number") return Number.isInteger(v) && v >= 0;
   if (typeof v === "string" && /^\d+$/.test(v)) return true;
+  return false;
+}
+
+function isBoundedInt(v, max) {
+  if (typeof v === "bigint") return v >= 0n && v <= BigInt(max);
+  if (typeof v === "number") return Number.isInteger(v) && v >= 0 && v <= max;
+  if (typeof v === "string" && /^\d+$/.test(v)) return BigInt(v) <= BigInt(max);
   return false;
 }
 
@@ -260,4 +279,265 @@ export function prePaymentMiddleware(options) {
       recoverable: decision.recoverable,
     };
   };
+}
+
+// ---------------------------------------------------------------------------
+// Canonical 10-field TrustAttestationV2 lane (card t_9d121415)
+// ---------------------------------------------------------------------------
+
+/** The zero address: a hard reject as attestation wallet or recovered signer. */
+export const ZERO_SIGNER_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+/** The master wallet: never a lease wallet, hard reject on sight. */
+export const MASTER_WALLET = "0x881D8EF5174CC57393120a9B798462F96d107975";
+
+/** delegationDepth is an integer in 0..3. */
+export const MAX_DELEGATION_DEPTH = 3;
+
+/** verifiedFloorBp is an integer in 0..10000 (basis points of the floor). */
+export const MAX_VERIFIED_FLOOR_BP = 10000;
+
+/** The exp minus iat lease window may not exceed 300 seconds. */
+export const MAX_LEASE_WINDOW_S = 300;
+
+/** ERC-8183 evaluator seats must hold at least this verified floor. */
+export const ERC8183_MIN_EVALUATOR_FLOOR_BP = 6000;
+
+/**
+ * The canonical 10-field EIP-712 TrustAttestationV2 struct. The v4 lane
+ * above keeps its own 8-field lease type; both share the TrustAttestationV2
+ * domain name and are disambiguated by the EIP-712 type hash.
+ */
+export const CANONICAL_ATTESTATION_TYPES = {
+  TrustAttestationV2: [
+    { name: "wallet", type: "address" },
+    { name: "sponsorCommitment", type: "bytes32" },
+    { name: "agentCardHash", type: "bytes32" },
+    { name: "delegationDepth", type: "uint8" },
+    { name: "taskNonce", type: "bytes32" },
+    { name: "verifiedFloorBp", type: "uint16" },
+    { name: "leaseSliceUsdcMicros", type: "uint256" },
+    { name: "iat", type: "uint40" },
+    { name: "exp", type: "uint40" },
+    { name: "policyHash", type: "bytes32" },
+  ],
+};
+
+/**
+ * Build a guard for the canonical 10-field lane. Verification is shape,
+ * hard rejects, then EIP-712 signature recovery bound to the wallet.
+ *
+ * @param {object} options
+ * @param {number|bigint} options.chainId            expected EVM chain id
+ * @param {string} options.verifyingContract         attestation registry address
+ * @param {string} [options.masterWallet]            override the hard-reject master wallet
+ */
+export function createCanonicalTrustGuard(options = {}) {
+  const {
+    chainId,
+    verifyingContract,
+    masterWallet = MASTER_WALLET,
+  } = options;
+  if (chainId === undefined || chainId === null) {
+    throw new Error("trust-guard: chainId is required");
+  }
+  if (!verifyingContract) {
+    throw new Error("trust-guard: verifyingContract is required");
+  }
+  const domain = domainFor({ chainId, verifyingContract });
+  const master = String(masterWallet).toLowerCase();
+
+  const quarantine = (code, reason) => ({
+    decision: DECISION.QUARANTINED,
+    code,
+    reason,
+    recoverable: false,
+  });
+
+  /**
+   * Verify one canonical attestation.
+   *
+   * @param {object} attestation  the 10-field TrustAttestationV2 payload
+   * @param {string} signature    EIP-712 signature, signer must equal wallet
+   * @param {number|bigint|string} txAmount  proposed payment in USDC micros
+   * @returns {{decision: string, code: string, reason: string, recoverable: boolean}}
+   */
+  function verify(attestation, signature, txAmount) {
+    // 1. Shape: all ten fields, contract types, and range bounds.
+    if (!attestation || typeof attestation !== "object") {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "attestation must be an object");
+    }
+    const a = attestation;
+    for (const field of [
+      "wallet",
+      "sponsorCommitment",
+      "agentCardHash",
+      "delegationDepth",
+      "taskNonce",
+      "verifiedFloorBp",
+      "leaseSliceUsdcMicros",
+      "iat",
+      "exp",
+      "policyHash",
+    ]) {
+      if (a[field] === undefined || a[field] === null) {
+        return quarantine(CODE.ATTESTATION_MALFORMED, `missing field: ${field}`);
+      }
+    }
+    if (!isAddressLike(a.wallet)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "wallet must be a 0x address");
+    }
+    for (const field of ["sponsorCommitment", "agentCardHash", "taskNonce", "policyHash"]) {
+      if (!isBytes32(a[field])) {
+        return quarantine(CODE.ATTESTATION_MALFORMED, `${field} must be bytes32`);
+      }
+    }
+    if (!isBoundedInt(a.delegationDepth, MAX_DELEGATION_DEPTH)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "delegationDepth must be an integer 0..3");
+    }
+    if (!isBoundedInt(a.verifiedFloorBp, MAX_VERIFIED_FLOOR_BP)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "verifiedFloorBp must be an integer 0..10000");
+    }
+    if (!isUint(a.leaseSliceUsdcMicros) || BigInt(a.leaseSliceUsdcMicros) <= 0n) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "leaseSliceUsdcMicros must be a positive uint");
+    }
+    if (!isUint(a.iat) || !isUint(a.exp) || BigInt(a.exp) <= BigInt(a.iat)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "exp must be greater than iat");
+    }
+    if (BigInt(a.exp) - BigInt(a.iat) > BigInt(MAX_LEASE_WINDOW_S)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "exp minus iat must not exceed 300 seconds");
+    }
+
+    // 2. Hard rejects: terminal, checked before any signature work.
+    if (String(a.wallet).toLowerCase() === ZERO_SIGNER_ADDRESS) {
+      return quarantine(CODE.ERR_ZERO_SIGNER, "wallet is the zero address");
+    }
+    if (String(a.wallet).toLowerCase() === master) {
+      return quarantine(CODE.ERR_MASTER_WALLET, "master wallet may never appear as a lease wallet");
+    }
+    if (!isUint(txAmount)) {
+      return quarantine(CODE.ATTESTATION_MALFORMED, "txAmount must be a non-negative uint");
+    }
+    if (BigInt(txAmount) > BigInt(a.leaseSliceUsdcMicros)) {
+      return quarantine(
+        CODE.ERR_SLICE_EXCEEDED,
+        `txAmount ${txAmount} exceeds leaseSliceUsdcMicros ${a.leaseSliceUsdcMicros}`,
+      );
+    }
+
+    // 3. Signature: recovery must bind to the attestation wallet.
+    let recovered;
+    try {
+      recovered = verifyTypedData(domain, CANONICAL_ATTESTATION_TYPES, a, signature);
+    } catch {
+      return quarantine(CODE.SIGNATURE_INVALID, "EIP-712 signature could not be recovered");
+    }
+    if (!recovered || String(recovered).toLowerCase() === ZERO_SIGNER_ADDRESS) {
+      return quarantine(CODE.ERR_ZERO_SIGNER, "recovered signer is the zero address");
+    }
+    if (String(recovered).toLowerCase() !== String(a.wallet).toLowerCase()) {
+      return quarantine(
+        CODE.SIGNATURE_INVALID,
+        `recovered signer ${recovered} != attestation wallet ${a.wallet}`,
+      );
+    }
+
+    return {
+      decision: DECISION.ALLOW,
+      code: CODE.LEASE_ACTIVE,
+      reason: "valid canonical 10-field V2 attestation, signer bound to wallet",
+      recoverable: false,
+    };
+  }
+
+  return { verify, domain };
+}
+
+/**
+ * Actuarial margin for a job against its lease slice, scaled by the
+ * verified floor. F is the floor in percent (verifiedFloorBp / 100);
+ * the penalty ramp opens at F = 12 percent and saturates at F = 100
+ * percent, where 88 is the full ramp width:
+ *
+ *   penalty = (max(0, F - 12) / 88) ** 1.6
+ *   margin  = max(0, sliceMicros - jobMicros) * (1 - penalty)
+ *
+ * Inputs must be non-negative integers within the safe integer range;
+ * verifiedFloorBp must be within 0..10000. Returns a float margin in
+ * the same units as the inputs.
+ *
+ * @param {number|bigint|string} verifiedFloorBp
+ * @param {number|bigint|string} jobMicros
+ * @param {number|bigint|string} sliceMicros
+ * @returns {number}
+ */
+export function computeActuarialMargin(verifiedFloorBp, jobMicros, sliceMicros) {
+  for (const [name, v] of [
+    ["verifiedFloorBp", verifiedFloorBp],
+    ["jobMicros", jobMicros],
+    ["sliceMicros", sliceMicros],
+  ]) {
+    if (typeof v === "bigint") {
+      if (v < 0n || v > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new RangeError(`trust-guard: ${name} is outside the safe integer range`);
+      }
+    } else if (!isBoundedInt(v, Number.MAX_SAFE_INTEGER)) {
+      throw new RangeError(`trust-guard: ${name} must be a non-negative integer`);
+    }
+  }
+  if (Number(verifiedFloorBp) > MAX_VERIFIED_FLOOR_BP) {
+    throw new RangeError("trust-guard: verifiedFloorBp must be within 0..10000");
+  }
+  const floorPct = Number(verifiedFloorBp) / 100;
+  const rawMargin = Math.max(0, Number(sliceMicros) - Number(jobMicros));
+  const penalty = Math.pow(Math.max(0, floorPct - 12) / 88, 1.6);
+  return rawMargin * (1 - penalty);
+}
+
+/**
+ * ERC-8183 three-seat independence gate. Returns true only when all of:
+ *  1. jobMicros is a positive integer within the safe range;
+ *  2. the three seats carry pairwise distinct wallets (case-insensitive);
+ *  3. the three seats carry pairwise distinct sponsorCommitments;
+ *  4. the three seats carry pairwise distinct clusterIds;
+ *  5. the evaluator seat holds verifiedFloorBp >= 6000.
+ *
+ * Malformed seats never throw; they simply fail the gate.
+ *
+ * @param {object} client     seat 1: { wallet, sponsorCommitment, clusterId }
+ * @param {object} provider   seat 2: { wallet, sponsorCommitment, clusterId }
+ * @param {object} evaluator  seat 3: adds verifiedFloorBp
+ * @param {number|bigint|string} jobMicros
+ * @returns {boolean}
+ */
+export function verifyThreeSeatIndependence(client, provider, evaluator, jobMicros) {
+  const seats = [client, provider, evaluator];
+  if (!isBoundedInt(jobMicros, Number.MAX_SAFE_INTEGER) || Number(jobMicros) <= 0) {
+    return false;
+  }
+  for (const seat of seats) {
+    if (!seat || typeof seat !== "object") {
+      return false;
+    }
+    if (!isAddressLike(seat.wallet)) {
+      return false;
+    }
+    if (typeof seat.sponsorCommitment !== "string" || seat.sponsorCommitment === "") {
+      return false;
+    }
+    if (seat.clusterId === undefined || seat.clusterId === null || seat.clusterId === "") {
+      return false;
+    }
+  }
+  if (
+    !isBoundedInt(evaluator.verifiedFloorBp, MAX_VERIFIED_FLOOR_BP) ||
+    Number(evaluator.verifiedFloorBp) < ERC8183_MIN_EVALUATOR_FLOOR_BP
+  ) {
+    return false;
+  }
+  const wallets = seats.map((s) => String(s.wallet).toLowerCase());
+  const commitments = seats.map((s) => String(s.sponsorCommitment));
+  const clusters = seats.map((s) => String(s.clusterId));
+  const distinct = (arr) => new Set(arr).size === arr.length;
+  return distinct(wallets) && distinct(commitments) && distinct(clusters);
 }
