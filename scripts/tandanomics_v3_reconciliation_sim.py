@@ -31,10 +31,15 @@ Crown Vault genesis architecture with TandaNomics & TandaRiver v1.0:
   5. Chain-480 exclusive 2-layer World ID Nullifier pull-claims + live claim-time TandaHBS
      re-verification: 100% gaming forfeiture to burn, 50/50 expired split between burn and
      FP Appeal Remediation Buffer (target buffer = N * FP * R / 0.05, <= 5%/epoch FIFO outflow cap).
+  6. HBS_Pass3.13b v3.5 reconciliation (card t_9d121396): g(N) keyed strictly on distinct
+     verified pull-claim nullifiers, CCQC fails closed on missing sponsor nullifier cluster
+     bindings (require_bindings), and the Antibody Bounty H=4 funded 50/50 burn/bounty
+     strictly from slashed author bonds with zero treasury minting.
 """
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import json
 import math
 import pathlib
@@ -157,6 +162,32 @@ def utilization_gate(n_verified_humans: float, k_half: float = UTILIZATION_HALF_
     return n_verified_humans / (n_verified_humans + k_half)
 
 
+# --- HBS_Pass3.13b v3.5 reconciliation constants (card t_9d121396) ---
+ANTIBODY_CLAWBACK_WINDOW_EPOCHS_H = 4
+ANTIBODY_BURN_SHARE = 0.50
+ANTIBODY_BOUNTY_SHARE = 0.50
+# Build order t_9d121396 raises the spec floor (>= 3) to H: the reporter must sit at
+# graph distance >= H from the sponsor nullifier cluster (fail-closed direction).
+ANTIBODY_MIN_REPORTER_GRAPH_DISTANCE = ANTIBODY_CLAWBACK_WINDOW_EPOCHS_H
+
+
+def distinct_verified_nullifiers(claimed_epoch_nullifiers) -> set[str]:
+    """Distinct verified nullifier strings from (epoch, nullifier) claim keys.
+
+    g(N) keys strictly on DISTINCT verified nullifiers: the same nullifier settling
+    across multiple epochs still counts exactly once.
+    """
+    return {str(n).strip().lower() for (_epoch, n) in (claimed_epoch_nullifiers or set()) if str(n or "").strip()}
+
+
+def utilization_gate_from_nullifiers(
+    claimed_epoch_nullifiers,
+    k_half: float = UTILIZATION_HALF_SAT_HUMANS,
+) -> float:
+    """g(N) = N / (N + 5000) keyed strictly on the distinct verified nullifier count."""
+    return utilization_gate(float(len(distinct_verified_nullifiers(claimed_epoch_nullifiers))), k_half)
+
+
 def scheduled_epoch_emission(
     epoch_t: int,
     n_verified_humans: float,
@@ -251,14 +282,25 @@ def _ccqc_cluster_weights(
     concave_fn: Any,
     *,
     cluster_cap: float = 0.0,
+    require_bindings: bool = False,
 ) -> dict[str, float]:
-    """Cluster-First Concave Compression (CCQC): aggregate cluster mass BEFORE concave transform."""
+    """Cluster-First Concave Compression (CCQC): aggregate cluster mass BEFORE concave transform.
+
+    HBS_Pass3.13b: require_bindings=True makes CCQC fail closed on missing sponsor
+    nullifier cluster bindings - an unbound wallet receives zero compression credit
+    with no standalone fallback. The default (False) preserves the legacy standalone
+    measurement mode used by the opus55 falsification gauntlet and the pinned pools.
+    """
     comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
     cluster_sums: dict[str, float] = {}
     for w, val in damped_mass.items():
         if val <= 0.0 or is_hard_excluded_address(w):
             continue
-        cid = comp_map.get(w.lower(), w.lower())
+        cid = comp_map.get(w.lower())
+        if cid is None:
+            if require_bindings:
+                continue  # fail closed: unbound wallets never form their own cluster
+            cid = w.lower()
         cluster_sums[cid] = cluster_sums.get(cid, 0.0) + val
 
     out: dict[str, float] = {}
@@ -266,7 +308,12 @@ def _ccqc_cluster_weights(
         if val <= 0.0 or is_hard_excluded_address(w):
             out[w] = 0.0
             continue
-        cid = comp_map.get(w.lower(), w.lower())
+        cid = comp_map.get(w.lower())
+        if cid is None:
+            if require_bindings:
+                out[w] = 0.0  # fail closed: no sponsor nullifier cluster binding
+                continue
+            cid = w.lower()
         c_total = cluster_sums.get(cid, 0.0)
         if c_total <= 0.0:
             out[w] = 0.0
@@ -731,6 +778,7 @@ def adjudicate_pull_claim(
     live_hbs_attestation: str,
     amount_tanda: float,
     is_expired: bool = False,
+    sponsor_nullifier_cluster: str | None = None,
 ) -> dict[str, Any]:
     """Execute 2-Layer World ID Nullifier Pull-Claim exclusively on Chain 480.
 
@@ -738,6 +786,9 @@ def adjudicate_pull_claim(
     - Hard-excluded addresses (FounderExcluded, Canary HBAs) always return 0 $TANDA claimed.
     - Gaming at claim-time redirects 100% of allocation to TandaToken.burn().
     - Expired inattention past claim window burns 50% and routes 50% to FP Appeal Remediation Buffer.
+    - HBS_Pass3.13b: the settled payload keys g(N) on distinct verified nullifiers and
+      CCQC compression credit fails closed (zero credit, no standalone fallback) when
+      the sponsor nullifier cluster binding is missing.
     """
     if chain_id != WORLD_CHAIN_ID:
         raise ValueError(f"Pull-claims execute exclusively on World Chain {WORLD_CHAIN_ID}, got {chain_id}")
@@ -775,12 +826,122 @@ def adjudicate_pull_claim(
         return {"status": "attestation_hold_deferred", "claimed_tanda": 0.0, "burned_tanda": 0.0, "fp_reserve_added_tanda": 0.0}
 
     claimed_epoch_nullifiers.add(key)
+    binding = str(sponsor_nullifier_cluster or "").strip()
+    strict_weights = _ccqc_cluster_weights(
+        {wallet: amt},
+        {wallet: binding} if binding else None,
+        lambda v: math.log1p(v / 50.0),
+        require_bindings=True,
+    )
+    ccqc_credit = float(strict_weights.get(wallet, strict_weights.get(str(wallet).lower(), 0.0)))
     return {
         "status": "verified_pull_claim_settled",
         "claimed_tanda": amt,
         "burned_tanda": 0.0,
         "fp_reserve_added_tanda": 0.0,
+        "n_distinct_verified_nullifiers": len(distinct_verified_nullifiers(claimed_epoch_nullifiers)),
+        "g_utilization": utilization_gate_from_nullifiers(claimed_epoch_nullifiers),
+        "ccqc_sponsor_bound": bool(binding),
+        "ccqc_compression_credit": ccqc_credit,
+        "ccqc_fail_closed_reason": None if binding else "missing_sponsor_nullifier_cluster_binding",
     }
+
+
+def shortest_graph_distance(adjacency: dict[str, set[str]], source: str, targets) -> int | None:
+    """BFS shortest hop distance from source to the nearest target wallet (None = unreachable)."""
+    src = str(source or "").strip().lower()
+    tgt = {str(t).strip().lower() for t in (targets or ()) if str(t or "").strip()}
+    if not src:
+        return None
+    if src in tgt:
+        return 0
+    norm_adj: dict[str, set[str]] = {}
+    for k, vs in (adjacency or {}).items():
+        norm_adj.setdefault(str(k).strip().lower(), set()).update(str(v).strip().lower() for v in vs)
+    if src not in norm_adj:
+        return None
+    seen = {src}
+    queue: deque[tuple[str, int]] = deque([(src, 0)])
+    while queue:
+        cur, dist = queue.popleft()
+        for nxt in sorted(norm_adj.get(cur, ())):
+            if nxt in tgt:
+                return dist + 1
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append((nxt, dist + 1))
+    return None
+
+
+def settle_antibody_bounty(
+    *,
+    author_wallet: str,
+    reporter_wallet: str,
+    sponsor_cluster_wallets,
+    adjacency: dict[str, set[str]],
+    author_bond_tanda: float,
+    violation_epoch: int,
+    current_epoch: int,
+    clawback_window_epochs_h: int = ANTIBODY_CLAWBACK_WINDOW_EPOCHS_H,
+    min_reporter_graph_distance: int = ANTIBODY_MIN_REPORTER_GRAPH_DISTANCE,
+) -> dict[str, Any]:
+    """Antibody Bounty (HBS_Pass3.13b): H=4 clawback window, funded 50/50 burn/bounty
+    STRICTLY from the author's slashed bond. Zero treasury minting: treasury_minted_tanda
+    is structurally 0.0 and burned + bounty == the slashed bond, every time. The reporter
+    must sit OUTSIDE the sponsor nullifier cluster and at graph distance >= H from it
+    (build order t_9d121396 raises the spec floor of 3 to H). Every gate fails closed.
+    """
+    author = str(author_wallet or "").strip().lower()
+    reporter = str(reporter_wallet or "").strip().lower()
+    cluster = {str(w).strip().lower() for w in (sponsor_cluster_wallets or ()) if str(w or "").strip()}
+    bond = float(author_bond_tanda)
+    out: dict[str, Any] = {
+        "status": "rejected",
+        "author_wallet": author,
+        "reporter_wallet": reporter,
+        "author_bond_slashed_tanda": 0.0,
+        "burned_tanda": 0.0,
+        "bounty_tanda": 0.0,
+        "treasury_minted_tanda": 0.0,
+        "zero_treasury_minting": True,
+        "funding_source": "none",
+        "clawback_window_epochs_h": int(clawback_window_epochs_h),
+        "min_reporter_graph_distance": int(min_reporter_graph_distance),
+        "reporter_graph_distance": None,
+    }
+    if not author or not reporter:
+        out["reject_reason"] = "missing_party"
+        return out
+    if reporter == author:
+        out["reject_reason"] = "reporter_is_author"
+        return out
+    if reporter in cluster:
+        out["reject_reason"] = "reporter_inside_sponsor_cluster"
+        return out
+    if int(current_epoch) - int(violation_epoch) > int(clawback_window_epochs_h):
+        out["reject_reason"] = "clawback_window_expired"
+        return out
+    if bond <= 0.0:
+        out["reject_reason"] = "insufficient_author_bond"
+        return out
+    dist = shortest_graph_distance(adjacency, reporter, cluster)
+    out["reporter_graph_distance"] = dist
+    if dist is None:
+        out["reject_reason"] = "reporter_unreachable_from_sponsor_cluster"
+        return out
+    if dist < int(min_reporter_graph_distance):
+        out["reject_reason"] = "reporter_graph_distance_below_h"
+        return out
+    out.update({
+        "status": "antibody_bounty_settled",
+        "author_bond_slashed_tanda": bond,
+        "burned_tanda": bond * ANTIBODY_BURN_SHARE,
+        "bounty_tanda": bond * ANTIBODY_BOUNTY_SHARE,
+        "treasury_minted_tanda": 0.0,
+        "zero_treasury_minting": True,
+        "funding_source": "slashed_author_bond",
+    })
+    return out
 
 
 def step_fp_insurance_fifo(
@@ -1230,7 +1391,80 @@ def run_selftest() -> int:
     )
     assert regimes["baseline_organic_50yr"]["anchors"][50]["beta"] < BETA_MAX
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 14/14 PASS")
+    # 14. HBS_Pass3.13b v3.5: g(N) on distinct verified nullifiers, CCQC fail-closed,
+    #     Antibody Bounty H=4 funded strictly from slashed author bonds (zero minting)
+    g_set = {(1, "0xN1"), (1, "0xn1"), (2, "0xN2")}
+    assert len(distinct_verified_nullifiers(g_set)) == 2
+    assert abs(utilization_gate_from_nullifiers(g_set) - 2.0 / 5002.0) < 1e-12
+    v35_set: set[tuple[int, str]] = set()
+    v35_ok = adjudicate_pull_claim(
+        wallet="0x5555555555555555555555555555555555555555",
+        chain_id=480,
+        epoch_id=1,
+        world_id_nullifier="0xN9",
+        claimed_epoch_nullifiers=v35_set,
+        live_hbs_attestation="clean_verified",
+        amount_tanda=100.0,
+    )
+    assert v35_ok["n_distinct_verified_nullifiers"] == 1
+    assert v35_ok["ccqc_sponsor_bound"] is False
+    assert v35_ok["ccqc_compression_credit"] == 0.0
+    assert v35_ok["ccqc_fail_closed_reason"] == "missing_sponsor_nullifier_cluster_binding"
+    v35_bound = adjudicate_pull_claim(
+        wallet="0x5555555555555555555555555555555555555555",
+        chain_id=480,
+        epoch_id=2,
+        world_id_nullifier="0xNA",
+        claimed_epoch_nullifiers=v35_set,
+        live_hbs_attestation="clean_verified",
+        amount_tanda=100.0,
+        sponsor_nullifier_cluster="cluster-alpha",
+    )
+    assert v35_bound["ccqc_sponsor_bound"] is True
+    assert v35_bound["ccqc_compression_credit"] > 0.0
+    assert v35_bound["n_distinct_verified_nullifiers"] == 2
+    strict_map = {"0xaaa": "cluster-alpha", "0xbbb": "cluster-alpha"}
+    unbound_w = _ccqc_cluster_weights({"0xccc": 50.0}, strict_map, math.log1p, require_bindings=True)
+    assert unbound_w["0xccc"] == 0.0
+    split_w = _ccqc_cluster_weights({"0xaaa": 25.0, "0xbbb": 25.0}, strict_map, math.log1p, require_bindings=True)
+    whole_w = _ccqc_cluster_weights({"0xaaa": 50.0}, strict_map, math.log1p, require_bindings=True)
+    assert abs((split_w["0xaaa"] + split_w["0xbbb"]) - whole_w["0xaaa"]) < 1e-9
+    adj = {"r4": {"r3"}, "r3": {"r4", "r2"}, "r2": {"r3", "r1"}, "r1": {"r2", "c1"}, "c1": {"r1"}}
+    ab_ok = settle_antibody_bounty(
+        author_wallet="0xauthor",
+        reporter_wallet="r4",
+        sponsor_cluster_wallets={"c1"},
+        adjacency=adj,
+        author_bond_tanda=200.0,
+        violation_epoch=10,
+        current_epoch=14,
+    )
+    assert ab_ok["status"] == "antibody_bounty_settled"
+    assert ab_ok["burned_tanda"] == 100.0 and ab_ok["bounty_tanda"] == 100.0
+    assert ab_ok["treasury_minted_tanda"] == 0.0
+    assert ab_ok["funding_source"] == "slashed_author_bond"
+    ab_late = settle_antibody_bounty(
+        author_wallet="0xauthor",
+        reporter_wallet="r4",
+        sponsor_cluster_wallets={"c1"},
+        adjacency=adj,
+        author_bond_tanda=200.0,
+        violation_epoch=10,
+        current_epoch=15,
+    )
+    assert ab_late["status"] == "rejected" and ab_late["reject_reason"] == "clawback_window_expired"
+    ab_near = settle_antibody_bounty(
+        author_wallet="0xauthor",
+        reporter_wallet="r2",
+        sponsor_cluster_wallets={"c1"},
+        adjacency=adj,
+        author_bond_tanda=200.0,
+        violation_epoch=10,
+        current_epoch=12,
+    )
+    assert ab_near["status"] == "rejected" and ab_near["reject_reason"] == "reporter_graph_distance_below_h"
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 15/15 PASS")
     return 0
 
 
