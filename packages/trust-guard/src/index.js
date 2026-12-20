@@ -261,3 +261,11 @@ export function prePaymentMiddleware(options) {
     };
   };
 }
+
+// Card t_9d12142c (B2A_Pass3.13): Mutual PoT + ERC-8183 Triad skill 9 module.
+export {
+  computeAudienceTaskNonce,
+  computeBilateralActuarialMargin,
+  evaluateErc8183TriadAndMutualPoT,
+  MCP_SKILL_9_ERC8183_TRIAD
+} from "./mpot_triad.mjs";
