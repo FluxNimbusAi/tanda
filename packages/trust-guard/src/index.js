@@ -11,6 +11,7 @@
  *    package and are deliberately absent from it.
  */
 
+import { createHash } from "node:crypto";
 import { verifyTypedData } from "ethers";
 
 export const ATTESTATION_TYPES = {
@@ -66,6 +67,47 @@ export const QUARANTINED_CODES = Object.freeze([
   CODE.CHAIN_MISMATCH,
   CODE.ATTESTATION_QUARANTINED,
 ]);
+
+/**
+ * Audience-committed CTSLP nonce (card t_9d121425, GAUNTLET_Pass1.13).
+ *
+ * Zero EIP-712 struct churn: the attestation struct above is untouched;
+ * the audience-bound nonce is derived outside it as
+ * sha256("TANDAHBS_AUD_V1|" + audienceOrigin + "|" + rawNonce),
+ * returned as bare 64-hex (bytes32 payload without the 0x prefix).
+ */
+export const AUDIENCE_NONCE_PREFIX = "TANDAHBS_AUD_V1";
+export const ERR_AUDIENCE_MISMATCH = "ERR_AUDIENCE_MISMATCH";
+
+export function computeAudienceTaskNonce(audienceOrigin, rawNonce) {
+  if (typeof audienceOrigin !== "string" || audienceOrigin.length === 0) {
+    throw new TypeError("trust-guard: audienceOrigin must be a non-empty string");
+  }
+  if (typeof rawNonce !== "string" || rawNonce.length === 0) {
+    throw new TypeError("trust-guard: rawNonce must be a non-empty string");
+  }
+  const preimage = `${AUDIENCE_NONCE_PREFIX}|${audienceOrigin}|${rawNonce}`;
+  return createHash("sha256").update(preimage, "utf8").digest("hex");
+}
+
+/**
+ * Fail-closed audience check for CTSLP settlement. A nonce signed for
+ * another audience yields ERR_AUDIENCE_MISMATCH; nothing is honored.
+ */
+export function verifyAudienceNonce(audienceOrigin, rawNonce, presentedNonce) {
+  const expected = computeAudienceTaskNonce(audienceOrigin, rawNonce);
+  if (
+    typeof presentedNonce !== "string" ||
+    presentedNonce.toLowerCase() !== expected.toLowerCase()
+  ) {
+    return {
+      ok: false,
+      code: ERR_AUDIENCE_MISMATCH,
+      reason: `audience-bound nonce mismatch for ${audienceOrigin}`,
+    };
+  }
+  return { ok: true, code: "ERR_AUDIENCE_MATCH", reason: "audience-bound nonce verified" };
+}
 
 export function domainFor({ chainId, verifyingContract }) {
   return {
