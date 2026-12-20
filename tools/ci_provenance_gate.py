@@ -33,6 +33,7 @@ Stdlib only; needs `git` on PATH. CI wiring: .github/workflows/ci.yml
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import re
 import shutil
@@ -54,22 +55,83 @@ class OpError(Exception):
     """Operational failure (git missing, bad range) -> exit 2, never fail-open silently."""
 
 
-def git(repo: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+MSYS_PATH_RE = re.compile(r"^/([a-zA-Z])/")
+
+
+def _normalize_path_arg(value):
+    """git-bash (MSYS) leftover paths: /c/Users/x -> C:/Users/x.
+
+    Native git.exe rejects MSYS-style /c/... arguments ("cannot change to").
+    Only strings matching ^/([a-zA-Z])/ are rewritten; refs, flags and
+    already-native paths pass through untouched.
+    """
+    if isinstance(value, str):
+        return MSYS_PATH_RE.sub(lambda m: m.group(1).upper() + ":/", value)
+    return value
+
+
+_GIT_BIN_CACHE = None
+
+
+def _git_bin_candidates():
+    """Git binary resolution chain (HBS Pass 3.13a leg 1, card t_9d121396):
+    1. $TANDA_GIT_BIN override (explicit, trusted)
+    2. hermes tools scan: %LOCALAPPDATA%/hermes/tools/git-*/cmd/git.exe
+       (newest first -- portable builds spawn hooks where ACL-restricted
+       WindowsApps shims die with WinError 5)
+    3. bare "git" on PATH
+    """
+    global _GIT_BIN_CACHE
+    if _GIT_BIN_CACHE:
+        return [_GIT_BIN_CACHE]
+    candidates = []
+    override = os.environ.get("TANDA_GIT_BIN")
+    if override:
+        candidates.append(override)
     try:
-        p = subprocess.run(
-            ["git", "-C", repo, *args],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+        tools_root = os.path.join(
+            os.environ.get("LOCALAPPDATA", ""), "hermes", "tools"
         )
-    except FileNotFoundError as exc:  # pragma: no cover - git missing
-        raise OpError("git executable not found on PATH") from exc
-    if check and p.returncode != 0:
-        raise OpError(
-            f"git {' '.join(args)} -> rc={p.returncode}: {p.stderr.strip()}"
+        candidates.extend(
+            sorted(
+                glob.glob(os.path.join(tools_root, "git-*", "cmd", "git.exe")),
+                key=os.path.getmtime,
+                reverse=True,
+            )
         )
-    return p
+    except OSError:
+        pass
+    candidates.append("git")
+    return candidates
+
+
+def git(repo: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    repo = _normalize_path_arg(repo)
+    args = tuple(_normalize_path_arg(a) for a in args)
+    last_exc = None
+    for candidate in _git_bin_candidates():
+        try:
+            p = subprocess.run(
+                [candidate, "-C", repo, *args],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except OSError as exc:  # FileNotFoundError / WinError 5 access-denied
+            last_exc = exc
+            continue  # next candidate: override -> tools scan -> bare git
+        _GIT_BIN_CACHE = candidate  # memoize the first spawnable build
+        if check and p.returncode != 0:
+            raise OpError(
+                f"git {' '.join(args)} -> rc={p.returncode}: {p.stderr.strip()}"
+            )
+        return p
+    raise OpError(
+        "git executable unusable (TANDA_GIT_BIN -> tools scan -> bare git "
+        f"all failed): {last_exc}"
+    ) from last_exc
+
 
 
 def commit_message(repo: str, sha: str) -> str:
