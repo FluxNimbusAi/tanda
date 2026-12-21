@@ -191,6 +191,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install trust-guard dependencies (ethers for node parity tests)
+        run: npm ci --prefix packages/trust-guard
+
       - name: Nudge engine regression suite
         run: python -m unittest discover -s tests -v
 
