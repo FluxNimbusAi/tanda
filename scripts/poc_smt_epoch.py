@@ -1,26 +1,20 @@
 """Deterministic Sparse Merkle Tree proof of concept for epoch settlement.
 
-Card t_9d121415 (POT_Pass2.13b_GameTheory, owner order d3b0m3n).
-
 Zero dependencies: stdlib hashlib only, no RNG, no network, no Part I
-constants. The tree commits over the canonical settlement tuple
+constants. Preserves the legacy depth=20 uint64 lane for backward test
+compatibility and provides the canonical v3.3 path-compressed depth=256
+uint128 (18-decimal wei) Sparse Merkle Tree keyed by the full 256-bit
+nullifier commitment with TSE-P1-LF and TSE-P1-N0 SHA-256 domain tags.
 
-    (epoch_id, nullifier_commitment, pool1_q, pool2_q, pool3_q)
-
-keyed by the low `depth` bits of the nullifier commitment, so the same
-tuple always produces the same leaf, the same key, and the same root.
-Inclusion proofs carry the leaf plus the sibling path with side flags and
-recompute to the root with plain SHA-256.
-
-This is a design proof of concept for the epoch settlement lane; it is
-deliberately self-contained so the settlement design can be audited in
-isolation before any registry contract lands.
+Hard-enforces 0 TANDA exclusion across all three Sovereign Trinity wallets
+and matches the exact 97-byte leaf preimage published at
+/.well-known/tandapoc-epochs.json.
 """
 
 from __future__ import annotations
 
 import hashlib
-from typing import Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Sequence, TypedDict
 
 ZERO32 = b"\x00" * 32
 LEAF_TAG = b"TSE-P1-LF"  # domain separation tag for leaves
@@ -28,6 +22,17 @@ NODE_TAG = b"TSE-P1-N0"  # domain separation tag for internal nodes
 
 DEFAULT_DEPTH = 20
 MAX_DEPTH = 64
+
+V33_SMT_DEPTH = 256
+UINT128_MAX = (1 << 128) - 1
+LEAF_PREIMAGE_BYTES = 97
+SOVEREIGN_TRINITY_ADDRESSES = (
+    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",  # Founder PoH OG
+    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",  # Flux Standby Canary
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",  # Nimbus Active Attester
+)
+V33_EMPTY_ROOT_DEPTH_256 = "0xd6ef9892e0ead2fcb7d403bd0a17e2394d7fa9a81a1d776055942836bd48cc80"
+V33_SAMPLE_EPOCH1_ROOT = "0x627161af539c190475c307f5ca16aa801bee4e31086bff84253819adef382a81"
 
 
 class ProofStep(TypedDict):
@@ -224,27 +229,270 @@ def verify_inclusion(proof: InclusionProof, root_hex: str) -> bool:
     return "0x" + running.hex() == root_hex
 
 
+class CompressedSibling(TypedDict):
+    level: int  # bit level 0..depth-1 (lsb_first)
+    hash: str   # 0x-prefixed non-empty sibling hash
+
+
+class CompressedInclusionProof(TypedDict):
+    leaf: str
+    root: str
+    siblings: List[CompressedSibling]
+
+
+def _require_u128(name: str, value: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an int")
+    if value < 0 or value > UINT128_MAX:
+        raise ValueError(f"{name} must be within uint128 range")
+    return value
+
+
+def is_sovereign_trinity_subject(subject: str) -> bool:
+    """Return True if subject matches any Sovereign Trinity address (20B or 32B padded)."""
+    if not isinstance(subject, str):
+        return False
+    norm = subject.strip().lower()
+    if norm.startswith("0x"):
+        norm = norm[2:]
+    if len(norm) == 40:
+        return ("0x" + norm) in SOVEREIGN_TRINITY_ADDRESSES
+    if len(norm) == 64 and norm.startswith("00" * 12):
+        return ("0x" + norm[24:]) in SOVEREIGN_TRINITY_ADDRESSES
+    return False
+
+
+def leaf_commitment_u128(
+    epoch_id: int,
+    nullifier_commitment: str,
+    pool1_wei: int,
+    pool2_wei: int,
+    pool3_wei: int,
+) -> bytes:
+    """Canonical 97-byte preimage SHA-256 commitment using uint128 18-decimal wei amounts."""
+    _require_u64("epoch_id", epoch_id)
+    if is_sovereign_trinity_subject(nullifier_commitment):
+        raise ValueError("Sovereign Trinity wallets are permanently excluded at 0 TANDA")
+    nullifier = _require_nullifier(nullifier_commitment)
+    p1 = _require_u128("pool1_wei", pool1_wei)
+    p2 = _require_u128("pool2_wei", pool2_wei)
+    p3 = _require_u128("pool3_wei", pool3_wei)
+    payload = (
+        LEAF_TAG
+        + epoch_id.to_bytes(8, "big")
+        + nullifier
+        + p1.to_bytes(16, "big")
+        + p2.to_bytes(16, "big")
+        + p3.to_bytes(16, "big")
+    )
+    if len(payload) != LEAF_PREIMAGE_BYTES:
+        raise AssertionError(f"expected {LEAF_PREIMAGE_BYTES}-byte leaf preimage, got {len(payload)}")
+    return hashlib.sha256(payload).digest()
+
+
+class PathCompressedSparseMerkleTree:
+    """Path-compressed depth=256 Sparse Merkle Tree keyed by 256-bit nullifier commitment.
+
+    Uses lsb_first bit ordering, TSE-P1-LF leaf domain tag, TSE-P1-N0 node tag,
+    and uint128 18-decimal wei pool balances (matching /.well-known/tandapoc-epochs.json).
+    Hard-enforces 0 TANDA exclusion on all three Sovereign Trinity wallets.
+    """
+
+    def __init__(self, depth: int = V33_SMT_DEPTH) -> None:
+        if isinstance(depth, bool) or not isinstance(depth, int):
+            raise TypeError("depth must be an int")
+        if depth < 1 or depth > V33_SMT_DEPTH:
+            raise ValueError(f"depth must be within 1..{V33_SMT_DEPTH}")
+        self._depth = depth
+        self._leaves: Dict[int, bytes] = {}
+        self._levels: Optional[List[Dict[int, bytes]]] = None
+        self._root_hex: Optional[str] = None
+        empty: List[bytes] = [ZERO32]
+        for _ in range(depth):
+            empty.append(node_hash(empty[-1], empty[-1]))
+        self._empty = empty
+
+    @property
+    def depth(self) -> int:
+        return self._depth
+
+    def empty_root(self) -> str:
+        return "0x" + self._empty[self._depth].hex()
+
+    def _key(self, nullifier_commitment: str) -> int:
+        raw = _require_nullifier(nullifier_commitment)
+        val = int.from_bytes(raw, "big")
+        if self._depth == V33_SMT_DEPTH:
+            return val
+        return val & ((1 << self._depth) - 1)
+
+    def insert(
+        self,
+        epoch_id: int,
+        nullifier_commitment: str,
+        pool1_wei: int,
+        pool2_wei: int,
+        pool3_wei: int,
+        *,
+        subject_address: Optional[str] = None,
+    ) -> None:
+        if subject_address is not None and is_sovereign_trinity_subject(subject_address):
+            raise ValueError("Sovereign Trinity wallets are permanently excluded at 0 TANDA")
+        key = self._key(nullifier_commitment)
+        if key in self._leaves:
+            raise ValueError("duplicate nullifier commitment: double spend attempt")
+        self._leaves[key] = leaf_commitment_u128(
+            epoch_id, nullifier_commitment, pool1_wei, pool2_wei, pool3_wei
+        )
+        self._levels = None
+        self._root_hex = None
+
+    def _build_levels(self) -> List[Dict[int, bytes]]:
+        if self._levels is not None:
+            return self._levels
+        cur: Dict[int, bytes] = dict(self._leaves)
+        levels: List[Dict[int, bytes]] = [cur]
+        if not cur:
+            for level in range(self._depth):
+                cur = {0: self._empty[level + 1]}
+                levels.append(cur)
+        else:
+            for level in range(self._depth):
+                by_parent: Dict[int, Dict[int, bytes]] = {}
+                for pos, h in cur.items():
+                    by_parent.setdefault(pos >> 1, {})[pos & 1] = h
+                nxt: Dict[int, bytes] = {}
+                empty_h = self._empty[level]
+                for parent, kids in by_parent.items():
+                    left = kids.get(0, empty_h)
+                    right = kids.get(1, empty_h)
+                    nxt[parent] = node_hash(left, right)
+                cur = nxt
+                levels.append(cur)
+        root = levels[self._depth]
+        if len(root) != 1 or 0 not in root:
+            raise AssertionError("path-compressed SMT failed to converge to a single root")
+        self._levels = levels
+        self._root_hex = "0x" + next(iter(root.values())).hex()
+        return levels
+
+    def root(self) -> str:
+        self._build_levels()
+        if self._root_hex is None:
+            raise AssertionError("root failed to compute")
+        return self._root_hex
+
+    def compressed_proof(self, nullifier_commitment: str) -> CompressedInclusionProof:
+        key = self._key(nullifier_commitment)
+        if key not in self._leaves:
+            raise KeyError(f"nullifier commitment not present in tree: {nullifier_commitment}")
+        levels = self._build_levels()
+        leaf = self._leaves[key]
+        siblings: List[CompressedSibling] = []
+        pos = key
+        for level in range(self._depth):
+            sh = levels[level].get(pos ^ 1, self._empty[level])
+            if sh != self._empty[level]:
+                siblings.append({"level": level, "hash": "0x" + sh.hex()})
+            pos >>= 1
+        return CompressedInclusionProof(leaf="0x" + leaf.hex(), root=self.root(), siblings=siblings)
+
+
+def verify_compressed_inclusion(
+    leaf_hex: str,
+    nullifier_commitment: str,
+    siblings: Sequence[CompressedSibling],
+    root_hex: str,
+    depth: int = V33_SMT_DEPTH,
+) -> bool:
+    """Recompute path-compressed depth-256 SMT root from leaf and non-empty siblings."""
+    try:
+        raw_n = _require_nullifier(nullifier_commitment)
+        if not isinstance(leaf_hex, str) or not leaf_hex.startswith(("0x", "0X")):
+            return False
+        running = bytes.fromhex(leaf_hex[2:])
+        if len(running) != 32:
+            return False
+        sib_map: Dict[int, bytes] = {}
+        for item in siblings:
+            lv = item["level"]
+            h_hex = item["hash"]
+            if isinstance(lv, bool) or not isinstance(lv, int) or not (0 <= lv < depth) or lv in sib_map:
+                return False
+            if not isinstance(h_hex, str) or not h_hex.startswith(("0x", "0X")):
+                return False
+            h_bytes = bytes.fromhex(h_hex[2:])
+            if len(h_bytes) != 32:
+                return False
+            sib_map[lv] = h_bytes
+        empty: List[bytes] = [ZERO32]
+        for _ in range(depth):
+            empty.append(node_hash(empty[-1], empty[-1]))
+        key = int.from_bytes(raw_n, "big")
+        for lv in range(depth):
+            sib = sib_map.get(lv, empty[lv])
+            running = node_hash(sib, running) if (key >> lv) & 1 else node_hash(running, sib)
+        return "0x" + running.hex() == str(root_hex).lower()
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
+def verifyStewardPocNInfo(manifest, subject):
+    if not isinstance(subject, str) or not subject.startswith(("0x", "0X")): return {"ok": False, "n_info": 0, "reason": "bad_subject"}
+    if subject.lower() in {e["address"].lower() for e in manifest.get("sovereign_trinity_exclusions", [])}: return {"ok": True, "n_info": 0, "excluded": True}
+    row = next((r for r in manifest.get("stewards", []) if r.get("nullifier_commitment", "").lower() == subject.lower()), None)
+    if not row: return {"ok": False, "n_info": 0, "reason": "not_found"}
+    try:
+        smt, n_tag = manifest["smt"], manifest["smt"]["node_tag"].encode()
+        depth, raw_n, ps = int(smt["depth"]), bytes.fromhex(row["nullifier_commitment"][2:]), [int(row[f"pool{i}_wei"]) for i in (1, 2, 3)]
+        if depth != 256 or len(raw_n) != 32 or not (0 <= int(row["epoch_id"]) < (1 << 64)) or not all(0 <= v < (1 << 128) for v in ps): return {"ok": False, "n_info": 0, "reason": "bounds"}
+        empty = [b"\x00" * 32]; [empty.append(hashlib.sha256(n_tag + empty[-1] + empty[-1]).digest()) for _ in range(depth)]
+        leaf = hashlib.sha256(smt["leaf_tag"].encode() + int(row["epoch_id"]).to_bytes(8, "big") + raw_n + b"".join(v.to_bytes(16, "big") for v in ps)).digest()
+        sibs = {int(s["level"]): bytes.fromhex(s["hash"][2:]) for s in row["siblings"]}
+        if "0x" + leaf.hex() != row["leaf"].lower() or len(sibs) != len(row["siblings"]) or not all(0 <= lv < depth and len(h) == 32 for lv, h in sibs.items()): return {"ok": False, "n_info": 0, "reason": "leaf_or_sib"}
+        run, k = leaf, int.from_bytes(raw_n, "big")
+        for lv in range(depth): run = hashlib.sha256(n_tag + (sibs.get(lv, empty[lv]) + run if (k >> lv) & 1 else run + sibs.get(lv, empty[lv]))).digest()
+        return {"ok": "0x" + run.hex() == smt["epoch_root"].lower(), "n_info": row["n_info"], "excluded": False}
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
+
+
 def main() -> int:
-    rows = [
-        (1, "aa" * 32, 100, 200, 300),
-        (1, "bb" * 32, 50, 60, 70),
-        (2, "cc" * 32, 1, 2, 3),
-    ]
-    tree = SparseMerkleTree()
-    for epoch_id, nullifier, p1, p2, p3 in rows:
+    # Verify legacy depth=20 lane stays intact.
+    legacy = SparseMerkleTree()
+    for row in ((1, "aa" * 32, 100, 200, 300), (1, "bb" * 32, 50, 60, 70), (2, "cc" * 32, 1, 2, 3)):
+        legacy.insert(*row)
+    legacy_root = legacy.root()
+    legacy_proof = legacy.inclusion_proof("bb" * 32)
+    assert verify_inclusion(legacy_proof, legacy_root)
+
+    # Verify v3.3 path-compressed depth=256 uint128 wei lane against Epoch 1 golden vectors.
+    stewards = (
+        (1, "0x6e3baf61f849d115315e64332d17a677fc76adfb05ecccd805aeb55ad0543329", 125 * 10**18, 48 * 10**18, 32 * 10**18),
+        (1, "0xfa4bfbb3b13a8d9a80f335aa467fab58b075a9bb7dfc5f63a6e3316885320869", 75 * 10**18, 62 * 10**18, 28 * 10**18),
+        (1, "0x16c29d03ee218f3c73667dbd178387ed5e3cbbe940d33389e5c4178fcc1794a0", 0, 91 * 10**18, 44 * 10**18),
+    )
+    tree = PathCompressedSparseMerkleTree(depth=V33_SMT_DEPTH)
+    assert tree.empty_root() == V33_EMPTY_ROOT_DEPTH_256
+    for epoch_id, nullifier, p1, p2, p3 in stewards:
         tree.insert(epoch_id, nullifier, p1, p2, p3)
+    for addr in SOVEREIGN_TRINITY_ADDRESSES:
+        try:
+            tree.insert(1, "0x" + "00" * 12 + addr[2:], 1, 0, 0)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Trinity wallet {addr} was not rejected")
     root = tree.root()
-    proof = tree.inclusion_proof("bb" * 32)
-    ok = verify_inclusion(proof, root)
-    tampered = InclusionProof(leaf=proof["leaf"], root=proof["root"], path=list(proof["path"]))
-    tampered["path"][0]["hash"] = "0x" + "ff" * 32
-    tampered_ok = verify_inclusion(tampered, root)
-    print(f"depth: {tree.depth}")
-    print(f"rows: {len(rows)}")
-    print(f"root: {root}")
-    print(f"inclusion proof verifies: {ok}")
-    print(f"tampered proof verifies: {tampered_ok}")
-    assert ok and not tampered_ok
+    assert root == V33_SAMPLE_EPOCH1_ROOT, f"unexpected epoch root {root}"
+    proof = tree.compressed_proof(stewards[0][1])
+    ok = verify_compressed_inclusion(proof["leaf"], stewards[0][1], proof["siblings"], root)
+    bad_sibs = [CompressedSibling(level=s["level"], hash="0x" + "ff" * 32) for s in proof["siblings"]]
+    bad_ok = verify_compressed_inclusion(proof["leaf"], stewards[0][1], bad_sibs, root)
+    assert ok and not bad_ok
+    print(f"legacy_depth={legacy.depth} legacy_root={legacy_root}")
+    print(f"v33_depth={tree.depth} leaf_bytes={LEAF_PREIMAGE_BYTES} v33_root={root}")
+    print(f"compressed_siblings={len(proof['siblings'])} verifies={ok} tampered_verifies={bad_ok}")
+    print("trinity_zero_tanda_exclusions=3/3 PASS")
     return 0
 
 

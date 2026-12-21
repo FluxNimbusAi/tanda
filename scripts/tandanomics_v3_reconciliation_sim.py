@@ -88,6 +88,25 @@ POC_POOL_WEIGHTS: dict[str, float] = {
     "tandasave_stewardship": 0.25,
 }
 
+# v3.3 GTM per-pool saturation valves W_p / (W_p + K_p) and Unified Pool 1 lanes
+POOL1_SATURATION_VALVE_K1 = 25.0
+POOL_SATURATION_VALVE_K: dict[str, float] = {
+    "kaizen_builder": POOL1_SATURATION_VALVE_K1,
+    "diverse_escrow": 50.0,
+    "tandasave_stewardship": 50.0,
+}
+LANE_1A_BUILDER_PHI_B = 0.70
+LANE_1A_EVALUATOR_SHARE = 0.15
+LANE_1A_ANTIBODY_RESERVE_SHARE = 0.15
+RECIPROCITY_KAPPA_DEFAULT = 2.0
+LANE_1B_SCOUT_SHARE = 0.25
+LANE_1B_HEALER_SHARE = 0.60
+LANE_1B_EVALUATOR_SHARE = 0.15
+LANE_1B_OPEN_SNIPER_WINDOW_HOURS = 24
+LANE_1B_SOCKPUPPET_NEG_EV_SNIPE_THRESHOLD = 0.25
+CHAR_RCR_WINDOW_EPOCHS = 26
+CHAR_RCR_RELAY_CAP_MULTIPLE = 3.0
+
 ARTIFACT_CLASS_WEIGHTS: dict[str, float] = {
     "protocol_security": 3.0,
     "ux_accessibility": 2.0,
@@ -418,6 +437,218 @@ def compute_kaizen_shapley_pool(
     }
 
 
+def pool_saturation_valve(w_pool: float, k_pool: float = POOL1_SATURATION_VALVE_K1) -> float:
+    """Michaelis-Menten per-pool saturation valve W_p / (W_p + K_p) in [0, 1)."""
+    if k_pool <= 0.0:
+        raise ValueError("k_pool must be strictly positive")
+    w = max(0.0, float(w_pool))
+    return w / (w + float(k_pool)) if w > 0.0 else 0.0
+
+
+def apply_pool_saturation_budget(
+    pool_ceiling_tanda: float,
+    w_pool: float,
+    k_pool: float = POOL1_SATURATION_VALVE_K1,
+) -> dict[str, float]:
+    """Scale a pool ceiling by W_p / (W_p + K_p) and retain remainder inside Vault."""
+    ceil = max(0.0, float(pool_ceiling_tanda))
+    valve = pool_saturation_valve(w_pool, k_pool)
+    released = ceil * valve
+    return {
+        "pool_ceiling_tanda": ceil,
+        "w_pool": max(0.0, float(w_pool)),
+        "k_pool": float(k_pool),
+        "valve": valve,
+        "released_budget_tanda": released,
+        "vault_retained_tanda": ceil - released,
+    }
+
+
+def reciprocity_damping_weight(
+    mutual_pair_reviews_r: float,
+    kappa: float = RECIPROCITY_KAPPA_DEFAULT,
+) -> float:
+    """Evaluator reciprocity damping weight w_j = 1 / (1 + kappa * r^2)."""
+    r = max(0.0, float(mutual_pair_reviews_r))
+    k = max(0.0, float(kappa))
+    return 1.0 / (1.0 + k * (r * r))
+
+
+def lane_1b_sockpuppet_expected_share(p_snipe: float) -> float:
+    """Expected share for sockpuppet scouting under 24h open-registry sniper window.
+
+    Equals 0.25 * p + 0.85 * (1 - p) = 0.85 - 0.60 * p: equals Lane 1A phi_b = 0.70
+    at p_snipe = 0.25 and falls strictly below 0.70 for every p_snipe > 0.25.
+    """
+    p = max(0.0, min(1.0, float(p_snipe)))
+    return LANE_1B_SCOUT_SHARE * p + (LANE_1B_SCOUT_SHARE + LANE_1B_HEALER_SHARE) * (1.0 - p)
+
+
+def compute_unified_pool1_kaizen(
+    pool1_ceiling_tanda: float,
+    artifacts: list[dict[str, Any]],
+    *,
+    k1: float = POOL1_SATURATION_VALVE_K1,
+    kappa: float = RECIPROCITY_KAPPA_DEFAULT,
+    component_by_wallet: dict[str, str] | None = None,
+    eta_by_wallet: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Unified Pool 1 (40%): saturation valve + Lane 1A Direct Build + Lane 1B Healing.
+
+    - Lane 1A Direct Build: 70% Builder (phi_b=0.70), 15% Evaluator damped by
+      w_j = 1 / (1 + kappa * r^2), and 15% H=4 Antibody Reserve.
+    - Lane 1B Falsification/Healing: 25% Scout, 60% Healer, and 15% Evaluator
+      under disjoint lineage and >= 24h open-registry sniper window. Self-heals
+      or sub-24h sniper windows collapse deterministically into Lane 1A so
+      sockpuppet scouting is negative-EV above 25% snipe probability.
+    """
+    comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
+    eta_map = {k.lower(): sybil_damping_eta(v) for k, v in (eta_by_wallet or {}).items()}
+
+    def _lineage(addr: str) -> str:
+        norm = addr.strip().lower()
+        return str(comp_map.get(norm, norm)).strip().lower()
+
+    # Track mutual review pairs to compute r_j reciprocity count cleanly.
+    review_counts: dict[tuple[str, str], int] = {}
+    for art in artifacts:
+        if not bool(art.get("merged", False)):
+            continue
+        owner = str(art.get("healer") or art.get("builder") or "").strip().lower()
+        if not owner:
+            continue
+        for ev in (art.get("reviewers") or art.get("evaluators") or []):
+            ev_lo = str(ev).strip().lower()
+            if ev_lo and ev_lo != owner:
+                review_counts[(ev_lo, owner)] = review_counts.get((ev_lo, owner), 0) + 1
+
+    raw_scores: dict[str, float] = {}
+    total_w_art = 0.0
+    lane_1a_w = 0.0
+    lane_1b_w = 0.0
+    lane_1a_count = 0
+    lane_1b_count = 0
+    collapsed_self_heals = 0
+
+    for art in artifacts:
+        actor = str(art.get("healer") or art.get("builder") or "").strip()
+        scout = str(art.get("scout") or "").strip()
+        evals = [str(e).strip() for e in (art.get("evaluators") or art.get("reviewers") or []) if str(e).strip()]
+        for w in ([actor] if actor else []) + ([scout] if scout else []) + evals:
+            raw_scores.setdefault(w, 0.0)
+        if not bool(art.get("merged", False)) or not actor or is_hard_excluded_address(actor):
+            continue
+        if bool(art.get("is_hba", False)) or art.get("is_poh_verified") is False:
+            continue
+        if not bool(art.get("mdl_cleared", True)):
+            continue
+        art_cls = str(art.get("artifact_class", "docs_i18n"))
+        cls_w = ARTIFACT_CLASS_WEIGHTS.get(art_cls, 0.0)
+        effort = max(0.0, float(art.get("effort_units", 0.0)))
+        w_art = cls_w * min(5.0, effort) * STRICT_HUMAN_LAMBDA
+        if w_art <= 0.0:
+            continue
+
+        valid_evals: list[tuple[str, float]] = []
+        seen_e: set[str] = set()
+        for e in evals:
+            e_lo = e.lower()
+            if not e or e_lo == actor.lower() or is_hard_excluded_address(e) or e_lo in seen_e:
+                continue
+            seen_e.add(e_lo)
+            r_mutual = float(min(review_counts.get((e_lo, actor.lower()), 0), review_counts.get((actor.lower(), e_lo), 0)))
+            valid_evals.append((e, reciprocity_damping_weight(r_mutual, kappa)))
+        valid_evals = valid_evals[:KAIZEN_MAX_REVIEWERS_M]
+        if not valid_evals:
+            continue
+
+        total_w_art += w_art
+        wants_1b = str(art.get("lane", "")).upper() == "1B" or bool(scout)
+        sniper_h = float(art.get("open_sniper_window_hours", LANE_1B_OPEN_SNIPER_WINDOW_HOURS))
+        eval_lineages = {_lineage(e) for e, _ in valid_evals}
+        disjoint_ok = (
+            bool(scout)
+            and not is_hard_excluded_address(scout)
+            and scout.lower() != actor.lower()
+            and _lineage(scout) != _lineage(actor)
+            and _lineage(scout) not in eval_lineages
+            and _lineage(actor) not in eval_lineages
+            and sniper_h >= float(LANE_1B_OPEN_SNIPER_WINDOW_HOURS)
+        )
+
+        if wants_1b and disjoint_ok:
+            lane_1b_count += 1
+            lane_1b_w += w_art
+            raw_scores[scout] += w_art * LANE_1B_SCOUT_SHARE
+            raw_scores[actor] += w_art * LANE_1B_HEALER_SHARE
+            eval_pool = w_art * LANE_1B_EVALUATOR_SHARE
+        else:
+            if wants_1b:
+                collapsed_self_heals += 1
+            lane_1a_count += 1
+            lane_1a_w += w_art
+            raw_scores[actor] += w_art * LANE_1A_BUILDER_PHI_B
+            eval_pool = w_art * LANE_1A_EVALUATOR_SHARE
+
+        w_sum = sum(wt for _, wt in valid_evals)
+        if w_sum > 0.0:
+            for e, wt in valid_evals:
+                raw_scores[e] += eval_pool * (wt / w_sum)
+
+    valve_info = apply_pool_saturation_budget(pool1_ceiling_tanda, total_w_art, k1)
+    released = valve_info["released_budget_tanda"]
+    antibody_share_frac = ((lane_1a_w * LANE_1A_ANTIBODY_RESERVE_SHARE) / total_w_art) if total_w_art > 0.0 else 0.0
+    antibody_reserve_tanda = released * antibody_share_frac
+    distributable = max(0.0, released - antibody_reserve_tanda)
+
+    damped = {
+        w: (0.0 if is_hard_excluded_address(w) else val * eta_map.get(w.lower(), 1.0))
+        for w, val in raw_scores.items()
+    }
+    compressed = _ccqc_cluster_weights(damped, component_by_wallet, math.log1p)
+    allocations = _normalize_scores_to_budget(compressed, distributable)
+    return {
+        "pool": "unified_kaizen_pool1",
+        "pool_ceiling_tanda": float(pool1_ceiling_tanda),
+        "saturation_valve": valve_info["valve"],
+        "released_budget_tanda": released,
+        "vault_retained_tanda": valve_info["vault_retained_tanda"],
+        "antibody_reserve_tanda": antibody_reserve_tanda,
+        "distributable_budget_tanda": distributable,
+        "total_w_art": total_w_art,
+        "lane_1a_count": lane_1a_count,
+        "lane_1b_count": lane_1b_count,
+        "collapsed_self_heals": collapsed_self_heals,
+        "kaizen_maturation_epochs_h": KAIZEN_MATURATION_EPOCHS_H,
+        "allocations_tanda": allocations,
+    }
+
+
+def compute_char_rcr_cap(
+    epoch_inflow_history_usdc: list[float],
+    relay_volume_usdc: float,
+    *,
+    window_epochs: int = CHAR_RCR_WINDOW_EPOCHS,
+    relay_cap_multiple: float = CHAR_RCR_RELAY_CAP_MULTIPLE,
+) -> dict[str, float]:
+    """Pool 2 CHAR-RCR 26-epoch rolling high-water mark (3.00x multi-hop relay cap)."""
+    hist = [max(0.0, float(x)) for x in (epoch_inflow_history_usdc or [])[-int(window_epochs):]]
+    hwm = max(hist) if hist else 0.0
+    cap = float(relay_cap_multiple) * hwm
+    vol = max(0.0, float(relay_volume_usdc))
+    clamped = min(vol, cap)
+    scale = (clamped / vol) if vol > 0.0 else 0.0
+    return {
+        "window_epochs": float(window_epochs),
+        "relay_cap_multiple": float(relay_cap_multiple),
+        "hwm_26_usdc": hwm,
+        "relay_cap_usdc": cap,
+        "requested_relay_volume_usdc": vol,
+        "clamped_relay_volume_usdc": clamped,
+        "effective_rcr_scale": scale,
+    }
+
+
 def compute_diverse_escrow_pool(
     epoch_budget: float,
     settlements: list[dict[str, Any]],
@@ -426,6 +657,8 @@ def compute_diverse_escrow_pool(
     eta_by_wallet: dict[str, float] | None = None,
     dust_floor_usdc: float = 5.0,
     component_cap_weight: float = 2.0,
+    char_rcr_history_by_wallet: dict[str, list[float]] | None = None,
+    char_rcr_relay_cap_multiple: float = CHAR_RCR_RELAY_CAP_MULTIPLE,
 ) -> dict[str, Any]:
     """Pool 2 (35%): RCR-weighted Diverse Escrow Pool + CCQC + 0.5*w_amt two-sided credit + sink fix.
 
@@ -435,9 +668,11 @@ def compute_diverse_escrow_pool(
     - Credits 0.5 * w_amt to each side of a settled escrow (sum conserved to 1.0 * w_amt), normalizes
       multi-wallet sybil cluster -> external hub sink fan-out, and applies Cluster-First Concave
       Compression (CCQC) so 50-wallet splitting converges strictly to 1.00x.
+    - Optional char_rcr_history_by_wallet enforces the 26-epoch rolling high-water mark (3.00x cap).
     """
     comp_map = {k.lower(): v for k, v in (component_by_wallet or {}).items()}
     eta_map = {k.lower(): sybil_damping_eta(v) for k, v in (eta_by_wallet or {}).items()}
+    char_hist_map = {k.lower(): v for k, v in (char_rcr_history_by_wallet or {}).items()}
     pair_micro_buckets: dict[tuple[str, str, str], dict[str, Any]] = {}
     qualifying_records: list[dict[str, Any]] = []
     all_wallets: set[str] = set()
@@ -470,6 +705,30 @@ def compute_diverse_escrow_pool(
             qualifying_records.append(bucket)
         else:
             dropped_dust_count += 1
+
+    # Apply optional CHAR-RCR 26-epoch rolling high-water mark (3.00x relay cap) per sender.
+    char_rcr_clamped_senders = 0
+    if char_hist_map:
+        sender_totals: dict[str, float] = {}
+        for rec in qualifying_records:
+            s_lo = rec["sender"].lower()
+            sender_totals[s_lo] = sender_totals.get(s_lo, 0.0) + rec["rcr_weighted_amt"]
+        sender_scale: dict[str, float] = {}
+        for s_lo, total_out in sender_totals.items():
+            if s_lo in char_hist_map:
+                cap_info = compute_char_rcr_cap(
+                    char_hist_map[s_lo],
+                    total_out,
+                    window_epochs=CHAR_RCR_WINDOW_EPOCHS,
+                    relay_cap_multiple=char_rcr_relay_cap_multiple,
+                )
+                sender_scale[s_lo] = cap_info["effective_rcr_scale"]
+                if cap_info["effective_rcr_scale"] < 1.0:
+                    char_rcr_clamped_senders += 1
+        for rec in qualifying_records:
+            s_lo = rec["sender"].lower()
+            if s_lo in sender_scale:
+                rec["rcr_weighted_amt"] *= sender_scale[s_lo]
 
     # Track cluster size and multi-wallet sybil -> external sink fan-out to prevent sink inflation
     cluster_members: dict[str, set[str]] = {}
@@ -521,6 +780,9 @@ def compute_diverse_escrow_pool(
         "budget_tanda": float(epoch_budget),
         "grouped_qualifying_records": len(qualifying_records),
         "dropped_dust_groups": dropped_dust_count,
+        "char_rcr_window_epochs": CHAR_RCR_WINDOW_EPOCHS,
+        "char_rcr_relay_cap_multiple": float(char_rcr_relay_cap_multiple),
+        "char_rcr_clamped_senders": char_rcr_clamped_senders,
         "ccqc_enabled": True,
         "allocations_tanda": allocations,
     }
@@ -541,9 +803,9 @@ def compute_tandasave_stewardship_pool(
     component_by_wallet: dict[str, str] | None = None,
     eta_by_wallet: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Pool 3 (25%): TandaSave Stewardship Pool using min(7d TWAB, Quantile_0.20,7d) + CCQC sqrt.
+    """Pool 3 (25%): TandaSave Stewardship Pool using min(7d TWAB, 168h Share-Unit CVaR_0.10) + CCQC sqrt.
 
-    - Quantile_0.20,7d drops 1-minute flash deposits AND 50.01% half-week step waves to 0.0.
+    - Lower tail threshold drops 1-minute flash deposits AND 50.01% half-week step waves to 0.0.
     - Cluster-First Concave Compression (CCQC) sums cluster balances before sqrt() -> 1.00x split invariance.
     - Non-PoH, HBAs (lambda=0), or hard-excluded wallets earn strictly 0.0.
     """
@@ -596,11 +858,28 @@ def allocate_epoch_poc_pools(
     save_positions: list[dict[str, Any]],
     component_by_wallet: dict[str, str] | None = None,
     eta_by_wallet: dict[str, float] | None = None,
+    use_v33_unified_lanes: bool = False,
+    char_rcr_history_by_wallet: dict[str, list[float]] | None = None,
 ) -> dict[str, Any]:
     """Split E_t strictly 40% Kaizen / 35% Diverse Escrow / 25% TandaSave Stewardship."""
     b_kaizen = total_epoch_emission_tanda * POC_POOL_WEIGHTS["kaizen_builder"]
     b_escrow = total_epoch_emission_tanda * POC_POOL_WEIGHTS["diverse_escrow"]
     b_save = total_epoch_emission_tanda * POC_POOL_WEIGHTS["tandasave_stewardship"]
+    pool1 = (
+        compute_unified_pool1_kaizen(
+            b_kaizen,
+            kaizen_artifacts,
+            component_by_wallet=component_by_wallet,
+            eta_by_wallet=eta_by_wallet,
+        )
+        if use_v33_unified_lanes
+        else compute_kaizen_shapley_pool(
+            b_kaizen,
+            kaizen_artifacts,
+            component_by_wallet=component_by_wallet,
+            eta_by_wallet=eta_by_wallet,
+        )
+    )
     return {
         "total_epoch_emission_tanda": float(total_epoch_emission_tanda),
         "pool_budgets_tanda": {
@@ -608,17 +887,13 @@ def allocate_epoch_poc_pools(
             "diverse_escrow": b_escrow,
             "tandasave_stewardship": b_save,
         },
-        "kaizen_builder": compute_kaizen_shapley_pool(
-            b_kaizen,
-            kaizen_artifacts,
-            component_by_wallet=component_by_wallet,
-            eta_by_wallet=eta_by_wallet,
-        ),
+        "kaizen_builder": pool1,
         "diverse_escrow": compute_diverse_escrow_pool(
             b_escrow,
             escrow_settlements,
             component_by_wallet=component_by_wallet,
             eta_by_wallet=eta_by_wallet,
+            char_rcr_history_by_wallet=char_rcr_history_by_wallet,
         ),
         "tandasave_stewardship": compute_tandasave_stewardship_pool(
             b_save,
@@ -1464,7 +1739,81 @@ def run_selftest() -> int:
     )
     assert ab_near["status"] == "rejected" and ab_near["reject_reason"] == "reporter_graph_distance_below_h"
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 15/15 PASS")
+    # 15. v3.3 GTM: per-pool saturation valve (K_1=25), Unified Pool 1 (Lane 1A 70/15/15
+    #     + reciprocity damping, Lane 1B 25/60/15 disjoint + self-heal collapse + neg-EV > 0.25),
+    #     and Pool 2 CHAR-RCR 26-epoch rolling high-water mark (3.00x relay cap).
+    assert abs(pool_saturation_valve(25.0, 25.0) - 0.5) < 1e-12
+    assert reciprocity_damping_weight(0.0, 2.0) > reciprocity_damping_weight(2.0, 2.0)
+    assert abs(lane_1b_sockpuppet_expected_share(0.25) - 0.70) < 1e-12
+    assert lane_1b_sockpuppet_expected_share(0.26) < 0.70
+    u_pool1 = compute_unified_pool1_kaizen(
+        4000.0,
+        [
+            {
+                "lane": "1A",
+                "builder": "0xbuilder_a",
+                "evaluators": ["0xeval_1"],
+                "merged": True,
+                "artifact_class": "protocol_security",
+                "effort_units": 5.0,
+            },
+            {
+                "lane": "1B",
+                "scout": "0xscout_x",
+                "healer": "0xhealer_y",
+                "evaluators": ["0xeval_2"],
+                "open_sniper_window_hours": 24,
+                "merged": True,
+                "artifact_class": "protocol_security",
+                "effort_units": 5.0,
+            },
+            {
+                "lane": "1B",
+                "scout": "0xsock_a",
+                "healer": "0xsock_b",
+                "evaluators": ["0xeval_3"],
+                "open_sniper_window_hours": 24,
+                "merged": True,
+                "artifact_class": "ux_accessibility",
+                "effort_units": 2.0,
+            },
+        ],
+        component_by_wallet={
+            "0xsock_a": "sock_cluster",
+            "0xsock_b": "sock_cluster",
+        },
+    )
+    assert u_pool1["lane_1b_count"] == 1
+    assert u_pool1["lane_1a_count"] == 2
+    assert u_pool1["collapsed_self_heals"] == 1
+    assert u_pool1["allocations_tanda"]["0xsock_a"] == 0.0
+    assert u_pool1["allocations_tanda"]["0xsock_b"] > 0.0
+    assert u_pool1["antibody_reserve_tanda"] > 0.0
+    assert abs(
+        sum(u_pool1["allocations_tanda"].values())
+        + u_pool1["antibody_reserve_tanda"]
+        + u_pool1["vault_retained_tanda"]
+        - 4000.0
+    ) < 1e-6
+
+    rcr_cap = compute_char_rcr_cap([100.0] * 26 + [10.0], 500.0)
+    assert rcr_cap["hwm_26_usdc"] == 100.0
+    assert rcr_cap["relay_cap_usdc"] == 300.0
+    assert rcr_cap["clamped_relay_volume_usdc"] == 300.0
+    assert abs(rcr_cap["effective_rcr_scale"] - 0.6) < 1e-12
+    rcr_pool2 = compute_diverse_escrow_pool(
+        3500.0,
+        [
+            {"sender": "0xrelay", "receiver": "0xpeer_a", "amount_usdc": 600.0, "rcr": 1.0},
+            {"sender": "0xsteady_p2", "receiver": "0xpeer_b", "amount_usdc": 100.0, "rcr": 1.0},
+        ],
+        char_rcr_history_by_wallet={"0xrelay": [50.0] * 26},
+    )
+    assert rcr_pool2["char_rcr_clamped_senders"] == 1
+    assert rcr_pool2["char_rcr_window_epochs"] == 26
+    assert rcr_pool2["char_rcr_relay_cap_multiple"] == 3.0
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 16/16 PASS")
     return 0
 
 
