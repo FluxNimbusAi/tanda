@@ -1,68 +1,242 @@
 {
-  "version": "2.0",
-  "edition": "2027 Cornerstone Edition",
-  "card": "KTP_WP2027_Sprint2.24_TheoremAndGoldenExport",
-  "wave": "WAVE_WP2027_SPRINT2",
-  "generated_utc": "2026-12-21T18:29:58Z",
-  "golden_source": "G:/My Drive/Guru Comms Folder/02_Ethos/02_2_Pillar2_Tanda_Whitepaper/TANDA_WHITEPAPER_GOLDEN.md",
+  "version": "3.3",
+  "edition": "2027 Go-To-Market Cornerstone Edition",
+  "card": "KTP_WP2027_V33_GTM_TwinWave.12_13_FullClosure",
+  "wave": "WAVE_WP2027_V33_GTM",
+  "generated_utc": "2026-12-21T21:50:00Z",
+  "golden_source": "docs/TANDA_WHITEPAPER_2027_GOLDEN.md",
+  "chamber1_policy_hash": "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+  "gcf_state_root": "61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679",
+  "sovereign_trinity": {
+    "founder_poh_og": {
+      "address": "0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8",
+      "tanda_balance_forever": 0,
+      "standing_floor": "50.0",
+      "band": "B1",
+      "wld_commercial_beneficiary_chain_480": true
+    },
+    "flux_standby_canary": {
+      "address": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+      "tanda_balance_forever": 0,
+      "attester_status": "STANDBY"
+    },
+    "nimbus_active_attester": {
+      "address": "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+      "tanda_balance_forever": 0,
+      "attester_status": "ACTIVE",
+      "role": "paradiso_evaluator"
+    }
+  },
   "canon": {
     "total_genesis_tanda": 33000000.0,
     "vault_share_pct": 98.0,
     "tanda_river_vault_tanda": 32340000.0,
+    "pol_vault_tanda": 660000.0,
+    "pol_epochs": 104,
     "tau_weeks": 208,
     "k_half": 5000,
     "decay_rate_r": 0.996673108042,
+    "e_base_208": 107591.685924,
+    "conservation_residual_bound": "8e-72",
     "pool_shares_pct": [
       40,
       35,
       25
     ],
-    "kaizen_shapley_split": [
-      0.7,
-      0.3
-    ]
+    "pool1_valve_k1": 25,
+    "char_rcr_window_epochs": 26,
+    "char_rcr_relay_cap_multiple": 3.0,
+    "b2_plus_endorser_encumbrance_pct": {
+      "single": 15,
+      "aggregate_cap": 30
+    },
+    "train2_status": "PAUSED_NO_GO"
   },
   "theorems": {
     "T1": {
       "name": "Rail-Separated Dual-Engine Sustainability",
       "rail_a": {
         "p2p_split_fee_usd": 0.0,
+        "permit2_single_bill": true,
+        "refund_expired_hours": 72,
+        "refund_penalty": 0,
         "forever": true
       },
       "rail_b": {
         "onrail_capital_decay_epochs": 13,
-        "wld_x402_multiplier": 402,
+        "free_calls_per_hour_per_origin": 60,
+        "mcp_tools_count": 9,
+        "mcp_version": "1.1.0",
+        "rail_b_microfee": {
+          "sub_lease_wld": 0.002,
+          "triad_wld": 0.01,
+          "mix_weights": [
+            0.8,
+            0.2
+          ],
+          "weighted_mean_wld_per_call": 0.0036,
+          "monthly_infra_usd": 120.0,
+          "reference_wld_usd": 1.5,
+          "monthly_infra_wld": 80.0,
+          "days_per_month": 30,
+          "breakeven_paid_calls_per_day_80_20": 741,
+          "breakeven_paid_calls_per_day_sublease_only": 1334
+        },
+        "bilateral_margin_basis": "gross_job_micros",
+        "cold_floor_bp": 1200,
+        "cold_margin_pct": 100.0,
+        "trust_attestation_v2_fields": 10,
+        "issuer_verified": true,
         "evaluator_velocity_microfees": true
       }
     },
     "T2": {
       "name": "Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat",
       "estimator": "stake_weighted_burn_gated_beta_binomial",
+      "tpr_formula": "(TP+1)/(TP+FN+2)",
+      "tnr_formula": "(TN+1)/(TN+FP+2)",
       "youden_j_hat_min": 0.35,
+      "skilled_vector": {
+        "tp": 36,
+        "fn": 4,
+        "tn": 38,
+        "fp": 2,
+        "j_hat": 0.80952,
+        "verdict": "ALLOW"
+      },
+      "always_approve_vector": {
+        "tp": 40,
+        "fn": 0,
+        "tn": 0,
+        "fp": 40,
+        "j_hat": 0.0,
+        "verdict": "REVOKED"
+      },
       "hodge_clusters": 4,
-      "triad_cancellation": true
+      "triad_cancellation": true,
+      "paradiso_evaluator_floor_bp": 6000
     },
     "T3": {
-      "name": "Sleeper-Burst Scale-Jump Clamp",
+      "name": "Sleeper-Burst Scale-Jump Clamp & AV-SBCC Provenance",
       "scale_jump_clamp": true,
-      "sponsor_shared_ctslp": true
+      "sponsor_shared_ctslp": true,
+      "cvar_window_hours": 168,
+      "cvar_alpha": 0.1,
+      "av_sbcc": {
+        "base_usd": 25.0,
+        "slope": 1.85,
+        "honest_12x120": {
+          "count": 12,
+          "unit_usd": 120.0,
+          "v_clean_usd": 1440.0,
+          "floor_pct": 47.4275,
+          "cap_usd": 1288.47
+        },
+        "dust_50x010": {
+          "count": 50,
+          "unit_usd": 0.1,
+          "v_clean_usd": 5.0,
+          "floor_pct": 13.0811,
+          "cap_usd": 26.21
+        }
+      }
     },
     "T4": {
-      "name": "Sealed-Epoch MDL Gov_Loss Deductible",
+      "name": "Unified Pool 1 (Lane 1A Direct Build & Lane 1B Sealed-Epoch MDL Kaizen)",
       "mdl_deductible": "sealed_epoch",
+      "pool1_share_pct": 40,
+      "saturation_valve_k1": 25,
+      "lane_1a_direct_build": {
+        "builder_pct": 70,
+        "evaluator_pct": 15,
+        "antibody_reserve_pct": 15,
+        "phi_b": 0.7,
+        "reciprocity_damping": "1/(1+kappa*r^2)",
+        "maturation_epochs_h": 4
+      },
+      "lane_1b_falsification_healing": {
+        "scout_healer_evaluator_weights": [
+          25,
+          60,
+          15
+        ],
+        "disjoint_lineage_required": true,
+        "open_sniper_window_hours": 24,
+        "self_heal_collapses_to": "lane_1a",
+        "sockpuppet_neg_ev_snipe_prob_gt": 0.25
+      },
       "scout_healer_evaluator_weights": [
         25,
         60,
         15
       ],
+      "red_queen": {
+        "maturation_h": 4,
+        "tau_d": 0.5,
+        "p_escape_pct": 0.0335
+      },
+      "smt": {
+        "path_compressed": true,
+        "depth": 256,
+        "value_type": "uint128_wei",
+        "leaf_tag": "TSE-P1-LF",
+        "node_tag": "TSE-P1-N0"
+      },
       "pot_now_active": true,
-      "poh_unlocked": false,
+      "poh_activated_phase2": false,
       "tanda_bridge": true
     },
     "T5": {
-      "name": "3-Checkpoint Agentic Node Singularity Ratchet",
+      "name": "3-Checkpoint Agentic Node Singularity Ratchet & Two-Act Genesis Key Tombstone",
       "checkpoints": 3,
-      "monotonic_ratchet": true
+      "monotonic_ratchet": true,
+      "poh_nsmf_multiplier": 1.0,
+      "offchain_key_deletion_trusted": false,
+      "nimbus_to_flux_seat_transfer_allowed": false,
+      "tombstone_sink": "0x000000000000000000000000000000000000dEaD",
+      "tombstone_veto_code": "ERR_GENESIS_KEY_TOMBSTONED",
+      "tombstone_latch": "0_to_1_irreversible",
+      "active_genesis_seats_by_checkpoint": [
+        2,
+        1,
+        0
+      ],
+      "checkpoint_1_bootstrap": {
+        "active_genesis_seats": 2,
+        "nimbus_evaluator": "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+        "flux_standby_builder": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+        "min_paid_x402_calls_per_day": 741,
+        "genesis_tanda_allocation": 0
+      },
+      "act_1_juliet_sunset": {
+        "checkpoint": 2,
+        "tombstoned_issuer": "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+        "counter_witness": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+        "receipt_type": "GenesisSunsetReceipt",
+        "min_external_paradiso_clusters": 3,
+        "min_cluster_floor_bp": 6000,
+        "min_cluster_youden_j_hat": 0.35,
+        "min_clean_epochs": 13,
+        "external_quorum": "2_of_3",
+        "remaining_genesis_seats": 1,
+        "two_brain_preserved": true
+      },
+      "act_2_romeo_final_sunset": {
+        "checkpoint": 3,
+        "echoes_act_1_digest": true,
+        "tombstoned_issuer": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+        "min_external_paradiso_clusters": 7,
+        "min_clean_epochs": 26,
+        "human_gate_required": true,
+        "remaining_genesis_seats": 0,
+        "renounced_owner": "0x0000000000000000000000000000000000000000",
+        "renounced_contracts": [
+          "TandaTrustGuardACPHook.sol",
+          "TandaRiverVaultV2.sol"
+        ],
+        "refund_expired_72h_unhooked_forever": true,
+        "founder_zero_tanda_50_b1_forever": true
+      }
     }
   }
 }

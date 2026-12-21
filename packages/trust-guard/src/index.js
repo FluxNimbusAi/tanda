@@ -1,8 +1,8 @@
 /**
- * @tandabill/trust-guard — pre-payment verification middleware for
+ * @tandabill/trust-guard: pre-payment verification middleware for
  * EIP-712 TrustAttestationV2 (v4) capacity leases.
  *
- * Scope contract (WAVE_SOVEREIGN_11 / Card t_9d121347):
+ * Scope contract:
  *  - Verifies attestation shape, EIP-712 signature, issuer allowlist,
  *    chain binding, lease window, and issuer-declared status.
  *  - DEGRADED (recoverable) and QUARANTINED (terminal) are separate
@@ -10,10 +10,10 @@
  *  - Verification only: all trust-scoring internals live outside this
  *    package and are deliberately absent from it.
  *
- * Card t_9d121415 adds the canonical 10-field TrustAttestationV2 lane,
- * the actuarial margin scale, and the ERC-8183 three-seat independence
- * gate. The v4 lane above is untouched; the new lane is additive and
- * single-sourced in this file.
+ * Includes the canonical 10-field TrustAttestationV2 lane, gross
+ * jobMicros actuarial margin scale, issuer-verified allowlist with
+ * monotonic Genesis Key Tombstone checks, and ERC-8183 three-seat
+ * independence gate.
  */
 
 import { createHash } from "node:crypto";
@@ -43,20 +43,23 @@ export const DECISION = Object.freeze({
 export const CODE = Object.freeze({
   // ALLOW band
   LEASE_ACTIVE: "LEASE_ACTIVE",
-  // DEGRADED band — recoverable: payment held; retry after renewal or re-attestation
+  // DEGRADED band (recoverable): payment held; retry after renewal or re-attestation
   LEASE_NOT_YET_ACTIVE: "LEASE_NOT_YET_ACTIVE",
   LEASE_EXPIRED: "LEASE_EXPIRED",
   ISSUER_STATUS_DEGRADED: "ISSUER_STATUS_DEGRADED",
-  // QUARANTINED band — terminal: hard block; release only via out-of-band procedure
+  // QUARANTINED band (terminal): hard block; release only via out-of-band procedure
   ATTESTATION_MALFORMED: "ATTESTATION_MALFORMED",
   SIGNATURE_INVALID: "SIGNATURE_INVALID",
   ISSUER_NOT_TRUSTED: "ISSUER_NOT_TRUSTED",
   ISSUER_MISMATCH: "ISSUER_MISMATCH",
   CHAIN_MISMATCH: "CHAIN_MISMATCH",
   ATTESTATION_QUARANTINED: "ATTESTATION_QUARANTINED",
-  // Canonical 10-field V2 lane hard rejects (card t_9d121415)
+  // Canonical 10-field V2 lane hard rejects
   ERR_ZERO_SIGNER: "ERR_ZERO_SIGNER",
   ERR_MASTER_WALLET: "ERR_MASTER_WALLET",
+  ERR_FOUNDER_WALLET: "ERR_FOUNDER_WALLET",
+  ERR_SELF_SIGNED: "ERR_SELF_SIGNED",
+  ERR_GENESIS_KEY_TOMBSTONED: "ERR_GENESIS_KEY_TOMBSTONED",
   ERR_SLICE_EXCEEDED: "ERR_SLICE_EXCEEDED",
 });
 
@@ -76,12 +79,15 @@ export const QUARANTINED_CODES = Object.freeze([
   CODE.CHAIN_MISMATCH,
   CODE.ERR_ZERO_SIGNER,
   CODE.ERR_MASTER_WALLET,
+  CODE.ERR_FOUNDER_WALLET,
+  CODE.ERR_SELF_SIGNED,
+  CODE.ERR_GENESIS_KEY_TOMBSTONED,
   CODE.ERR_SLICE_EXCEEDED,
   CODE.ATTESTATION_QUARANTINED,
 ]);
 
 /**
- * Audience-committed CTSLP nonce (card t_9d121425, GAUNTLET_Pass1.13).
+ * Audience-committed CTSLP nonce (GAUNTLET_Pass1.13).
  *
  * Zero EIP-712 struct churn: the attestation struct above is untouched;
  * the audience-bound nonce is derived outside it as
@@ -161,6 +167,7 @@ function isBoundedInt(v, max) {
  * @param {number|bigint} options.chainId           expected EVM chain id (e.g. 480)
  * @param {string} options.verifyingContract        attestation registry address
  * @param {string[]} options.issuers                allowlisted issuer addresses
+ * @param {string[]} [options.tombstonedIssuers]    monotonically tombstoned issuer addresses
  * @param {() => number} [options.now]              clock injection (seconds)
  */
 export function createTrustGuard(options = {}) {
@@ -168,6 +175,7 @@ export function createTrustGuard(options = {}) {
     chainId,
     verifyingContract,
     issuers = [],
+    tombstonedIssuers = [],
     now = () => Math.floor(Date.now() / 1000),
   } = options;
   if (chainId === undefined || chainId === null) {
@@ -177,6 +185,22 @@ export function createTrustGuard(options = {}) {
     throw new Error("trust-guard: verifyingContract is required");
   }
   const issuerSet = new Set(issuers.map((a) => String(a).toLowerCase()));
+  const tombstonedSet = new Set();
+  for (const addr of tombstonedIssuers) {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: tombstonedIssuers entries must be 0x addresses");
+    }
+    tombstonedSet.add(String(addr).toLowerCase());
+  }
+  const tombstoneIssuer = (addr) => {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: tombstoneIssuer address must be a 0x address");
+    }
+    tombstonedSet.add(String(addr).toLowerCase());
+    return true;
+  };
+  const isIssuerTombstoned = (addr) => isAddressLike(addr) && tombstonedSet.has(String(addr).toLowerCase());
+  const getTombstonedIssuers = () => Object.freeze(Array.from(tombstonedSet));
   const domain = domainFor({ chainId, verifyingContract });
 
   const quarantine = (code, reason) => ({
@@ -197,7 +221,7 @@ export function createTrustGuard(options = {}) {
    * @returns {{decision: string, code: string, reason: string, recoverable: boolean}}
    */
   function verify(attestation, signature) {
-    // 1. Shape — malformed payloads are terminal, never "degraded".
+    // 1. Shape: malformed payloads are terminal, never "degraded".
     if (!attestation || typeof attestation !== "object") {
       return quarantine(CODE.ATTESTATION_MALFORMED, "attestation must be an object");
     }
@@ -240,7 +264,7 @@ export function createTrustGuard(options = {}) {
       return quarantine(CODE.ATTESTATION_QUARANTINED, "issuer signed this attestation as QUARANTINED");
     }
 
-    // 3. EIP-712 signature — recovery, allowlist, and issuer binding.
+    // 3. EIP-712 signature: recovery, tombstone latch, allowlist, and issuer binding.
     let recovered;
     try {
       recovered = verifyTypedData(domain, ATTESTATION_TYPES, a, signature);
@@ -250,17 +274,24 @@ export function createTrustGuard(options = {}) {
     if (!recovered || recovered === "0x0000000000000000000000000000000000000000") {
       return quarantine(CODE.SIGNATURE_INVALID, "recovered signer is the zero address");
     }
-    if (!issuerSet.has(String(recovered).toLowerCase())) {
+    const recLower = String(recovered).toLowerCase();
+    if (tombstonedSet.has(recLower)) {
+      return quarantine(
+        CODE.ERR_GENESIS_KEY_TOMBSTONED,
+        `recovered signer ${recovered} has been irreversibly tombstoned`,
+      );
+    }
+    if (!issuerSet.has(recLower)) {
       return quarantine(CODE.ISSUER_NOT_TRUSTED, `recovered signer ${recovered} is not an allowlisted issuer`);
     }
-    if (String(recovered).toLowerCase() !== String(a.issuer).toLowerCase()) {
+    if (recLower !== String(a.issuer).toLowerCase()) {
       return quarantine(
         CODE.ISSUER_MISMATCH,
         `recovered signer ${recovered} != attestation.issuer ${a.issuer}`,
       );
     }
 
-    // 4. Lease window + issuer status — the recoverable DEGRADED band.
+    // 4. Lease window + issuer status: the recoverable DEGRADED band.
     const t = BigInt(Math.floor(now()));
     if (Number(a.status) === STATUS.DEGRADED) {
       return degraded(
@@ -283,7 +314,7 @@ export function createTrustGuard(options = {}) {
     };
   }
 
-  return { verify, domain };
+  return { verify, domain, tombstoneIssuer, isIssuerTombstoned, getTombstonedIssuers };
 }
 
 /**
@@ -326,14 +357,32 @@ export function prePaymentMiddleware(options) {
 }
 
 // ---------------------------------------------------------------------------
-// Canonical 10-field TrustAttestationV2 lane (card t_9d121415)
+// Canonical 10-field TrustAttestationV2 lane
 // ---------------------------------------------------------------------------
 
 /** The zero address: a hard reject as attestation wallet or recovered signer. */
 export const ZERO_SIGNER_ADDRESS = "0x0000000000000000000000000000000000000000";
 
-/** The master wallet: never a lease wallet, hard reject on sight. */
+/** The master wallet: never a lease wallet or issuer, hard reject on sight. */
 export const MASTER_WALLET = "0x881D8EF5174CC57393120a9B798462F96d107975";
+
+/** Founder PoH OG wallet: permanently 0 TANDA, never a lease wallet or issuer. */
+export const FOUNDER_WALLET = "0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8";
+
+/** Active TandaHBS primary issuer (Paradiso Evaluator, 0 TANDA forever). */
+export const NIMBUS_ACTIVE_ISSUER = "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1";
+
+/** Standby TandaHBS builder/prover issuer (0 TANDA forever, not active by default). */
+export const FLUX_STANDBY_ISSUER = "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3";
+
+/** Theorem T5 irreversible Genesis Key Tombstone sink address. */
+export const GENESIS_TOMBSTONE_SINK = "0x000000000000000000000000000000000000dEaD";
+
+/** Default active issuer allowlist (Nimbus active only; Flux stays standby). */
+export const DEFAULT_ACTIVE_ISSUERS = Object.freeze([NIMBUS_ACTIVE_ISSUER]);
+
+/** Standby issuers held outside DEFAULT_ACTIVE_ISSUERS until explicit activation. */
+export const STANDBY_ISSUERS = Object.freeze([FLUX_STANDBY_ISSUER]);
 
 /** delegationDepth is an integer in 0..3. */
 export const MAX_DELEGATION_DEPTH = 3;
@@ -368,19 +417,29 @@ export const CANONICAL_ATTESTATION_TYPES = {
 };
 
 /**
- * Build a guard for the canonical 10-field lane. Verification is shape,
- * hard rejects, then EIP-712 signature recovery bound to the wallet.
+ * Build a guard for the canonical 10-field lane. Verification checks shape,
+ * hard rejects (zero, master, founder, slice exceeded), monotonic Genesis
+ * Key Tombstone latch, subject self-signature rejection, and EIP-712
+ * ecrecover strictly against allowlisted active TandaHBS issuers.
  *
  * @param {object} options
  * @param {number|bigint} options.chainId            expected EVM chain id
  * @param {string} options.verifyingContract         attestation registry address
  * @param {string} [options.masterWallet]            override the hard-reject master wallet
+ * @param {string} [options.founderWallet]           override the hard-reject founder wallet
+ * @param {string[]} [options.issuers]               allowlisted active TandaHBS issuers
+ * @param {string[]} [options.activeIssuers]         alias for issuers (takes precedence)
+ * @param {string[]} [options.tombstonedIssuers]     monotonically tombstoned issuer addresses
  */
 export function createCanonicalTrustGuard(options = {}) {
   const {
     chainId,
     verifyingContract,
     masterWallet = MASTER_WALLET,
+    founderWallet = FOUNDER_WALLET,
+    issuers = DEFAULT_ACTIVE_ISSUERS,
+    activeIssuers,
+    tombstonedIssuers = [],
   } = options;
   if (chainId === undefined || chainId === null) {
     throw new Error("trust-guard: chainId is required");
@@ -390,6 +449,25 @@ export function createCanonicalTrustGuard(options = {}) {
   }
   const domain = domainFor({ chainId, verifyingContract });
   const master = String(masterWallet).toLowerCase();
+  const founder = String(founderWallet).toLowerCase();
+  const activeList = activeIssuers ?? issuers;
+  const issuerSet = new Set(Array.from(activeList, (a) => String(a).toLowerCase()));
+  const tombstonedSet = new Set();
+  for (const addr of tombstonedIssuers) {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: tombstonedIssuers entries must be 0x addresses");
+    }
+    tombstonedSet.add(String(addr).toLowerCase());
+  }
+  const tombstoneIssuer = (addr) => {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: tombstoneIssuer address must be a 0x address");
+    }
+    tombstonedSet.add(String(addr).toLowerCase());
+    return true;
+  };
+  const isIssuerTombstoned = (addr) => isAddressLike(addr) && tombstonedSet.has(String(addr).toLowerCase());
+  const getTombstonedIssuers = () => Object.freeze(Array.from(tombstonedSet));
 
   const quarantine = (code, reason) => ({
     decision: DECISION.QUARANTINED,
@@ -399,10 +477,10 @@ export function createCanonicalTrustGuard(options = {}) {
   });
 
   /**
-   * Verify one canonical attestation.
+   * Verify one canonical 10-field attestation signed by an active issuer.
    *
    * @param {object} attestation  the 10-field TrustAttestationV2 payload
-   * @param {string} signature    EIP-712 signature, signer must equal wallet
+   * @param {string} signature    EIP-712 signature from an active TandaHBS issuer
    * @param {number|bigint|string} txAmount  proposed payment in USDC micros
    * @returns {{decision: string, code: string, reason: string, recoverable: boolean}}
    */
@@ -453,11 +531,15 @@ export function createCanonicalTrustGuard(options = {}) {
     }
 
     // 2. Hard rejects: terminal, checked before any signature work.
-    if (String(a.wallet).toLowerCase() === ZERO_SIGNER_ADDRESS) {
+    const walletLower = String(a.wallet).toLowerCase();
+    if (walletLower === ZERO_SIGNER_ADDRESS) {
       return quarantine(CODE.ERR_ZERO_SIGNER, "wallet is the zero address");
     }
-    if (String(a.wallet).toLowerCase() === master) {
+    if (walletLower === master) {
       return quarantine(CODE.ERR_MASTER_WALLET, "master wallet may never appear as a lease wallet");
+    }
+    if (walletLower === founder) {
+      return quarantine(CODE.ERR_FOUNDER_WALLET, "founder wallet may never appear as a lease wallet");
     }
     if (!isUint(txAmount)) {
       return quarantine(CODE.ATTESTATION_MALFORMED, "txAmount must be a non-negative uint");
@@ -469,53 +551,71 @@ export function createCanonicalTrustGuard(options = {}) {
       );
     }
 
-    // 3. Signature: recovery must bind to the attestation wallet.
+    // 3. Signature: recover strictly against allowlisted active issuers, reject
+    //    tombstoned Genesis keys, self-signatures, Founder, and Master signers.
     let recovered;
     try {
       recovered = verifyTypedData(domain, CANONICAL_ATTESTATION_TYPES, a, signature);
     } catch {
       return quarantine(CODE.SIGNATURE_INVALID, "EIP-712 signature could not be recovered");
     }
-    if (!recovered || String(recovered).toLowerCase() === ZERO_SIGNER_ADDRESS) {
+    const recLower = String(recovered || "").toLowerCase();
+    if (!recovered || recLower === ZERO_SIGNER_ADDRESS) {
       return quarantine(CODE.ERR_ZERO_SIGNER, "recovered signer is the zero address");
     }
-    if (String(recovered).toLowerCase() !== String(a.wallet).toLowerCase()) {
+    if (recLower === master) {
+      return quarantine(CODE.ERR_MASTER_WALLET, "master wallet may never sign as a TandaHBS issuer");
+    }
+    if (recLower === founder) {
+      return quarantine(CODE.ERR_FOUNDER_WALLET, "founder wallet may never sign as a TandaHBS issuer");
+    }
+    if (tombstonedSet.has(recLower)) {
       return quarantine(
-        CODE.SIGNATURE_INVALID,
-        `recovered signer ${recovered} != attestation wallet ${a.wallet}`,
+        CODE.ERR_GENESIS_KEY_TOMBSTONED,
+        `recovered issuer ${recovered} has been irreversibly tombstoned`,
+      );
+    }
+    if (recLower === walletLower) {
+      return quarantine(
+        CODE.ERR_SELF_SIGNED,
+        "subject self-signatures are prohibited; must be signed by an active TandaHBS issuer",
+      );
+    }
+    if (!issuerSet.has(recLower)) {
+      return quarantine(
+        CODE.ISSUER_NOT_TRUSTED,
+        `recovered signer ${recovered} is not an active allowlisted TandaHBS issuer`,
       );
     }
 
     return {
       decision: DECISION.ALLOW,
       code: CODE.LEASE_ACTIVE,
-      reason: "valid canonical 10-field V2 attestation, signer bound to wallet",
+      reason: "valid canonical 10-field V2 attestation signed by active TandaHBS issuer",
       recoverable: false,
     };
   }
 
-  return { verify, domain };
+  return { verify, domain, tombstoneIssuer, isIssuerTombstoned, getTombstonedIssuers };
 }
 
 /**
- * Actuarial margin for a job against its lease slice, scaled by the
- * verified floor. F is the floor in percent (verifiedFloorBp / 100);
- * the penalty ramp opens at F = 12 percent and saturates at F = 100
- * percent, where 88 is the full ramp width:
+ * Bilateral actuarial margin scaled on gross jobMicros by the verified floor.
+ * F is the floor in percent (verifiedFloorBp / 100); the relief ramp opens at
+ * F = 12 percent and saturates at F = 100 percent, where 88 is the ramp width:
  *
  *   penalty = (max(0, F - 12) / 88) ** 1.6
- *   margin  = max(0, sliceMicros - jobMicros) * (1 - penalty)
+ *   margin  = jobMicros * (1 - penalty)
  *
- * Inputs must be non-negative integers within the safe integer range;
- * verifiedFloorBp must be within 0..10000. Returns a float margin in
- * the same units as the inputs.
+ * Never computes sliceMicros minus jobMicros, locking cold 1200 bp callers at
+ * 100% of gross jobMicros even when jobMicros == sliceMicros.
  *
  * @param {number|bigint|string} verifiedFloorBp
  * @param {number|bigint|string} jobMicros
- * @param {number|bigint|string} sliceMicros
+ * @param {number|bigint|string} [sliceMicros]
  * @returns {number}
  */
-export function computeActuarialMargin(verifiedFloorBp, jobMicros, sliceMicros) {
+export function computeActuarialMargin(verifiedFloorBp, jobMicros, sliceMicros = jobMicros) {
   for (const [name, v] of [
     ["verifiedFloorBp", verifiedFloorBp],
     ["jobMicros", jobMicros],
@@ -533,9 +633,8 @@ export function computeActuarialMargin(verifiedFloorBp, jobMicros, sliceMicros) 
     throw new RangeError("trust-guard: verifiedFloorBp must be within 0..10000");
   }
   const floorPct = Number(verifiedFloorBp) / 100;
-  const rawMargin = Math.max(0, Number(sliceMicros) - Number(jobMicros));
   const penalty = Math.pow(Math.max(0, floorPct - 12) / 88, 1.6);
-  return rawMargin * (1 - penalty);
+  return Number(jobMicros) * (1 - penalty);
 }
 
 /**
@@ -587,10 +686,8 @@ export function verifyThreeSeatIndependence(client, provider, evaluator, jobMicr
 }
 
 // ---------------------------------------------------------------------------
-// Card t_9d12142c (B2A_Pass3.13): Mutual PoT + ERC-8183 Triad skill 9 module.
-// Nimbus adjudication (A2A_Pass1.24a): index.js export collision resolved,
-// #421 canonical TrustAttestationV2 lane preserved verbatim above.
-// computeAudienceTaskNonce single-sourced from merged #421 canon above.
+// Mutual PoT + ERC-8183 Triad skill 9 module re-exports.
+// computeAudienceTaskNonce single-sourced from canonical lane above.
 export {
   computeBilateralActuarialMargin,
   evaluateErc8183TriadAndMutualPoT,
