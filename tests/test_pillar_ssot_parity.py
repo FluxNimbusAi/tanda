@@ -93,7 +93,9 @@ out.zeroSigner = { vetoCode: evaluateErc8183TriadAndMutualPoT(z).vetoCode };
 out.mid = computeBilateralActuarialMargin(5600, 5600, "100000000", "150000000").requiredMarginMicros;
 out.zero = computeBilateralActuarialMargin(10000, 10000, "100000000", "150000000").requiredMarginMicros;
 out.sliceExceeded = computeBilateralActuarialMargin(5970, 7200, "200000000", "150000000").code;
-out.nonceFmt = { canonical: /^[0-9a-f]{64}$/.test(canonicalNonce("Origin-X", "raw")),
+out.nonceCross = canonicalNonce("HTTPS://FluxNimbusAi.com/", "raw") ===
+                   computeAudienceTaskNonce("https://fluxnimbusai.com", "raw");
+out.nonceFmt = { canonical: /^0x[0-9a-f]{64}$/.test(canonicalNonce("Origin-X", "raw")),
                  module: /^0x[0-9a-f]{64}$/.test(computeAudienceTaskNonce("Origin-X", "raw")) };
 out.floorBp = ERC8183_MIN_EVALUATOR_FLOOR_BP;
 out.struct = CANONICAL_ATTESTATION_TYPES.TrustAttestationV2;
@@ -138,8 +140,9 @@ def test_struct_and_floor_constants():
     assert "agentCardHash" in struct_names
     assert d["floorBp"] == 6000 == PARADISO_FLOOR_BP
     assert d["masterForbidden"] is True
-    # Two intentional domain-separation schemes: #421 canonical (bare hex) and
-    # #422 module (0x + TANDAHBS_AUD_V1 + lowercase origin). Formats pinned.
+    # Unified RFC-6454 wire: mixed-case + trailing-slash origins normalize identically
+    # across #421 canonical and #422 module (card A2A_Pass1.13b_NonceUnify).
+    assert d["nonceCross"] is True
     assert d["nonceFmt"]["canonical"] is True
     assert d["nonceFmt"]["module"] is True
 

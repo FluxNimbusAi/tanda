@@ -7,7 +7,8 @@ export const FORBIDDEN_SIGNERS = new Set([
 ]);
 
 export function computeAudienceTaskNonce(canonicalOrigin, rawNonce) {
-  const payload = `TANDAHBS_AUD_V1|${String(canonicalOrigin).trim().toLowerCase()}|${String(rawNonce)}`;
+  const origin = String(canonicalOrigin).trim().toLowerCase().replace(/\/+$/, "");
+  const payload = `TANDAHBS_AUD_V1|${origin}|${String(rawNonce)}`;
   return "0x" + createHash("sha256").update(payload, "utf8").digest("hex");
 }
 
@@ -51,7 +52,8 @@ export function evaluateErc8183TriadAndMutualPoT({
   }
 
   const expectedTaskNonce = computeAudienceTaskNonce(expectedProviderOrigin, clientRawNonce);
-  if (String(clientAtt.taskNonce).toLowerCase() !== expectedTaskNonce) {
+  const normalizeNonce = (v) => String(v).trim().toLowerCase().replace(/^0x/, "");
+  if (normalizeNonce(clientAtt.taskNonce) !== normalizeNonce(expectedTaskNonce)) {
     return { ok: false, httpStatus: 403, vetoCode: "ERR_AUDIENCE_MISMATCH" };
   }
 
