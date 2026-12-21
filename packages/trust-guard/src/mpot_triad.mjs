@@ -1,10 +1,29 @@
 // Law S0 clean: zero Unicode dashes, zero private constants.
 import { createHash } from "node:crypto";
 
+export const ZERO_SIGNER = "0x0000000000000000000000000000000000000000";
+export const MASTER_SIGNER = "0x881d8ef5174cc57393120a9b798462f96d107975";
+export const FOUNDER_OG_SIGNER = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
+
 export const FORBIDDEN_SIGNERS = new Set([
-  "0x0000000000000000000000000000000000000000",
-  "0x881d8ef5174cc57393120a9b798462f96d107975"
+  ZERO_SIGNER,
+  MASTER_SIGNER,
+  FOUNDER_OG_SIGNER
 ]);
+
+export function registerForbiddenOgWallet(addr) {
+  const norm = String(addr || "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(norm)) {
+    throw new TypeError("mpot_triad: OG wallet must be a 0x address");
+  }
+  FORBIDDEN_SIGNERS.add(norm);
+  return true;
+}
+
+export function isForbiddenOgWallet(addr) {
+  const norm = String(addr || "").trim().toLowerCase();
+  return norm !== ZERO_SIGNER && norm !== MASTER_SIGNER && FORBIDDEN_SIGNERS.has(norm);
+}
 
 export function computeAudienceTaskNonce(canonicalOrigin, rawNonce) {
   const origin = String(canonicalOrigin).trim().toLowerCase().replace(/\/+$/, "");
@@ -39,15 +58,20 @@ export function evaluateErc8183TriadAndMutualPoT({
   clientRawNonce,
   jobUsdcMicros,
   recoveredSigners,
+  historicalOgWallets = [],
   nowUnixSec
 }) {
+  const extraOg = new Set(Array.from(historicalOgWallets, (w) => String(w || "").trim().toLowerCase()));
   for (const signer of recoveredSigners) {
     const norm = String(signer || "").toLowerCase();
-    if (norm === "0x0000000000000000000000000000000000000000") {
+    if (norm === ZERO_SIGNER) {
       return { ok: false, httpStatus: 403, vetoCode: "ERR_ZERO_SIGNER" };
     }
-    if (FORBIDDEN_SIGNERS.has(norm)) {
+    if (norm === MASTER_SIGNER) {
       return { ok: false, httpStatus: 403, vetoCode: "ERR_MASTER_WALLET" };
+    }
+    if (FORBIDDEN_SIGNERS.has(norm) || extraOg.has(norm)) {
+      return { ok: false, httpStatus: 403, vetoCode: "ERR_FORBIDDEN_SIGNER" };
     }
   }
 
@@ -59,6 +83,16 @@ export function evaluateErc8183TriadAndMutualPoT({
 
   const seats = [clientAtt, providerAtt, evaluatorAtt];
   for (const seat of seats) {
+    const walletNorm = String(seat.wallet || "").toLowerCase();
+    if (walletNorm === ZERO_SIGNER) {
+      return { ok: false, httpStatus: 403, vetoCode: "ERR_ZERO_SIGNER" };
+    }
+    if (walletNorm === MASTER_SIGNER) {
+      return { ok: false, httpStatus: 403, vetoCode: "ERR_MASTER_WALLET" };
+    }
+    if (FORBIDDEN_SIGNERS.has(walletNorm) || extraOg.has(walletNorm)) {
+      return { ok: false, httpStatus: 403, vetoCode: "ERR_FORBIDDEN_SIGNER" };
+    }
     if (Number(seat.delegationDepth) < 0 || Number(seat.delegationDepth) > 3) {
       return { ok: false, httpStatus: 403, vetoCode: "ERR_DELEGATION_DEPTH_EXCEEDED" };
     }

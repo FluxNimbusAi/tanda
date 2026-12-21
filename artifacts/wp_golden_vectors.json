@@ -236,6 +236,41 @@
         ],
         "refund_expired_72h_unhooked_forever": true,
         "founder_zero_tanda_50_b1_forever": true
+      },
+      "origin_ideator_wld_covenant": {
+        "world_chain_id": 480,
+        "world_chain_wld": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+        "owner": "0x0000000000000000000000000000000000000000",
+        "proxy_upgradeable": false,
+        "quorum_override_allowed": false,
+        "ideator_og_wld_bps": 500,
+        "node_quorum_wld_bps": 9500,
+        "free_calls_per_hour": 60,
+        "tier_prices_wei": {
+          "SUB_LEASE": "2000000000000000",
+          "TRIAD": "10000000000000000",
+          "PACK_1K": "1800000000000000000",
+          "PACK_10K": "16000000000000000000"
+        },
+        "breakeven_calls_per_day_system_100pct": 741,
+        "breakeven_calls_per_day_nodes_95pct": 780,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
+        "timelock_delay_seconds": 604800,
+        "world_id_poh_zk_recovery": true,
+        "historical_og_zero_tanda_forever": true,
+        "historical_og_forbidden_signer_code": "ERR_FORBIDDEN_SIGNER",
+        "x402_covenant_bypass_code": "ERR_X402_COVENANT_BYPASS",
+        "rail_a_peer_split_fee_bps": 0,
+        "pot_standing_floor": 50.0,
+        "pot_band": "B1",
+        "d_pot_score_d_wld": 0,
+        "d_poc_multiplier_d_wld": 0
       }
     }
   }

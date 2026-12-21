@@ -101,11 +101,16 @@ def main() -> int:
     # Fail-closed Law S0 & zero-leak NFKC denylist (WP2027 v3.3 GTM gate)
     zero_leak_targets = [
         "docs/TANDA_WHITEPAPER_2027_GOLDEN.md",
+        "docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md",
+        "docs/KTP_POST_V33_EXECUTION_PLAN.md",
         "artifacts/wp_golden_vectors.json",
         ".well-known/kaizen-challenges.json",
         "llms-full.txt",
         "scripts/verify_whitepaper_theorems.py",
+        "scripts/og_wld_covenant_model.py",
+        "tests/test_og_wld_covenant.py",
         "packages/trust-guard/src/index.js",
+        "packages/trust-guard/src/mpot_triad.mjs",
         "packages/trust-guard/test/index.test.js",
     ]
     denylist_patterns = [

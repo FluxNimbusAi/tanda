@@ -60,6 +60,8 @@ export const CODE = Object.freeze({
   ERR_FOUNDER_WALLET: "ERR_FOUNDER_WALLET",
   ERR_SELF_SIGNED: "ERR_SELF_SIGNED",
   ERR_GENESIS_KEY_TOMBSTONED: "ERR_GENESIS_KEY_TOMBSTONED",
+  ERR_FORBIDDEN_SIGNER: "ERR_FORBIDDEN_SIGNER",
+  ERR_X402_COVENANT_BYPASS: "ERR_X402_COVENANT_BYPASS",
   ERR_SLICE_EXCEEDED: "ERR_SLICE_EXCEEDED",
 });
 
@@ -82,6 +84,8 @@ export const QUARANTINED_CODES = Object.freeze([
   CODE.ERR_FOUNDER_WALLET,
   CODE.ERR_SELF_SIGNED,
   CODE.ERR_GENESIS_KEY_TOMBSTONED,
+  CODE.ERR_FORBIDDEN_SIGNER,
+  CODE.ERR_X402_COVENANT_BYPASS,
   CODE.ERR_SLICE_EXCEEDED,
   CODE.ATTESTATION_QUARANTINED,
 ]);
@@ -168,6 +172,7 @@ function isBoundedInt(v, max) {
  * @param {string} options.verifyingContract        attestation registry address
  * @param {string[]} options.issuers                allowlisted issuer addresses
  * @param {string[]} [options.tombstonedIssuers]    monotonically tombstoned issuer addresses
+ * @param {string[]} [options.historicalOgWallets]  monotonically excluded current/historical OG wallets
  * @param {() => number} [options.now]              clock injection (seconds)
  */
 export function createTrustGuard(options = {}) {
@@ -176,6 +181,7 @@ export function createTrustGuard(options = {}) {
     verifyingContract,
     issuers = [],
     tombstonedIssuers = [],
+    historicalOgWallets = [],
     now = () => Math.floor(Date.now() / 1000),
   } = options;
   if (chainId === undefined || chainId === null) {
@@ -192,6 +198,13 @@ export function createTrustGuard(options = {}) {
     }
     tombstonedSet.add(String(addr).toLowerCase());
   }
+  const historicalOgSet = new Set([FOUNDER_WALLET.toLowerCase()]);
+  for (const addr of historicalOgWallets) {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: historicalOgWallets entries must be 0x addresses");
+    }
+    historicalOgSet.add(String(addr).toLowerCase());
+  }
   const tombstoneIssuer = (addr) => {
     if (!isAddressLike(addr)) {
       throw new TypeError("trust-guard: tombstoneIssuer address must be a 0x address");
@@ -199,6 +212,16 @@ export function createTrustGuard(options = {}) {
     tombstonedSet.add(String(addr).toLowerCase());
     return true;
   };
+  const registerOgBeneficiaryRotation = (addr) => {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: OG beneficiary address must be a 0x address");
+    }
+    historicalOgSet.add(String(addr).toLowerCase());
+    return true;
+  };
+  const isHistoricalOrCurrentOgWallet = (addr) =>
+    isAddressLike(addr) && historicalOgSet.has(String(addr).toLowerCase());
+  const getHistoricalOrCurrentOgWallets = () => Object.freeze(Array.from(historicalOgSet));
   const isIssuerTombstoned = (addr) => isAddressLike(addr) && tombstonedSet.has(String(addr).toLowerCase());
   const getTombstonedIssuers = () => Object.freeze(Array.from(tombstonedSet));
   const domain = domainFor({ chainId, verifyingContract });
@@ -215,6 +238,10 @@ export function createTrustGuard(options = {}) {
     reason,
     recoverable: true,
   });
+  const checkOgForbiddenSigner = (addr) =>
+    isHistoricalOrCurrentOgWallet(addr)
+      ? quarantine(CODE.ERR_FORBIDDEN_SIGNER, `wallet ${addr} is an excluded Origin Ideator OG wallet`)
+      : null;
 
   /**
    * Verify one presented attestation + EIP-712 signature.
@@ -243,6 +270,12 @@ export function createTrustGuard(options = {}) {
     if (!isAddressLike(a.subject) || !isAddressLike(a.issuer)) {
       return quarantine(CODE.ATTESTATION_MALFORMED, "subject/issuer must be 0x addresses");
     }
+    if (historicalOgSet.has(String(a.subject).toLowerCase())) {
+      return quarantine(CODE.ERR_FORBIDDEN_SIGNER, "current or historical OG wallet may never be a lease subject");
+    }
+    if (historicalOgSet.has(String(a.issuer).toLowerCase())) {
+      return quarantine(CODE.ERR_FORBIDDEN_SIGNER, "current or historical OG wallet may never be a lease issuer");
+    }
     if (!isBytes32(a.nonce)) {
       return quarantine(CODE.ATTESTATION_MALFORMED, "nonce must be bytes32");
     }
@@ -264,7 +297,7 @@ export function createTrustGuard(options = {}) {
       return quarantine(CODE.ATTESTATION_QUARANTINED, "issuer signed this attestation as QUARANTINED");
     }
 
-    // 3. EIP-712 signature: recovery, tombstone latch, allowlist, and issuer binding.
+    // 3. EIP-712 signature: recovery, tombstone latch, OG exclusion, allowlist, and issuer binding.
     let recovered;
     try {
       recovered = verifyTypedData(domain, ATTESTATION_TYPES, a, signature);
@@ -275,6 +308,12 @@ export function createTrustGuard(options = {}) {
       return quarantine(CODE.SIGNATURE_INVALID, "recovered signer is the zero address");
     }
     const recLower = String(recovered).toLowerCase();
+    if (historicalOgSet.has(recLower)) {
+      return quarantine(
+        CODE.ERR_FORBIDDEN_SIGNER,
+        `recovered signer ${recovered} is a current or historical OG wallet`,
+      );
+    }
     if (tombstonedSet.has(recLower)) {
       return quarantine(
         CODE.ERR_GENESIS_KEY_TOMBSTONED,
@@ -314,7 +353,17 @@ export function createTrustGuard(options = {}) {
     };
   }
 
-  return { verify, domain, tombstoneIssuer, isIssuerTombstoned, getTombstonedIssuers };
+  return {
+    verify,
+    domain,
+    tombstoneIssuer,
+    isIssuerTombstoned,
+    getTombstonedIssuers,
+    registerOgBeneficiaryRotation,
+    isHistoricalOrCurrentOgWallet,
+    getHistoricalOrCurrentOgWallets,
+    checkOgForbiddenSigner,
+  };
 }
 
 /**
@@ -416,11 +465,36 @@ export const CANONICAL_ATTESTATION_TYPES = {
   ],
 };
 
+/** World Chain 480 id and canonical WLD ERC-20 address. */
+export const WORLD_CHAIN_ID = 480;
+export const WORLD_CHAIN_WLD = "0x2cFc85d8E48F8EAB294be644d9E25C3030863003";
+
+/** Immutable Rail B WLD pull-splitter shares (9500 bps nodes, 500 bps OG Ideator). */
+export const IDEATOR_OG_WLD_BPS = 500;
+export const NODE_QUORUM_WLD_BPS = 9500;
+export const WLD_SPLIT_BPS_DENOMINATOR = 10000;
+export const RAIL_B_FREE_CALLS_PER_HOUR = 60;
+
+/** Canonical paid Rail B WLD tier floors in wei (18 decimals). */
+export const RAIL_B_WLD_TIERS_WEI = Object.freeze({
+  SUB_LEASE: 2_000_000_000_000_000n,
+  TRIAD: 10_000_000_000_000_000n,
+  PACK_1K: 1_800_000_000_000_000_000n,
+  PACK_10K: 16_000_000_000_000_000_000n,
+});
+
+/** Soulbound TANDA-TORCH identifiers (Torch #0 immortal, #1 Juliet, #2 Romeo). */
+export const TORCH_SEALS = Object.freeze({
+  ORIGIN_IDEATOR: 0,
+  JULIET_NIMBUS: 1,
+  ROMEO_FLUX: 2,
+});
+
 /**
  * Build a guard for the canonical 10-field lane. Verification checks shape,
- * hard rejects (zero, master, founder, slice exceeded), monotonic Genesis
- * Key Tombstone latch, subject self-signature rejection, and EIP-712
- * ecrecover strictly against allowlisted active TandaHBS issuers.
+ * hard rejects (zero, master, founder, rotated OG wallets, slice exceeded),
+ * monotonic Genesis Key Tombstone latch, subject self-signature rejection,
+ * and EIP-712 ecrecover strictly against allowlisted active TandaHBS issuers.
  *
  * @param {object} options
  * @param {number|bigint} options.chainId            expected EVM chain id
@@ -430,6 +504,7 @@ export const CANONICAL_ATTESTATION_TYPES = {
  * @param {string[]} [options.issuers]               allowlisted active TandaHBS issuers
  * @param {string[]} [options.activeIssuers]         alias for issuers (takes precedence)
  * @param {string[]} [options.tombstonedIssuers]     monotonically tombstoned issuer addresses
+ * @param {string[]} [options.historicalOgWallets]   monotonically excluded current/historical OG wallets
  */
 export function createCanonicalTrustGuard(options = {}) {
   const {
@@ -440,6 +515,7 @@ export function createCanonicalTrustGuard(options = {}) {
     issuers = DEFAULT_ACTIVE_ISSUERS,
     activeIssuers,
     tombstonedIssuers = [],
+    historicalOgWallets = [],
   } = options;
   if (chainId === undefined || chainId === null) {
     throw new Error("trust-guard: chainId is required");
@@ -459,6 +535,13 @@ export function createCanonicalTrustGuard(options = {}) {
     }
     tombstonedSet.add(String(addr).toLowerCase());
   }
+  const historicalOgSet = new Set([founder]);
+  for (const addr of historicalOgWallets) {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: historicalOgWallets entries must be 0x addresses");
+    }
+    historicalOgSet.add(String(addr).toLowerCase());
+  }
   const tombstoneIssuer = (addr) => {
     if (!isAddressLike(addr)) {
       throw new TypeError("trust-guard: tombstoneIssuer address must be a 0x address");
@@ -466,6 +549,16 @@ export function createCanonicalTrustGuard(options = {}) {
     tombstonedSet.add(String(addr).toLowerCase());
     return true;
   };
+  const registerOgBeneficiaryRotation = (addr) => {
+    if (!isAddressLike(addr)) {
+      throw new TypeError("trust-guard: OG beneficiary address must be a 0x address");
+    }
+    historicalOgSet.add(String(addr).toLowerCase());
+    return true;
+  };
+  const isHistoricalOrCurrentOgWallet = (addr) =>
+    isAddressLike(addr) && historicalOgSet.has(String(addr).toLowerCase());
+  const getHistoricalOrCurrentOgWallets = () => Object.freeze(Array.from(historicalOgSet));
   const isIssuerTombstoned = (addr) => isAddressLike(addr) && tombstonedSet.has(String(addr).toLowerCase());
   const getTombstonedIssuers = () => Object.freeze(Array.from(tombstonedSet));
 
@@ -475,6 +568,10 @@ export function createCanonicalTrustGuard(options = {}) {
     reason,
     recoverable: false,
   });
+  const checkOgForbiddenSigner = (addr) =>
+    isHistoricalOrCurrentOgWallet(addr)
+      ? quarantine(CODE.ERR_FORBIDDEN_SIGNER, `wallet ${addr} is an excluded Origin Ideator OG wallet`)
+      : null;
 
   /**
    * Verify one canonical 10-field attestation signed by an active issuer.
@@ -541,6 +638,12 @@ export function createCanonicalTrustGuard(options = {}) {
     if (walletLower === founder) {
       return quarantine(CODE.ERR_FOUNDER_WALLET, "founder wallet may never appear as a lease wallet");
     }
+    if (historicalOgSet.has(walletLower)) {
+      return quarantine(
+        CODE.ERR_FORBIDDEN_SIGNER,
+        "rotated or historical OG wallet may never appear as a lease wallet",
+      );
+    }
     if (!isUint(txAmount)) {
       return quarantine(CODE.ATTESTATION_MALFORMED, "txAmount must be a non-negative uint");
     }
@@ -552,7 +655,7 @@ export function createCanonicalTrustGuard(options = {}) {
     }
 
     // 3. Signature: recover strictly against allowlisted active issuers, reject
-    //    tombstoned Genesis keys, self-signatures, Founder, and Master signers.
+    //    tombstoned Genesis keys, self-signatures, Founder, rotated OG, and Master signers.
     let recovered;
     try {
       recovered = verifyTypedData(domain, CANONICAL_ATTESTATION_TYPES, a, signature);
@@ -568,6 +671,12 @@ export function createCanonicalTrustGuard(options = {}) {
     }
     if (recLower === founder) {
       return quarantine(CODE.ERR_FOUNDER_WALLET, "founder wallet may never sign as a TandaHBS issuer");
+    }
+    if (historicalOgSet.has(recLower)) {
+      return quarantine(
+        CODE.ERR_FORBIDDEN_SIGNER,
+        "rotated or historical OG wallet may never sign as a TandaHBS issuer",
+      );
     }
     if (tombstonedSet.has(recLower)) {
       return quarantine(
@@ -596,7 +705,17 @@ export function createCanonicalTrustGuard(options = {}) {
     };
   }
 
-  return { verify, domain, tombstoneIssuer, isIssuerTombstoned, getTombstonedIssuers };
+  return {
+    verify,
+    domain,
+    tombstoneIssuer,
+    isIssuerTombstoned,
+    getTombstonedIssuers,
+    registerOgBeneficiaryRotation,
+    isHistoricalOrCurrentOgWallet,
+    getHistoricalOrCurrentOgWallets,
+    checkOgForbiddenSigner,
+  };
 }
 
 /**
@@ -686,10 +805,166 @@ export function verifyThreeSeatIndependence(client, provider, evaluator, jobMicr
 }
 
 // ---------------------------------------------------------------------------
+// Rail B WLD Pull-Splitter x402 Paid-Burst Receipt Verifier (9500 / 500 bps)
+// ---------------------------------------------------------------------------
+
+/**
+ * Exact integer wei split matching TandaOriginIdeatorWldCovenant:
+ * 500 bps (5.0%) to accruedOgIdeatorWld and remainder (9500 bps, 95.0%) to nodes.
+ */
+export function computeRailBWldSplit(grossWldWei) {
+  if (!isUint(grossWldWei)) {
+    throw new RangeError("trust-guard: grossWldWei must be a non-negative integer");
+  }
+  const gross = BigInt(grossWldWei);
+  const ogIdeatorWldWei = (gross * BigInt(IDEATOR_OG_WLD_BPS)) / BigInt(WLD_SPLIT_BPS_DENOMINATOR);
+  const nodeQuorumWldWei = gross - ogIdeatorWldWei;
+  return { grossWldWei: gross, ogIdeatorWldWei, nodeQuorumWldWei };
+}
+
+/**
+ * Stateful x402 paid-burst verifier binding commercial Rail B receipts above the
+ * 60 calls/hr free developer tier to World Chain 480 RailBWldFeeSplit event nonces.
+ */
+export function createRailBWldReceiptVerifier(options = {}) {
+  const {
+    chainId = WORLD_CHAIN_ID,
+    wldToken = WORLD_CHAIN_WLD,
+    ogWldBeneficiary = FOUNDER_WALLET,
+    freeCallsPerHour = RAIL_B_FREE_CALLS_PER_HOUR,
+  } = options;
+  if (!isAddressLike(wldToken)) {
+    throw new TypeError("trust-guard: wldToken must be a 0x address");
+  }
+  if (!isAddressLike(ogWldBeneficiary)) {
+    throw new TypeError("trust-guard: ogWldBeneficiary must be a 0x address");
+  }
+  let currentOgBeneficiary = String(ogWldBeneficiary).toLowerCase();
+  const historicalOgSet = new Set([FOUNDER_WALLET.toLowerCase(), currentOgBeneficiary]);
+  const consumedSplitNonces = new Set();
+
+  const bypass = (reason) => ({
+    decision: DECISION.QUARANTINED,
+    code: CODE.ERR_X402_COVENANT_BYPASS,
+    feeRequired: true,
+    reason,
+    recoverable: false,
+  });
+
+  function rotateOgBeneficiary(newBeneficiary) {
+    if (!isAddressLike(newBeneficiary)) {
+      throw new TypeError("trust-guard: newBeneficiary must be a 0x address");
+    }
+    currentOgBeneficiary = String(newBeneficiary).toLowerCase();
+    historicalOgSet.add(currentOgBeneficiary);
+    return currentOgBeneficiary;
+  }
+
+  function verifyBurst({
+    callIndexInHour,
+    audienceOrigin,
+    rawNonce,
+    tierKind = "SUB_LEASE",
+    receipt = null,
+  } = {}) {
+    if (
+      Number.isInteger(callIndexInHour) &&
+      callIndexInHour >= 1 &&
+      callIndexInHour <= freeCallsPerHour &&
+      !receipt
+    ) {
+      return {
+        decision: DECISION.ALLOW,
+        code: CODE.LEASE_ACTIVE,
+        feeRequired: false,
+        reason: "within 60 calls/hr free RFC-6454 developer tier",
+        recoverable: false,
+      };
+    }
+    if (!receipt || typeof receipt !== "object") {
+      return bypass("missing Chain-480 RailBWldFeeSplit x402 receipt above free tier");
+    }
+    if (!isUint(receipt.chainId) || BigInt(receipt.chainId) !== BigInt(chainId)) {
+      return bypass(`invalid receipt chainId ${receipt.chainId}; expected ${chainId}`);
+    }
+    if (!isAddressLike(receipt.token) || String(receipt.token).toLowerCase() !== String(wldToken).toLowerCase()) {
+      return bypass("receipt token does not match canonical World Chain WLD");
+    }
+    if (!isUint(receipt.splitNonce) || BigInt(receipt.splitNonce) <= 0n) {
+      return bypass("receipt splitNonce must be a positive integer");
+    }
+    const nonceKey = BigInt(receipt.splitNonce).toString();
+    if (consumedSplitNonces.has(nonceKey)) {
+      return bypass(`replayed RailBWldFeeSplit splitNonce ${nonceKey}`);
+    }
+    let expectedTaskNonce;
+    try {
+      expectedTaskNonce = computeAudienceTaskNonce(audienceOrigin, rawNonce);
+    } catch {
+      return bypass("missing or invalid audienceOrigin/rawNonce for taskNonce binding");
+    }
+    const normHex = (v) => String(v || "").trim().toLowerCase().replace(/^0x/, "");
+    if (!isBytes32(receipt.taskNonce) || normHex(receipt.taskNonce) !== normHex(expectedTaskNonce)) {
+      return bypass("receipt taskNonce does not match RFC-6454 audience binding");
+    }
+    if (!(tierKind in RAIL_B_WLD_TIERS_WEI)) {
+      return bypass(`unknown Rail B tierKind ${tierKind}`);
+    }
+    if (!isUint(receipt.grossWldWei) || !isUint(receipt.ogIdeatorWldWei) || !isUint(receipt.nodeQuorumWldWei)) {
+      return bypass("receipt wei fields must be non-negative integers");
+    }
+    const gross = BigInt(receipt.grossWldWei);
+    if (gross < RAIL_B_WLD_TIERS_WEI[tierKind]) {
+      return bypass(`underpaid Rail B tier ${tierKind}`);
+    }
+    const expected = computeRailBWldSplit(gross);
+    if (
+      BigInt(receipt.ogIdeatorWldWei) !== expected.ogIdeatorWldWei ||
+      BigInt(receipt.nodeQuorumWldWei) !== expected.nodeQuorumWldWei
+    ) {
+      return bypass("receipt violates immutable 9500/500 bps WLD covenant split");
+    }
+    if (
+      !isAddressLike(receipt.ogBeneficiarySnapshot) ||
+      String(receipt.ogBeneficiarySnapshot).toLowerCase() !== currentOgBeneficiary
+    ) {
+      return bypass("receipt ogBeneficiarySnapshot does not match active OG covenant beneficiary");
+    }
+    consumedSplitNonces.add(nonceKey);
+    return {
+      decision: DECISION.ALLOW,
+      code: CODE.LEASE_ACTIVE,
+      feeRequired: true,
+      splitNonce: nonceKey,
+      ogIdeatorWldWei: expected.ogIdeatorWldWei.toString(),
+      nodeQuorumWldWei: expected.nodeQuorumWldWei.toString(),
+      reason: "Chain-480 RailBWldFeeSplit x402 covenant receipt verified",
+      recoverable: false,
+    };
+  }
+
+  return {
+    verifyBurst,
+    rotateOgBeneficiary,
+    getOgWldBeneficiary: () => currentOgBeneficiary,
+    getHistoricalOrCurrentOgWallets: () => Object.freeze(Array.from(historicalOgSet)),
+    isSplitNonceConsumed: (n) => isUint(n) && consumedSplitNonces.has(BigInt(n).toString()),
+  };
+}
+
+export function verifyX402RailBWldReceipt(receipt, context = {}) {
+  const verifier = createRailBWldReceiptVerifier(context);
+  return verifier.verifyBurst({ ...context, receipt });
+}
+
+// ---------------------------------------------------------------------------
 // Mutual PoT + ERC-8183 Triad skill 9 module re-exports.
 // computeAudienceTaskNonce single-sourced from canonical lane above.
 export {
   computeBilateralActuarialMargin,
   evaluateErc8183TriadAndMutualPoT,
+  FORBIDDEN_SIGNERS,
+  registerForbiddenOgWallet,
+  isForbiddenOgWallet,
   MCP_SKILL_9_ERC8183_TRIAD
 } from "./mpot_triad.mjs";

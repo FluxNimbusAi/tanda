@@ -4,7 +4,7 @@
 Zero pip dependencies, zero network calls. Runs identically from disk or via:
   curl -fsSL https://tandabill.world/whitepaper/verify_whitepaper_theorems.py | python3
 Pinned upstream commit: FluxNimbusAi/tanda@6a3d8caef1ab
-Suite: 17 numerical proofs across T1 to T5, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, and Two-Act Genesis Key Tombstone.
+Suite: 18 numerical proofs across T1 to T5, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, and Origin Ideator WLD Covenant.
 """
 import hashlib
 import json
@@ -255,6 +255,41 @@ EMBEDDED_VECTORS_JSON = r'''
         ],
         "refund_expired_72h_unhooked_forever": true,
         "founder_zero_tanda_50_b1_forever": true
+      },
+      "origin_ideator_wld_covenant": {
+        "world_chain_id": 480,
+        "world_chain_wld": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+        "owner": "0x0000000000000000000000000000000000000000",
+        "proxy_upgradeable": false,
+        "quorum_override_allowed": false,
+        "ideator_og_wld_bps": 500,
+        "node_quorum_wld_bps": 9500,
+        "free_calls_per_hour": 60,
+        "tier_prices_wei": {
+          "SUB_LEASE": "2000000000000000",
+          "TRIAD": "10000000000000000",
+          "PACK_1K": "1800000000000000000",
+          "PACK_10K": "16000000000000000000"
+        },
+        "breakeven_calls_per_day_system_100pct": 741,
+        "breakeven_calls_per_day_nodes_95pct": 780,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
+        "timelock_delay_seconds": 604800,
+        "world_id_poh_zk_recovery": true,
+        "historical_og_zero_tanda_forever": true,
+        "historical_og_forbidden_signer_code": "ERR_FORBIDDEN_SIGNER",
+        "x402_covenant_bypass_code": "ERR_X402_COVENANT_BYPASS",
+        "rail_a_peer_split_fee_bps": 0,
+        "pot_standing_floor": 50.0,
+        "pot_band": "B1",
+        "d_pot_score_d_wld": 0,
+        "d_poc_multiplier_d_wld": 0
       }
     }
   }
@@ -680,6 +715,49 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(tombstoned[nimbus.lower()], 1)
         self.assertEqual(tombstoned[flux.lower()], 1)
         self.assertEqual(len([a for a in (nimbus.lower(), flux.lower()) if tombstoned.get(a, 0) == 0]), 0)
+
+    def test_18_T5_origin_ideator_wld_covenant_and_invariants(self):
+        cov = self.t["T5"]["origin_ideator_wld_covenant"]
+        self.assertEqual(cov["world_chain_id"], 480)
+        self.assertEqual(cov["world_chain_wld"], "0x2cFc85d8E48F8EAB294be644d9E25C3030863003")
+        self.assertEqual(cov["owner"], "0x" + "00" * 20)
+        self.assertFalse(cov["proxy_upgradeable"])
+        self.assertFalse(cov["quorum_override_allowed"])
+        self.assertEqual(cov["ideator_og_wld_bps"], 500)
+        self.assertEqual(cov["node_quorum_wld_bps"], 9500)
+        self.assertEqual(cov["ideator_og_wld_bps"] + cov["node_quorum_wld_bps"], 10000)
+        self.assertEqual(cov["free_calls_per_hour"], 60)
+        self.assertTrue(cov["role_a_human_gate_renounces_at_cp3"])
+        self.assertTrue(cov["role_b_torch_zero_immortal_soulbound"])
+        self.assertEqual(cov["torches"], {"origin_ideator": 0, "juliet_nimbus": 1, "romeo_flux": 2})
+        self.assertEqual(cov["timelock_delay_seconds"], 604800)
+        self.assertTrue(cov["world_id_poh_zk_recovery"])
+        self.assertTrue(cov["historical_og_zero_tanda_forever"])
+        self.assertEqual(cov["historical_og_forbidden_signer_code"], "ERR_FORBIDDEN_SIGNER")
+        self.assertEqual(cov["x402_covenant_bypass_code"], "ERR_X402_COVENANT_BYPASS")
+        # INV-OG-01: exact integer conservation across single and prepaid packs
+        expected_tiers = {
+            "SUB_LEASE": 2 * 10**15,
+            "TRIAD": 10 * 10**15,
+            "PACK_1K": 18 * 10**17,
+            "PACK_10K": 16 * 10**18,
+        }
+        for key, gross in expected_tiers.items():
+            self.assertEqual(int(cov["tier_prices_wei"][key]), gross)
+            og_wei = (gross * 500) // 10000
+            node_wei = gross - og_wei
+            self.assertEqual(og_wei + node_wei, gross)
+            self.assertEqual(og_wei * 10000, gross * 500)
+        # INV-OG-02: T1 breakeven at 100% system and 95% node retention
+        daily_wld = 80.0 / 30.0
+        self.assertEqual(int(-(-daily_wld // 0.0036)), cov["breakeven_calls_per_day_system_100pct"])
+        self.assertEqual(int(-(-daily_wld // (0.0036 * 0.95))), cov["breakeven_calls_per_day_nodes_95pct"])
+        # INV-OG-04: safe-harbor orthogonality
+        self.assertEqual(cov["rail_a_peer_split_fee_bps"], 0)
+        self.assertEqual(cov["pot_standing_floor"], 50.0)
+        self.assertEqual(cov["pot_band"], "B1")
+        self.assertEqual(cov["d_pot_score_d_wld"], 0)
+        self.assertEqual(cov["d_poc_multiplier_d_wld"], 0)
 
 
 if __name__ == "__main__":

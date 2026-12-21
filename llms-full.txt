@@ -89,6 +89,15 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 Phase-1 Proof-of-Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
 
+## Theorem T5 Addendum: Origin Ideator WLD Covenant (Torch #0 & 95/5 Pull-Splitter)
+
+Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenant_model.py` (mainnet deploy gated on `.40 [HUMAN_GATE]`):
+
+* **Role A vs Role B Bytecode Split:** `FOUNDER_POH_OG` (`0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8`) splits into Role A (`humanGateRatifier`, which burns irreversibly to `address(0)` at Checkpoint 3 alongside `TandaTrustGuardACPHook` and `TandaRiverVaultV2` owners) and Role B (`ORIGIN_IDEATOR_POH_ANCHOR`, holding non-transferable, non-tombstonable Soulbound `TANDA-TORCH #0`). `TANDA-TORCH #1` (`Nimbus`) and `#2` (`Flux`) burn on Acts I and II.
+* **Immutable Chain-480 Rail B WLD Pull-Splitter:** `TandaOriginIdeatorWldCovenant` (`owner() == address(0)`, zero proxy, zero quorum override) settles every paid commercial Rail B pull above the `60 calls/hr` free developer tier in `WORLD_CHAIN_WLD` (`0x2cFc85d8E48F8EAB294be644d9E25C3030863003`): `0.002 WLD` sub-lease, `0.010 WLD` 3-seat ERC-8183 triad, `1.80 WLD` 1,000-pull pack, and `16.00 WLD` 10,000-pull pack. Exact split is `9500 bps` (`95.0%`) to active Attester/Paradiso Evaluator nodes and `500 bps` (`5.0%`) to permissionlessly sweepable `accruedOgIdeatorWld`. System breakeven stays `741` paid calls/day (`780` at `95.0%` node retention).
+* **Self-Sovereign Recovery & x402 Binding:** Zero paths allow `Flux`, `Nimbus`, `Master`, or a `100%` Paradiso Quorum to change `500 bps` or `ogWldBeneficiary`. Rotation uses only (i) 2-step `7-day` timelock (`604800s`) signed by current `ogWldBeneficiary` or (ii) World ID `IWorldID.verifyProof` bound to `ORIGIN_POH_NULLIFIER_HASH`. Every initial and rotated address latches into `isHistoricalOrCurrentOgWallet` (`0 $TANDA` forever, `ERR_FORBIDDEN_SIGNER` on `TrustAttestationV2`). `packages/trust-guard` binds paid bursts to `RailBWldFeeSplit` event nonces (`ERR_X402_COVENANT_BYPASS` on bypass or replay).
+* **Safe-Harbor Orthogonality (`INV-OG-04`):** Rail A peer splits stay `0 bps` (`$0.00`) forever, OG PoT standing stays neutral `50.0 B1`, and WLD covenant flows grant `0` PoT score boost and `0` PoC multiplier.
+
 ===== SECTION 2: artifacts/wp_golden_vectors.json =====
 {
   "version": "3.3",
@@ -328,6 +337,41 @@ Phase-1 Proof-of-Contribution records are non-transferable off-chain engineering
         ],
         "refund_expired_72h_unhooked_forever": true,
         "founder_zero_tanda_50_b1_forever": true
+      },
+      "origin_ideator_wld_covenant": {
+        "world_chain_id": 480,
+        "world_chain_wld": "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+        "owner": "0x0000000000000000000000000000000000000000",
+        "proxy_upgradeable": false,
+        "quorum_override_allowed": false,
+        "ideator_og_wld_bps": 500,
+        "node_quorum_wld_bps": 9500,
+        "free_calls_per_hour": 60,
+        "tier_prices_wei": {
+          "SUB_LEASE": "2000000000000000",
+          "TRIAD": "10000000000000000",
+          "PACK_1K": "1800000000000000000",
+          "PACK_10K": "16000000000000000000"
+        },
+        "breakeven_calls_per_day_system_100pct": 741,
+        "breakeven_calls_per_day_nodes_95pct": 780,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
+        "timelock_delay_seconds": 604800,
+        "world_id_poh_zk_recovery": true,
+        "historical_og_zero_tanda_forever": true,
+        "historical_og_forbidden_signer_code": "ERR_FORBIDDEN_SIGNER",
+        "x402_covenant_bypass_code": "ERR_X402_COVENANT_BYPASS",
+        "rail_a_peer_split_fee_bps": 0,
+        "pot_standing_floor": 50.0,
+        "pot_band": "B1",
+        "d_pot_score_d_wld": 0,
+        "d_poc_multiplier_d_wld": 0
       }
     }
   }

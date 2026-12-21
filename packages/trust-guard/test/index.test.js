@@ -39,6 +39,19 @@ import {
   DEGRADED_CODES,
   QUARANTINED_CODES,
   domainFor,
+  WORLD_CHAIN_ID,
+  WORLD_CHAIN_WLD,
+  IDEATOR_OG_WLD_BPS,
+  NODE_QUORUM_WLD_BPS,
+  RAIL_B_FREE_CALLS_PER_HOUR,
+  RAIL_B_WLD_TIERS_WEI,
+  TORCH_SEALS,
+  computeAudienceTaskNonce,
+  computeRailBWldSplit,
+  createRailBWldReceiptVerifier,
+  verifyX402RailBWldReceipt,
+  evaluateErc8183TriadAndMutualPoT,
+  FORBIDDEN_SIGNERS,
 } from "../src/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -263,6 +276,200 @@ test("code bands stay disjoint and three-seat gate enforces 6000bp evaluator", (
       1_500_000_000,
     ),
     false,
+  );
+});
+
+test("INV-OG-01: Rail B WLD pull-splitter x402 receipt verifier enforces 9500/500 bps", () => {
+  assert.equal(WORLD_CHAIN_ID, 480);
+  assert.equal(WORLD_CHAIN_WLD, "0x2cFc85d8E48F8EAB294be644d9E25C3030863003");
+  assert.equal(IDEATOR_OG_WLD_BPS, 500);
+  assert.equal(NODE_QUORUM_WLD_BPS, 9500);
+  assert.equal(RAIL_B_FREE_CALLS_PER_HOUR, 60);
+  assert.deepEqual(TORCH_SEALS, { ORIGIN_IDEATOR: 0, JULIET_NIMBUS: 1, ROMEO_FLUX: 2 });
+
+  const origin = "https://fluxnimbusai.com";
+  const verifier = createRailBWldReceiptVerifier();
+  // Free developer tier <= 60 calls/hr requires zero receipt
+  const freeRes = verifier.verifyBurst({ callIndexInHour: 60, audienceOrigin: origin, rawNonce: "free_60" });
+  assert.equal(freeRes.decision, DECISION.ALLOW);
+  assert.equal(freeRes.feeRequired, false);
+
+  // Missing receipt at call 61 fails closed
+  const missRes = verifier.verifyBurst({ callIndexInHour: 61, audienceOrigin: origin, rawNonce: "paid_61" });
+  assert.equal(missRes.decision, DECISION.QUARANTINED);
+  assert.equal(missRes.code, CODE.ERR_X402_COVENANT_BYPASS);
+
+  let nonce = 1n;
+  for (const [tierKind, gross] of Object.entries(RAIL_B_WLD_TIERS_WEI)) {
+    const split = computeRailBWldSplit(gross);
+    assert.equal(split.ogIdeatorWldWei + split.nodeQuorumWldWei, gross);
+    assert.equal(split.ogIdeatorWldWei * 10000n, gross * 500n);
+    const rawNonce = `burst_${tierKind}`;
+    const receipt = {
+      chainId: 480,
+      token: WORLD_CHAIN_WLD,
+      splitNonce: nonce++,
+      taskNonce: computeAudienceTaskNonce(origin, rawNonce),
+      grossWldWei: gross,
+      ogIdeatorWldWei: split.ogIdeatorWldWei,
+      nodeQuorumWldWei: split.nodeQuorumWldWei,
+      ogBeneficiarySnapshot: FOUNDER_WALLET,
+    };
+    const ok = verifier.verifyBurst({ callIndexInHour: 61, audienceOrigin: origin, rawNonce, tierKind, receipt });
+    assert.equal(ok.decision, DECISION.ALLOW);
+    assert.equal(ok.feeRequired, true);
+    assert.equal(ok.ogIdeatorWldWei, split.ogIdeatorWldWei.toString());
+    // Replay rejected
+    const replay = verifier.verifyBurst({ callIndexInHour: 62, audienceOrigin: origin, rawNonce, tierKind, receipt });
+    assert.equal(replay.code, CODE.ERR_X402_COVENANT_BYPASS);
+  }
+
+  // Off-chain 5% bypass rejected
+  const grossSub = RAIL_B_WLD_TIERS_WEI.SUB_LEASE;
+  const subNonce = computeAudienceTaskNonce(origin, "bypass_test");
+  const bypassRes = verifyX402RailBWldReceipt(
+    {
+      chainId: 480,
+      token: WORLD_CHAIN_WLD,
+      splitNonce: 99n,
+      taskNonce: subNonce,
+      grossWldWei: grossSub,
+      ogIdeatorWldWei: 0n,
+      nodeQuorumWldWei: grossSub,
+      ogBeneficiarySnapshot: FOUNDER_WALLET,
+    },
+    { callIndexInHour: 61, audienceOrigin: origin, rawNonce: "bypass_test", tierKind: "SUB_LEASE" },
+  );
+  assert.equal(bypassRes.code, CODE.ERR_X402_COVENANT_BYPASS);
+
+  // Beneficiary hijack rejected
+  const goodSplit = computeRailBWldSplit(grossSub);
+  const hijackRes = verifyX402RailBWldReceipt(
+    {
+      chainId: 480,
+      token: WORLD_CHAIN_WLD,
+      splitNonce: 100n,
+      taskNonce: subNonce,
+      grossWldWei: grossSub,
+      ogIdeatorWldWei: goodSplit.ogIdeatorWldWei,
+      nodeQuorumWldWei: goodSplit.nodeQuorumWldWei,
+      ogBeneficiarySnapshot: outsiderWallet.address,
+    },
+    { callIndexInHour: 61, audienceOrigin: origin, rawNonce: "bypass_test", tierKind: "SUB_LEASE" },
+  );
+  assert.equal(hijackRes.code, CODE.ERR_X402_COVENANT_BYPASS);
+
+  // Audience mismatch rejected
+  const audRes = verifyX402RailBWldReceipt(
+    {
+      chainId: 480,
+      token: WORLD_CHAIN_WLD,
+      splitNonce: 101n,
+      taskNonce: computeAudienceTaskNonce("https://other.example", "bypass_test"),
+      grossWldWei: grossSub,
+      ogIdeatorWldWei: goodSplit.ogIdeatorWldWei,
+      nodeQuorumWldWei: goodSplit.nodeQuorumWldWei,
+      ogBeneficiarySnapshot: FOUNDER_WALLET,
+    },
+    { callIndexInHour: 61, audienceOrigin: origin, rawNonce: "bypass_test", tierKind: "SUB_LEASE" },
+  );
+  assert.equal(audRes.code, CODE.ERR_X402_COVENANT_BYPASS);
+});
+
+test("INV-OG-03: rotated OG wallets remain ERR_FORBIDDEN_SIGNER across all trust-guard lanes", async () => {
+  const rotatedOg = new Wallet("0x" + "5".repeat(64));
+  assert.equal(FORBIDDEN_SIGNERS.has(FOUNDER_WALLET.toLowerCase()), true);
+
+  const gCanon = createCanonicalTrustGuard({
+    chainId: CHAIN_ID,
+    verifyingContract: VERIFYING,
+    issuers: [activeIssuer.address, rotatedOg.address],
+  });
+  const att = baseCanonical();
+  const rotSig = await signCanonical(att, rotatedOg);
+  assert.equal(gCanon.verify(att, rotSig, 1n).decision, DECISION.ALLOW);
+  assert.equal(gCanon.registerOgBeneficiaryRotation(rotatedOg.address), true);
+  assert.equal(gCanon.isHistoricalOrCurrentOgWallet(rotatedOg.address), true);
+  assert.equal(gCanon.checkOgForbiddenSigner(FOUNDER_WALLET).code, CODE.ERR_FORBIDDEN_SIGNER);
+  assert.equal(gCanon.checkOgForbiddenSigner(rotatedOg.address).code, CODE.ERR_FORBIDDEN_SIGNER);
+  assert.equal(gCanon.verify(att, rotSig, 1n).code, CODE.ERR_FORBIDDEN_SIGNER);
+  const rotSubjectRes = gCanon.verify(baseCanonical({ wallet: rotatedOg.address }), rotSig, 1n);
+  assert.equal(rotSubjectRes.code, CODE.ERR_FORBIDDEN_SIGNER);
+
+  // v4 lease guard shares rotated OG exclusion
+  const gV4 = createTrustGuard({
+    chainId: CHAIN_ID,
+    verifyingContract: VERIFYING,
+    issuers: [activeIssuer.address],
+    historicalOgWallets: [rotatedOg.address],
+    now: () => NOW,
+  });
+  const v4Att = {
+    subject: rotatedOg.address,
+    issuer: activeIssuer.address,
+    capacity: 250n,
+    leaseStart: BigInt(NOW - 60),
+    leaseExpiry: BigInt(NOW + 60),
+    chainId: BigInt(CHAIN_ID),
+    nonce: "0x" + "cd".repeat(32),
+    status: STATUS.ACTIVE,
+  };
+  const v4Sig = await activeIssuer.signTypedData(domain(), ATTESTATION_TYPES, v4Att);
+  assert.equal(gV4.verify(v4Att, v4Sig).code, CODE.ERR_FORBIDDEN_SIGNER);
+
+  // ERC-8183 triad enforces ERR_FORBIDDEN_SIGNER on initial Founder and rotated OG
+  const origin = "https://x402.merchant-alpha.world";
+  const baseTriad = {
+    clientAtt: {
+      wallet: "0x1000000000000000000000000000000000000001",
+      sponsorCommitment: "0xbbb1",
+      clusterId: "c1",
+      delegationDepth: 1,
+      taskNonce: computeAudienceTaskNonce(origin, "r1"),
+      verifiedFloorBp: 6000,
+      leaseSliceUsdcMicros: "150000000",
+      iat: NOW,
+      exp: NOW + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    providerAtt: {
+      wallet: "0x2000000000000000000000000000000000000002",
+      sponsorCommitment: "0xbbb2",
+      clusterId: "c2",
+      delegationDepth: 1,
+      taskNonce: "0x22",
+      verifiedFloorBp: 7200,
+      leaseSliceUsdcMicros: "250000000",
+      iat: NOW,
+      exp: NOW + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    evaluatorAtt: {
+      wallet: "0x3000000000000000000000000000000000000003",
+      sponsorCommitment: "0xbbb3",
+      clusterId: "c3",
+      delegationDepth: 0,
+      taskNonce: "0x33",
+      verifiedFloorBp: 7500,
+      leaseSliceUsdcMicros: "250000000",
+      iat: NOW,
+      exp: NOW + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    expectedProviderOrigin: origin,
+    clientRawNonce: "r1",
+    jobUsdcMicros: "100000000",
+    recoveredSigners: [FOUNDER_WALLET],
+    nowUnixSec: NOW + 10,
+  };
+  assert.equal(evaluateErc8183TriadAndMutualPoT(baseTriad).vetoCode, "ERR_FORBIDDEN_SIGNER");
+  assert.equal(
+    evaluateErc8183TriadAndMutualPoT({
+      ...baseTriad,
+      recoveredSigners: [rotatedOg.address],
+      historicalOgWallets: [rotatedOg.address],
+    }).vetoCode,
+    "ERR_FORBIDDEN_SIGNER",
   );
 });
 
