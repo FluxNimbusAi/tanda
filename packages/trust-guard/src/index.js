@@ -86,7 +86,7 @@ export const QUARANTINED_CODES = Object.freeze([
  * Zero EIP-712 struct churn: the attestation struct above is untouched;
  * the audience-bound nonce is derived outside it as
  * sha256("TANDAHBS_AUD_V1|" + audienceOrigin + "|" + rawNonce),
- * returned as bare 64-hex (bytes32 payload without the 0x prefix).
+ * returned as canonical 0x-prefixed lowercase bytes32 (RFC-6454 wire format).
  */
 export const AUDIENCE_NONCE_PREFIX = "TANDAHBS_AUD_V1";
 export const ERR_AUDIENCE_MISMATCH = "ERR_AUDIENCE_MISMATCH";
@@ -98,8 +98,9 @@ export function computeAudienceTaskNonce(audienceOrigin, rawNonce) {
   if (typeof rawNonce !== "string" || rawNonce.length === 0) {
     throw new TypeError("trust-guard: rawNonce must be a non-empty string");
   }
-  const preimage = `${AUDIENCE_NONCE_PREFIX}|${audienceOrigin}|${rawNonce}`;
-  return createHash("sha256").update(preimage, "utf8").digest("hex");
+  const normalizedOrigin = String(audienceOrigin).trim().toLowerCase().replace(/\/+$/, "");
+  const preimage = `${AUDIENCE_NONCE_PREFIX}|${normalizedOrigin}|${String(rawNonce)}`;
+  return "0x" + createHash("sha256").update(preimage, "utf8").digest("hex");
 }
 
 /**
@@ -108,9 +109,10 @@ export function computeAudienceTaskNonce(audienceOrigin, rawNonce) {
  */
 export function verifyAudienceNonce(audienceOrigin, rawNonce, presentedNonce) {
   const expected = computeAudienceTaskNonce(audienceOrigin, rawNonce);
+  const normalizeNonce = (v) => String(v).trim().toLowerCase().replace(/^0x/, "");
   if (
     typeof presentedNonce !== "string" ||
-    presentedNonce.toLowerCase() !== expected.toLowerCase()
+    normalizeNonce(presentedNonce) !== normalizeNonce(expected)
   ) {
     return {
       ok: false,

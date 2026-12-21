@@ -8,11 +8,11 @@ import {
   ATTESTATION_TYPES,
 } from "../src/index.js";
 
-test("audience nonce is deterministic bare 64-hex", () => {
+test("audience nonce is deterministic canonical 0x bytes32", () => {
   const a = computeAudienceTaskNonce("merchant-00", "0xraw");
   const b = computeAudienceTaskNonce("merchant-00", "0xraw");
   assert.equal(a, b);
-  assert.match(a, /^[0-9a-f]{64}$/);
+  assert.match(a, /^0x[0-9a-f]{64}$/);
 });
 
 test("prefix is canonical TANDAHBS_AUD_V1 and audiences separate", () => {
