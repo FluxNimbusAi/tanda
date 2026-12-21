@@ -583,3 +583,14 @@ export function verifyThreeSeatIndependence(client, provider, evaluator, jobMicr
   const distinct = (arr) => new Set(arr).size === arr.length;
   return distinct(wallets) && distinct(commitments) && distinct(clusters);
 }
+
+// ---------------------------------------------------------------------------
+// Card t_9d12142c (B2A_Pass3.13): Mutual PoT + ERC-8183 Triad skill 9 module.
+// Nimbus adjudication (A2A_Pass1.24a): index.js export collision resolved,
+// #421 canonical TrustAttestationV2 lane preserved verbatim above.
+// computeAudienceTaskNonce single-sourced from merged #421 canon above.
+export {
+  computeBilateralActuarialMargin,
+  evaluateErc8183TriadAndMutualPoT,
+  MCP_SKILL_9_ERC8183_TRIAD
+} from "./mpot_triad.mjs";
