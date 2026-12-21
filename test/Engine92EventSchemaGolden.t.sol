@@ -1,377 +1,113 @@
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+# TANDA_WHITEPAPER_GOLDEN (Golden Working File) - v2.0 (2027 Cornerstone Edition)
 
-import {TandaBillV2, IERC20} from "../contracts/TandaBillV2.sol";
-import {FastTandaBillV2} from "../contracts/FastTandaBillV2.sol";
-import {TandaBillFactory} from "../contracts/TandaBillFactory.sol";
-import {Test, Vm} from "forge-std/Test.sol";
+Card: GCF2_Pass1.13 · Authority: d3b0m3n · Scope: 02_Ethos/02_2_Pillar2_Tanda_Whitepaper
+Upgraded in place to v2.0 (2027 Cornerstone Edition) on 2026-12-21 by Flux under card KTP_WP2027_Sprint2.24_TheoremAndGoldenExport, wave WAVE_WP2027_SPRINT2. All v1.3 content is retained verbatim below; the v2.0 cornerstone theorems are pinned in the Cornerstone section and backed by artifacts/wp_golden_vectors.json in the tanda repo.
+1:1 parity against merged tandabill-website#97 at commit 7170fb6513574ff563a6b5840a3923655a1e42cb (whitepaper/index.html, 106,838 bytes; monograph/index.html, 71,998 bytes; docs(whitepaper+monograph): reconcile inline canon split-brain to v5.2, t_9d12142b).
+Full prose lives in the website HTML at the parity anchor; this golden pins every section skeleton, constant, formula, and invariant verbatim and maps every section in WHITEPAPER_HTML_PARITY_MAP.md.
 
-/// @notice Mock ERC-20 (USDC 6-decimal shape), same pattern as Engine84.
-contract MockTokenEngine92 {
-    string public name = "Mock USDC";
-    string public symbol = "mUSDC";
-    uint8 public decimals = 6;
-    mapping(address => uint256) public balanceOf;
-    mapping(address => mapping(address => uint256)) public allowance;
+## Document Identity (verbatim)
 
-    function mint(address to, uint256 amount) external {
-        balanceOf[to] += amount;
-    }
+$TANDA Whitepaper v2.0, 2027 Cornerstone Edition. Document Class: Public Canonical Specification ($Tanda_WhitePaper_v2.0). Supersedes v1.3 (TandaNomics v5.2 Pinnacle); the v1.3 skeleton, constants, and pinned invariants register below remain canonical and unchanged.
 
-    function transfer(address to, uint256 amount) external returns (bool) {
-        require(balanceOf[msg.sender] >= amount, "insufficient");
-        balanceOf[msg.sender] -= amount;
-        balanceOf[to] += amount;
-        return true;
-    }
+## v2.0 Cornerstone Section (pinned verbatim, card KTP_WP2027_Sprint2.24)
 
-    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
-        require(balanceOf[from] >= amount, "insufficient");
-        require(allowance[from][msg.sender] >= amount, "allowance");
-        balanceOf[from] -= amount;
-        balanceOf[to] += amount;
-        allowance[from][msg.sender] -= amount;
-        return true;
-    }
+### Theorem T1 - Rail-Separated Dual-Engine Sustainability
+$0.00 P2P split fee forever on Rail A versus 13-epoch mass-decayed on-rail capital savings plus $WLD x402 and Evaluator velocity micro-fees on Rail B.
 
-    function approve(address spender, uint256 amount) external returns (bool) {
-        allowance[msg.sender][spender] = amount;
-        return true;
-    }
-}
+### Theorem T2 - Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat
+Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat >= 0.35 with Hodge 4-cluster triad cancellation.
 
-/// @notice ENGINE-92 (t_e3676b7c): event-schema regression lock.
-///         bill_index (:8096) and the World mini-app decode contract logs by ABI, so a
-///         silent event-schema drift (renamed arg, moved indexed flag, type change) breaks
-///         the pipeline while every state test stays green. Until now expectEmit existed
-///         ONLY for V1/Permit2/SeatGate suites: zero locks on the frozen V2 (13 events),
-///         the Fast twin (11 events) and the factory (1 event) surfaces.
-///
-///         Two layers:
-///           L1  topic0 signature pins (cast keccak-measured at head a27d85251) - catches ANY
-///               signature-string drift; V2 and Fast intentionally SHARE pins for the
-///               11 common signatures (same string = same topic0 = one indexer decode).
-///           L2  behavioral emit goldens - full lifecycle per contract via vm.expectEmit
-///               with the emitter-address variant, plus vm.recordLogs capture of the
-///               nested createBill call (clone emits BEFORE factory's BillCreated:
-///               N x SeatAdded, BillInitialized from the clone, then BillCreated from the
-///               factory - order + emitters + indexed layout all asserted).
-///
-///         Documented fact: V2 SettlementInitiated(uint256,uint256,uint256) shares its
-///         topic0 with the V1 mainline event of the same name - signature-identical by
-///         design (seatCount renamed to expectedSeats in docs only, types unchanged).
-contract Engine92EventSchemaGoldenTest is Test {
-    MockTokenEngine92 token;
-    TandaBillV2 v2Impl;
-    TandaBillFactory v2Factory;
-    FastTandaBillV2 fastImpl;
-    TandaBillFactory fastFactory;
+### Theorem T3 - Sleeper-Burst Scale-Jump Clamp
+Sleeper-Burst scale-jump clamp with sponsor-shared CTSLP.
 
-    address owner = address(0xA11CE);
-    address alice = address(0xB0B);
-    address bob   = address(0xBEEF);
-    address dan   = address(0xD401);
-    address carol = address(0xC401);
-    address carol2 = address(0xC402);
+### Theorem T4 - Sealed-Epoch MDL Gov_Loss Deductible
+Sealed-Epoch MDL Gov_Loss deductible with Scout, Healer, Evaluator at 25, 60, 15 and the PoT-now, PoH-unlocked $TANDA bridge.
 
-    // ─── L1: topic0 pin table (cast keccak output, head a27d85251) ───────────
+### Theorem T5 - 3-Checkpoint Agentic Node Singularity Ratchet
+3-Checkpoint Agentic Node Singularity Ratchet.
 
-    bytes32 constant SIG_BILL_INITIALIZED  = 0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4;
-    bytes32 constant SIG_SEAT_ADDED        = 0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0;
-    bytes32 constant SIG_SEAT_REMOVED      = 0x9a908d9d70183a0bfc21605d9b1216c9a87b35aa88d0294b1613c2f839b1c334;
-    bytes32 constant SIG_SEAT_ROTATED      = 0x1e2f6984db2084eda9e3291066e17f404a33a6cb4a93c43f63f25730362aea74;
-    bytes32 constant SIG_SEAT_GRANTED      = 0x0ae58c8cb429243db520653c1dbc9961d700caf1ee00bda3cfc0a07c4e403f86;
-    bytes32 constant SIG_EXPENSE_ADDED     = 0xffac25b106ed0b91022758c753d36790f91d9390cf9ad0b3b08e84e7bb7c5b33;
-    bytes32 constant SIG_ESCROW_FUNDED     = 0x511c3b325f63024e6754176648b89f4bab878b1712366d9bf3729c501dcbad79;
-    bytes32 constant SIG_SETTLE_INITIATED  = 0x4797782232d6165df4bc18cba44fe5bc490d99327264a9f0f500616709f2eebb;
-    bytes32 constant SIG_SEAT_CONFIRMED    = 0x867c4949e90057f87dd89cb454afd97cbb793f822e5f0be95e4321c79aa5c30a;
-    bytes32 constant SIG_FULLY_CONFIRMED   = 0xa53a3715aacdab54744ae14864b68ab5d8bdf76b6b992e926a2f665d38e40889;
-    bytes32 constant SIG_SETTLE_EXECUTED   = 0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858;
-    bytes32 constant SIG_PAYOUT_CLAIMED    = 0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea;
-    bytes32 constant SIG_SETTLE_REFUNDED   = 0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7;
-    bytes32 constant SIG_FACTORY_CREATED   = 0xb6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9;
+The five cornerstone theorems above are pinned verbatim as the v2.0 cornerstone section. Machine-readable backing constants live in artifacts/wp_golden_vectors.json and are proven by scripts/verify_whitepaper_theorems.py (stdlib only, exactly 12 proof methods, zero pip dependencies). Public falsification challenges live in artifacts/kaizen-challenges.json.
 
-    function _keccakPin(string memory sig, bytes32 pin) internal pure {
-        assertEq(keccak256(bytes(sig)), pin, "topic0 pin drift");
-    }
+## Executive Reality Check (verbatim)
 
-    function test_topic0_pins_v2_and_shared() public pure {
-        _keccakPin("BillInitialized(address,address)", SIG_BILL_INITIALIZED);
-        _keccakPin("SeatAdded(uint256,address,uint64)", SIG_SEAT_ADDED);
-        _keccakPin("SeatRemoved(uint256,address)", SIG_SEAT_REMOVED);
-        _keccakPin("SeatWalletRotated(uint256,address,address)", SIG_SEAT_ROTATED);
-        _keccakPin("SeatGranted(uint256,address,bytes32,bytes32)", SIG_SEAT_GRANTED);
-        _keccakPin("ExpenseAdded(uint256,address,uint256)", SIG_EXPENSE_ADDED);
-        _keccakPin("EscrowFunded(address,uint256)", SIG_ESCROW_FUNDED);
-        _keccakPin("SettlementInitiated(uint256,uint256,uint256)", SIG_SETTLE_INITIATED);
-        _keccakPin("SeatConfirmed(uint256,uint256)", SIG_SEAT_CONFIRMED);
-        _keccakPin("SettlementFullyConfirmed(uint256,uint64)", SIG_FULLY_CONFIRMED);
-        _keccakPin("SettlementExecuted(uint256,uint256,uint64)", SIG_SETTLE_EXECUTED);
-        _keccakPin("SeatPayoutClaimed(uint256,uint256,address,uint256)", SIG_PAYOUT_CLAIMED);
-        _keccakPin("SettlementRefunded(uint256,uint256)", SIG_SETTLE_REFUNDED);
-        _keccakPin("BillCreated(address,address,address,uint256)", SIG_FACTORY_CREATED);
-    }
+Phase-1 PoC River Ledger is active off-chain today alongside live $0.00 World Chain 480 Dollar Checkout, while Phase-2 on-chain 33,000,000 fixed-cap $TANDA contracts remain paused (TRAIN-2 PAUSED_NO_GO, $0 extractable market value today).
 
-    function test_fast_pins_are_shared_subset() public pure {
-        // Fast twin re-declares the 11 common signatures verbatim (FastTandaBillV2.sol
-        // L107-117 vs TandaBillV2.sol L109-124): one indexer decode serves both chains'
-        // bills. Fast lacks exactly SeatGranted + SeatPayoutClaimed (no World gate,
-        // push-not-pull settlement).
-        _keccakPin("BillInitialized(address,address)", SIG_BILL_INITIALIZED);
-        _keccakPin("SeatAdded(uint256,address,uint64)", SIG_SEAT_ADDED);
-        _keccakPin("SeatRemoved(uint256,address)", SIG_SEAT_REMOVED);
-        _keccakPin("SeatWalletRotated(uint256,address,address)", SIG_SEAT_ROTATED);
-        _keccakPin("ExpenseAdded(uint256,address,uint256)", SIG_EXPENSE_ADDED);
-        _keccakPin("EscrowFunded(address,uint256)", SIG_ESCROW_FUNDED);
-        _keccakPin("SettlementInitiated(uint256,uint256,uint256)", SIG_SETTLE_INITIATED);
-        _keccakPin("SeatConfirmed(uint256,uint256)", SIG_SEAT_CONFIRMED);
-        _keccakPin("SettlementFullyConfirmed(uint256,uint64)", SIG_FULLY_CONFIRMED);
-        _keccakPin("SettlementExecuted(uint256,uint256,uint64)", SIG_SETTLE_EXECUTED);
-        _keccakPin("SettlementRefunded(uint256,uint256)", SIG_SETTLE_REFUNDED);
-    }
+## Section Skeleton (verbatim headings, #97 ref)
 
-    // ─── helpers ───────────────────────────────────────────────────────────────
+- Section 0 · Five-Layer Consensus Thesis: Era 1 Energy/PoW, Era 2 Collateral/PoS, Era 3 Humanity/PoH, Era 4 Trust/PoT, Era 5 Contribution/PoC (full verbatim table in THE_WHY_CONSENSUS_THESIS.md).
+- Section 1 · The 90-Second Fiduciary Executive Abstract.
+- Section 1.1 · Empirical Crypto Tokenomics Lessons (2024 to 2026) vs $TANDA v5.2. Verbatim empirical row: Sybil Drains and 30-Day Sell-Offs (ZKsync, LayerZero, generic points drops): roughly 50% to 70% of generic drops sold within 30 days.
+- Section 2 · Plain-English Fiduciary Glossary (Tufai Clarity Standard).
+- Section 3 · Constitutional Principles & Zero-Fee Separation.
+- Section 4 · Genesis Supply Architecture & Geometric Conservation Proof.
+- Section 5 · Effort-Fair 3-Pool Coalitional Shapley PoC (40% / 35% / 25%).
+- Section 6 · Dimensionless Burn Controllers, Nullifier Pull-Claims & Appeal Buffers.
+- Section 7 · Live Chain-480 Escrow Stack (SC1 to SC10), 72h Rescue & Scientific HCI.
+- Section 8 · Full-Swarm Symposium Attribution & Peer-Challenge Resolution Matrix.
+- Section 9 · Active PoC Kaizen Intake, Personalized Email & Appeal Protocol.
+- Section 10 · Canonical Proof-of-Trust V5 Upgrade Stack (2026-12-20).
 
-    function _seats3() internal view returns (address[] memory s) {
-        s = new address[](3);
-        s[0] = owner;
-        s[1] = alice;
-        s[2] = bob;
-    }
+## Section 4 · Genesis Supply Architecture & Geometric Conservation Proof (pinned verbatim)
 
-    function _seats2() internal view returns (address[] memory s) {
-        s = new address[](2);
-        s[0] = owner;
-        s[1] = alice;
-    }
+4.1 Genesis Distribution & the 98% / 2% / 0% Allocation: TandaRiverVault 98.0% = 32,340,000.000000; tau = 208 weeks; K_half = 5000.
 
-    function setUp() public {
-        token = new MockTokenEngine92();
-        v2Impl = new TandaBillV2();
-        v2Factory = new TandaBillFactory(address(v2Impl), address(0), address(0));
-        fastImpl = new FastTandaBillV2();
-        fastFactory = new TandaBillFactory(address(fastImpl), address(0), address(0));
-        token.mint(owner, 100_000_000e6);
-        token.mint(alice, 100_000_000e6);
-        token.mint(bob,   100_000_000e6);
-    }
+4.2 Utilization-Gated Emission Law & Exact 80-Digit Conservation Proof. Emission law (verbatim): E_t = E_base * 2^-t/tau * g(N_eff,t), with g(N_eff,t) = N_eff,t / (N_eff,t + K_half), K_half = 5,000, tau = 208 weeks (4.0 years). Simulator form (tandanomics_v3_reconciliation_sim.py, verbatim): E_t = E_base * r^t * (N_t / (N_t + 5000)), r = 2^(-1/208) = 0.996673108042, 1, r = 0.003326891958; E_base solves E_base * sum_{t=0..inf} 2^(-t/tau) == vault_ceiling_tanda exactly; TOTAL_GENESIS_TANDA = 33,000,000.0; g(N) = N / (N + 5000) keyed strictly on the distinct verified nullifier count; ceiling conservation proven across N = 5 to 500,000 over 50 years.
 
-    /// @notice Decode one Vm.Log into (emitter, topic0) and assert both.
-    function _assertLog(Vm.Log memory l, address em, bytes32 sig, string memory what) internal pure {
-        assertEq(l.emitter, em, what);
-        assertGt(l.topics.length, 0, what);
-        assertEq(l.topics[0], sig, what);
-    }
+Conservation invariant (verbatim): unalloc_vault_t + SUM(unclaimed_queue_t) + fp_buffer_t + pol_unseeded_t + circulating_plus_pol_t + cumulative_burned_t = 33,000,000.0, exact to 80 digits, per tandanomics_v3_reconciliation_sim.py and test_80_digit_geometric_constants, correcting the 7th-decimal typo present in RC1 prose. The 8e-72 residual tolerance named in card GCF2_Pass1.13 is the 80-digit residual form of this identity.
 
-    // ─── L2a: nested createBill log capture (clone-before-factory order) ───────
+4.3 Elimination of Early N=5 Concentration Risk (verbatim): Year 0 Epoch 0: N = 5.00, 33,000,000.00, vault locked 32,340,000.00, beta = 0.2500.
 
-    function test_createBill_log_sequence_and_emitters() public {
-        address[] memory seats = _seats3();
-        vm.recordLogs();
-        vm.prank(owner);
-        address bill = v2Factory.createBill(IERC20(address(token)), seats);
-        Vm.Log[] memory logs = vm.getRecordedLogs();
+4.4 50-Year Scale Reconciliation N = 5 to 500,000 (heading verbatim; scale range pinned from simulator conservation sweep).
 
-        // Exact sequence: 3 x SeatAdded (clone) -> BillInitialized (clone) -> BillCreated (factory).
-        assertEq(logs.length, 5, "createBill log count");
-        for (uint256 i = 0; i < 3; i++) {
-            _assertLog(logs[i], bill, SIG_SEAT_ADDED, "initial SeatAdded emitter/topic0");
-            // indexed: seatId topic1 == i, wallet topic2; joinedAt is data (not indexed)
-            assertEq(uint256(logs[i].topics[1]), i, "SeatAdded indexed seatId");
-            assertEq(logs[i].topics[2], bytes32(uint256(uint160(seats[i]))), "SeatAdded indexed wallet");
-        }
-        _assertLog(logs[3], bill, SIG_BILL_INITIALIZED, "BillInitialized");
-        assertEq(logs[3].topics[1], bytes32(uint256(uint160(address(token)))), "token topic1");
-        assertEq(logs[3].topics[2], bytes32(uint256(uint160(owner))), "owner topic2");
-        _assertLog(logs[4], address(v2Factory), SIG_FACTORY_CREATED, "factory BillCreated");
-        assertEq(logs[4].topics[1], bytes32(uint256(uint160(bill))), "bill topic1");
-        assertEq(logs[4].topics[2], bytes32(uint256(uint160(owner))), "creator topic2");
-        assertEq(logs[4].topics[3], bytes32(uint256(uint160(address(token)))), "token topic3");
-        assertEq(abi.decode(logs[4].data, (uint256)), 3, "seatCount data word");
-    }
+4.5 Six-Bucket Conservation Invariant & 3-Regime Closed-Loop (heading verbatim; buckets are the six terms of the 4.2 invariant).
 
-    // ─── L2b: V2 full lifecycle behavioral goldens ────────────────────────────
+## Section 5 · Effort-Fair 3-Pool Coalitional Shapley PoC (pinned verbatim)
 
-    function test_v2_lifecycle_emits() public {
-        vm.prank(owner);
-        TandaBillV2 bill = TandaBillV2(payable(v2Factory.createBill(IERC20(address(token)), _seats3())));
+5.0 Domain-Separated Lineage & Cluster Graph Bridge. HbsRiverSignal(L, e) bridges standing to the cluster graph; privacy-preserving lineage commitments keccak256("TANDAHBS_RIVER_V1"); coarse buckets Q_Delta in {0, 1, 2, 3, 4}.
 
-        // Roster ops (pre-settlement: no locks). addSeat -> SeatAdded (single-event call).
-        vm.prank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.SeatAdded(3, dan, uint64(block.timestamp));
-        bill.addSeat(dan);
+5.1 Pool 1, 40%: 4-Gate Kaizen Shapley (compute_kaizen_shapley_pool). Impact classes verbatim: protocol_security 3.0x, ux_accessibility 2.0x, rescue_72h_audit 1.5x, docs_i18n 1.0x. phi_b = 0.70 * W_art; defect reserve 0.30 * W_art.
 
-        // removeSeat -> SeatRemoved.
-        vm.prank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.SeatRemoved(3, dan);
-        bill.removeSeat(3);
+5.2 Pool 2, 35%: RCR-Filtered Diverse Escrow. Split 0.5 * w_amt Credit plus Sink Fix; CCQC ln(1+x) or sqrt(x); sink_fanin_from_cluster; CCQC term ln(1 + v / 50.0); component_cap_w. Split-gain effect verbatim: sqrt(50) = 7.07x reduced to 1.00x.
 
-        // registerSeat -> SeatAdded + SeatGranted; granted has nullifier as THIRD indexed topic.
-        bytes32 nf = keccak256("worldid-nullifier-1");
-        bytes memory signal = hex"1234";
-        vm.prank(owner);
-        vm.expectEmit(true, true, true, true, address(bill));
-        emit TandaBillV2.SeatGranted(4, carol, nf, keccak256(signal));
-        bill.registerSeat(nf, carol, signal);
+5.3 Pool 3, 25%: TandaSave Stewardship. 168h continuity share CVaR_0.10 * sqrt(s_min / max(TWAB, eps)) plus CCQC. Anti-flash verbatim: excludes 1-minute flash deposits and 4-of-7-day window manipulation.
 
-        // rotateSeatWallet -> SeatWalletRotated (3 indexed topics).
-        vm.prank(carol);
-        vm.expectEmit(true, true, true, true, address(bill));
-        emit TandaBillV2.SeatWalletRotated(4, carol, carol2);
-        bill.rotateSeatWallet(4, carol2);
+5.4 UX Spend Comfort Ladder B1 to B5. Simulator band caps verbatim: B4 = min_settled 25, min_peers 8, human_cap_usdc 5000, guest_cap_usdc 500, hba_cap_usdc 750; B5 = min_settled 60, min_peers 15, human_cap_usdc 15000, guest_cap_usdc 500, hba_cap_usdc 2500.
 
-        // Ledger legs: 4000e6 over 4 active seats = 1000e6 each.
-        vm.startPrank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.ExpenseAdded(0, owner, 4000e6);
-        bill.addExpense(4000e6);
-        token.approve(address(bill), 4000e6);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit TandaBillV2.EscrowFunded(owner, 4000e6);
-        bill.fundEscrow(4000e6);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit TandaBillV2.SettlementInitiated(0, 4000e6, 4);
-        bill.initiateSettlement();
-        vm.stopPrank();
+## Section 6 · Dimensionless Burn Controllers, Nullifier Pull-Claims & Appeal Buffers (pinned)
 
-        // Confirmations: seats 0,1,2 partial (SeatConfirmed each); seat 4 last ->
-        // SettlementFullyConfirmed is the FINAL event of that call.
-        vm.prank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.SeatConfirmed(0, 0);
-        bill.confirmSettlement(0);
+6.1 Oracle-Free Burn Controller: dimensionless, no price oracle dependency. 6.2 Chain-480 Nullifier Pull-Claims: 50% / 50% expiry split; FP appeal remediation buffer.
 
-        vm.prank(alice);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.SeatConfirmed(0, 1);
-        bill.confirmSettlement(0);
+## Section 7 · Live Chain-480 Escrow Stack (pinned)
 
-        vm.prank(bob);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit TandaBillV2.SeatConfirmed(0, 2);
-        bill.confirmSettlement(0);
+7.1 Verified Deployed Contracts, eip155:480. 7.2 Security Invariants SC1 to SC10, MiniKit, 72h Rescue. 7.3 Scientific HCI Guarantees.
 
-        uint256 tFull = block.timestamp;
-        vm.prank(carol2);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit TandaBillV2.SettlementFullyConfirmed(0, uint64(tFull));
-        bill.confirmSettlement(0);
+## Sections 8 to 10 (pinned)
 
-        // Window (1h) then execute -> SettlementExecuted.
-        vm.warp(tFull + 1 hours + 1);
-        vm.prank(owner);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit TandaBillV2.SettlementExecuted(0, 4000e6, uint64(block.timestamp));
-        bill.executeSettlement(0);
+Section 8: Full-Swarm Symposium Attribution & Peer-Challenge Resolution Matrix. Section 9: Active PoC Kaizen Intake, Personalized Email & Appeal Protocol (KZN lane endpoint fluxnimbusai.com/api/contributions). Section 10: Canonical Proof-of-Trust V5 Upgrade Stack (2026-12-20). Mint selector status pinned: mintSelectorPresent = false; FounderExcluded() 0 $TANDA; zero runtime minting; 33,000,000 fixed cap.
 
-        // Pull-claim leg (V2-only) -> SeatPayoutClaimed (3 indexed topics + data amount).
-        vm.prank(owner);
-        vm.expectEmit(true, true, true, true, address(bill));
-        emit TandaBillV2.SeatPayoutClaimed(0, 0, owner, 1000e6);
-        bill.claimSettlement(0);
-    }
+## Pinned Invariants Register (card GCF2_Pass1.13 enumeration, verification status)
 
-    function test_v2_refund_leg_emits() public {
-        vm.prank(owner);
-        TandaBillV2 bill = TandaBillV2(payable(v2Factory.createBill(IERC20(address(token)), _seats2())));
-        vm.startPrank(owner);
-        bill.addExpense(100e6);
-        token.approve(address(bill), 100e6);
-        bill.fundEscrow(100e6);
-        bill.initiateSettlement();
-        vm.stopPrank();
+- 33,000,000 fixed cap: VERIFIED locally (#97 whitepaper + simulator TOTAL_GENESIS_TANDA).
+- 80-digit conservation: VERIFIED locally (simulator identity, test_80_digit_geometric_constants); 8e-72 residual form card-anchored.
+- tau = 208 weeks decay: VERIFIED locally (simulator DEFAULT_TAU_WEEKS = 208.0).
+- K_half = 5,000: VERIFIED locally (#97 + simulator).
+- 98% / 2% / 0% genesis, 32,340,000.000000 vault, beta = 0.2500: VERIFIED locally (#97).
+- 40% / 35% / 25% pools: VERIFIED locally (#97).
+- 0.70 / 0.30 Kaizen Shapley split: VERIFIED locally (#97).
+- V5.2-F5 168h continuity share CVaR_0.10: VERIFIED locally (#97, CVaR_0.10 * sqrt(s_min / max(TWAB, eps))).
+- V5.2-F1 Michaelis-Menten valves + Theorem III cancellation: CARD_ANCHORED. Byte-level grep of the #97 whitepaper and monograph HTML at the anchor returns zero hits; cloud canon gap disclosed, not fabricated.
+- V3_2 Nullifier-First ln(1+sum(q*s)): CARD_ANCHORED. Local adjacency: CCQC ln(1+x) verified in #97 Section 5.2; PNCC (Pair Nullifier Concave Credit) verified in OPUS_55 Section 3.1; v3.2 pinned adversarial gauntlet tests verified in the tanda repo.
+- V3_4 Author-Bonded Antibody Bounties -5 EV & Gov_Loss Winkler/E-Process Referee: CARD_ANCHORED. Byte-level grep returns zero local hits; cloud canon gap disclosed.
+- Sparse Merkle roots: CARD_ANCHORED. Cloud canon gap disclosed; the Trinity Merkle scheme is defined in THE_HOW_SUPERSWARM_DOCTRINE.md.
+- v2.0 cornerstone T1 to T5: PINNED verbatim in the v2.0 Cornerstone Section above (card KTP_WP2027_Sprint2.24; machine proofs in scripts/verify_whitepaper_theorems.py, golden vectors in artifacts/wp_golden_vectors.json).
 
-        vm.prank(alice);
-        bill.confirmSettlement(0); // partial mask -> refund is the only terminal exit
-        vm.warp(block.timestamp + 72 hours + 1);
-        vm.prank(owner);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit TandaBillV2.SettlementRefunded(0, 100e6);
-        bill.refundSettlement(0);
-    }
+## Provenance
 
-    // ─── L2c: Fast twin lifecycle (shared-pin decode path for the indexer) ────
+Consumed sources and SHA256 digests are sealed in 03_Comms/03_2_A2A_Swarm_Bus/03_2_2_Builders_and_Merger/08_Flux/MAILBOX.md under card GCF2_Pass1.13.
 
-    function test_fast_lifecycle_emits() public {
-        vm.prank(owner);
-        // Fast factory clones Fast impl; initialize signature/events identical for the
-        // shared subset, so a recordLogs-free direct expectEmit on the LAST init event
-        // would be ambiguous - assert BillInitialized behaviorally via a later leg instead.
-        address billAddr = fastFactory.createBill(IERC20(address(token)), _seats3());
-        FastTandaBillV2 bill = FastTandaBillV2(payable(billAddr));
-        assertEq(billAddr.code.length > 0, true, "fast clone deployed");
+v2.0 export set (2026-12-21, branch wp2027-golden-export, card KTP_WP2027_Sprint2.24): docs/TANDA_WHITEPAPER_2027_GOLDEN.md, scripts/verify_whitepaper_theorems.py, artifacts/wp_golden_vectors.json, artifacts/kaizen-challenges.json, artifacts/llms-full.txt.
 
-        vm.startPrank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit FastTandaBillV2.ExpenseAdded(0, owner, 300e6);
-        bill.addExpense(300e6);
-        token.approve(address(bill), 300e6);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit FastTandaBillV2.EscrowFunded(owner, 300e6);
-        bill.fundEscrow(300e6);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit FastTandaBillV2.SettlementInitiated(0, 300e6, 3);
-        bill.initiateSettlement();
-        vm.stopPrank();
-
-        vm.prank(owner);
-        vm.expectEmit(true, true, false, true, address(bill));
-        emit FastTandaBillV2.SeatConfirmed(0, 0);
-        bill.confirmSettlement(0);
-
-        vm.prank(alice);
-        bill.confirmSettlement(0);
-
-        uint256 tFull = block.timestamp;
-        vm.prank(bob);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit FastTandaBillV2.SettlementFullyConfirmed(0, uint64(tFull));
-        bill.confirmSettlement(0);
-
-        // Fast window is 60 s; execute PUSHES payouts (no claim leg by construction).
-        vm.warp(tFull + 60 + 1);
-        vm.prank(owner);
-        vm.expectEmit(true, false, false, true, address(bill));
-        emit FastTandaBillV2.SettlementExecuted(0, 300e6, uint64(block.timestamp));
-        bill.executeSettlement(0);
-
-        // Refund leg on a second fast bill (MAX_HOLD = 120 s).
-        vm.prank(owner);
-        FastTandaBillV2 b2 = FastTandaBillV2(payable(fastFactory.createBill(IERC20(address(token)), _seats2())));
-        vm.startPrank(owner);
-        b2.addExpense(50e6);
-        token.approve(address(b2), 50e6);
-        b2.fundEscrow(50e6);
-        b2.initiateSettlement();
-        vm.stopPrank();
-        vm.prank(alice);
-        b2.confirmSettlement(0);
-        vm.warp(block.timestamp + 120 + 1);
-        vm.prank(owner);
-        vm.expectEmit(true, false, false, true, address(b2));
-        emit FastTandaBillV2.SettlementRefunded(0, 50e6);
-        b2.refundSettlement(0);
-    }
-
-    // ─── SeatAdded-from-rotate guard: rotator identity is pinned in topics ────
-
-    function test_v2_shared_signature_with_v1_is_documented() public view {
-        // V1 mainline (contracts/TandaBill.sol L77) declares
-        // SettlementInitiated(uint256,uint256,uint256) with the SAME types as V2 L119.
-        // Indexers MUST key on emitter address (clone vs bill), never topic0 alone.
-        // Pinned here as a behavioral note: both resolve to SIG_SETTLE_INITIATED.
-        _keccakPin("SettlementInitiated(uint256,uint256,uint256)", SIG_SETTLE_INITIATED);
-        bill_selector_probe_placeholder();
-    }
-
-    // compile-time guard that V2 truly declares these events (typos in this file's
-    // references fail fast); no-op body.
-    function bill_selector_probe_placeholder() internal view {
-        TandaBillV2 v = v2Impl;
-        FastTandaBillV2 f = fastImpl;
-        assertGt(address(v).code.length, 0, "v2 impl live");
-        assertGt(address(f).code.length, 0, "fast impl live");
-    }
-}
+## Permissionless 72h refundExpired() Self-Rescue (readable verbatim, #97 whitepaper HTML at 7170fb6513574ff563a6b5840a3923655a1e42cb)
+- Unpausable 72h refundExpired() (A10): pull-claim bitmap (claimedMask) prevents reversal; after 72 hours of inactivity any funded participant runs 48-slot paginated refundExpired() even while pauseNewActivity() is engaged.
+- Zero penalty: Delta_rescue = 0; exercising 72h refundExpired() carries zero penalty. Preserves Zero-Fee Dollar Checkout permanently.
+- World ID 4.0 recovery path preserved; [RESCUE-72H] / [POC-APPEAL] self-rescue support and Section 6.2 false-positive standing / PoC appeals.

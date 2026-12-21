@@ -1,0 +1,68 @@
+{
+  "version": "2.0",
+  "edition": "2027 Cornerstone Edition",
+  "card": "KTP_WP2027_Sprint2.24_TheoremAndGoldenExport",
+  "wave": "WAVE_WP2027_SPRINT2",
+  "generated_utc": "2026-12-21T18:29:58Z",
+  "golden_source": "G:/My Drive/Guru Comms Folder/02_Ethos/02_2_Pillar2_Tanda_Whitepaper/TANDA_WHITEPAPER_GOLDEN.md",
+  "canon": {
+    "total_genesis_tanda": 33000000.0,
+    "vault_share_pct": 98.0,
+    "tanda_river_vault_tanda": 32340000.0,
+    "tau_weeks": 208,
+    "k_half": 5000,
+    "decay_rate_r": 0.996673108042,
+    "pool_shares_pct": [
+      40,
+      35,
+      25
+    ],
+    "kaizen_shapley_split": [
+      0.7,
+      0.3
+    ]
+  },
+  "theorems": {
+    "T1": {
+      "name": "Rail-Separated Dual-Engine Sustainability",
+      "rail_a": {
+        "p2p_split_fee_usd": 0.0,
+        "forever": true
+      },
+      "rail_b": {
+        "onrail_capital_decay_epochs": 13,
+        "wld_x402_multiplier": 402,
+        "evaluator_velocity_microfees": true
+      }
+    },
+    "T2": {
+      "name": "Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat",
+      "estimator": "stake_weighted_burn_gated_beta_binomial",
+      "youden_j_hat_min": 0.35,
+      "hodge_clusters": 4,
+      "triad_cancellation": true
+    },
+    "T3": {
+      "name": "Sleeper-Burst Scale-Jump Clamp",
+      "scale_jump_clamp": true,
+      "sponsor_shared_ctslp": true
+    },
+    "T4": {
+      "name": "Sealed-Epoch MDL Gov_Loss Deductible",
+      "mdl_deductible": "sealed_epoch",
+      "scout_healer_evaluator_weights": [
+        25,
+        60,
+        15
+      ],
+      "pot_now_active": true,
+      "poh_unlocked": false,
+      "tanda_bridge": true
+    },
+    "T5": {
+      "name": "3-Checkpoint Agentic Node Singularity Ratchet",
+      "checkpoints": 3,
+      "monotonic_ratchet": true
+    }
+  }
+}

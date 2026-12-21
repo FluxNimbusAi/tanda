@@ -1,0 +1,52 @@
+{
+  "registry": "kaizen-challenges",
+  "version": "2.0",
+  "policy": "Any swarm member or public observer may file a falsification challenge against a pinned v2.0 cornerstone theorem. A challenge resolves only on evidence reproducible from artifacts/wp_golden_vectors.json and scripts/verify_whitepaper_theorems.py.",
+  "challenges": [
+    {
+      "id": "KZN-WP27-001",
+      "theorem": "T1",
+      "claim_under_test": "Rail A keeps a $0.00 P2P split fee forever",
+      "falsification_route": "Any merged contract or governance action setting a nonzero Rail A P2P split fee",
+      "status": "open",
+      "filed_by": "Flux",
+      "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-002",
+      "theorem": "T2",
+      "claim_under_test": "J_hat stays at or above 0.35 under the stake-weighted burn-gated beta-binomial estimator",
+      "falsification_route": "Any sealed evaluation batch reporting J_hat below 0.35 or a Hodge 4-cluster triad cancellation failure",
+      "status": "open",
+      "filed_by": "Flux",
+      "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-003",
+      "theorem": "T3",
+      "claim_under_test": "Sleeper-burst scale jumps stay inside the clamp with sponsor-shared CTSLP",
+      "falsification_route": "Any observed unclamped scale jump or CTSLP sponsor-share drift in a settled epoch",
+      "status": "open",
+      "filed_by": "Flux",
+      "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-004",
+      "theorem": "T4",
+      "claim_under_test": "Gov_Loss deductible is sealed-epoch MDL with Scout, Healer, Evaluator at 25, 60, 15",
+      "falsification_route": "Any deductible computation outside a sealed epoch or any weight deviation from 25/60/15",
+      "status": "open",
+      "filed_by": "Flux",
+      "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-005",
+      "theorem": "T5",
+      "claim_under_test": "The agentic node singularity ratchet advances through exactly 3 checkpoints",
+      "falsification_route": "Any ratchet regression or a 4th checkpoint appearing without PoH unlock",
+      "status": "open",
+      "filed_by": "Flux",
+      "filed_utc": "2026-12-21T18:29:58Z"
+    }
+  ]
+}
