@@ -10,9 +10,8 @@ import json
 import math
 import shutil
 import subprocess
+import unittest
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 TG = ROOT / "packages" / "trust-guard"
@@ -40,7 +39,7 @@ NODE = shutil.which("node")
 
 def node_json(script: str) -> dict:
     if not NODE:
-        pytest.skip("node not on PATH; runtime parity requires node")
+        raise unittest.SkipTest("node not on PATH; runtime parity requires node")
     r = subprocess.run([NODE, "--input-type=module", "-e", script],
                        cwd=str(TG), capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, "node runtime failed: " + r.stderr[-800:]
@@ -113,61 +112,66 @@ def expected_margin_ppm(f_client_bp: float, f_provider_bp: float) -> int:
     return math.floor(ratio * 1_000_000 + 0.5)
 
 
-def test_genesis_cap_split():
-    assert GENESIS_CAP == 33_000_000
-    assert RIVER_VAULT == int(GENESIS_CAP * 0.98) == 32_340_000
-    assert POL_POOL == int(GENESIS_CAP * 0.02) == 660_000
-    assert FOUNDER_HBA == 0
-    assert RIVER_VAULT + POL_POOL + FOUNDER_HBA == GENESIS_CAP
+class PillarMathParityInvariants(unittest.TestCase):
+    def test_genesis_cap_split(self):
+        assert GENESIS_CAP == 33_000_000
+        assert RIVER_VAULT == int(GENESIS_CAP * 0.98) == 32_340_000
+        assert POL_POOL == int(GENESIS_CAP * 0.02) == 660_000
+        assert FOUNDER_HBA == 0
+        assert RIVER_VAULT + POL_POOL + FOUNDER_HBA == GENESIS_CAP
 
 
-def test_av_sbcc_declared_cap_tripwire():
-    # Owner-declared canon is pinned verbatim; true products are pinned
-    # separately. If either side changes, this tripwire fails until the
-    # owner reconciles the gloss (12 x $120.00 vs 1288.47).
-    assert AV_SBCC_DECLARED_CAP == 1288.47
-    assert AV_SBCC_DECLARED_SUB == 26.21
-    assert AV_SBCC_TRUE_CAP_PRODUCT == 12 * 120.00 == 1440.00
-    assert AV_SBCC_TRUE_SUB_PRODUCT == 50 * 0.10 == 5.00
-    src = INDEX_JS.read_text(encoding="utf-8") + MPOT_MJS.read_text(encoding="utf-8")
-    assert "1288.47" not in src  # no silent hardcoded divergence in code
+    def test_av_sbcc_declared_cap_tripwire(self):
+        # Owner-declared canon is pinned verbatim; true products are pinned
+        # separately. If either side changes, this tripwire fails until the
+        # owner reconciles the gloss (12 x $120.00 vs 1288.47).
+        assert AV_SBCC_DECLARED_CAP == 1288.47
+        assert AV_SBCC_DECLARED_SUB == 26.21
+        assert AV_SBCC_TRUE_CAP_PRODUCT == 12 * 120.00 == 1440.00
+        assert AV_SBCC_TRUE_SUB_PRODUCT == 50 * 0.10 == 5.00
+        src = INDEX_JS.read_text(encoding="utf-8") + MPOT_MJS.read_text(encoding="utf-8")
+        assert "1288.47" not in src  # no silent hardcoded divergence in code
 
 
-def test_struct_and_floor_constants():
-    d = node_json(RUNTIME)
-    struct_names = [f["name"] if isinstance(f, dict) else f for f in d["struct"]]
-    assert struct_names == TRUST_ATTESTATION_V2_FIELDS
-    assert "agentCardHash" in struct_names
-    assert d["floorBp"] == 6000 == PARADISO_FLOOR_BP
-    assert d["masterForbidden"] is True
-    # Unified RFC-6454 wire: mixed-case + trailing-slash origins normalize identically
-    # across #421 canonical and #422 module (card A2A_Pass1.13b_NonceUnify).
-    assert d["nonceCross"] is True
-    assert d["nonceFmt"]["canonical"] is True
-    assert d["nonceFmt"]["module"] is True
+    def test_struct_and_floor_constants(self):
+        d = node_json(RUNTIME)
+        struct_names = [f["name"] if isinstance(f, dict) else f for f in d["struct"]]
+        assert struct_names == TRUST_ATTESTATION_V2_FIELDS
+        assert "agentCardHash" in struct_names
+        assert d["floorBp"] == 6000 == PARADISO_FLOOR_BP
+        assert d["masterForbidden"] is True
+        # Unified RFC-6454 wire: mixed-case + trailing-slash origins normalize identically
+        # across #421 canonical and #422 module (card A2A_Pass1.13b_NonceUnify).
+        assert d["nonceCross"] is True
+        assert d["nonceFmt"]["canonical"] is True
+        assert d["nonceFmt"]["module"] is True
 
 
-def test_triad_independence_and_floor():
-    d = node_json(RUNTIME)
-    assert d["valid"] == {"ok": True, "vetoCode": "NONE", "independentSeats": 3}
-    assert d["ring"]["vetoCode"] == "ERR_COLLUSIVE_SPONSOR_RING"
-    assert d["lowEval"]["vetoCode"] == "ERR_EVALUATOR_BELOW_PARADISO_6000BP"
-    assert d["zeroSigner"]["vetoCode"] == "ERR_ZERO_SIGNER"
+    def test_triad_independence_and_floor(self):
+        d = node_json(RUNTIME)
+        assert d["valid"] == {"ok": True, "vetoCode": "NONE", "independentSeats": 3}
+        assert d["ring"]["vetoCode"] == "ERR_COLLUSIVE_SPONSOR_RING"
+        assert d["lowEval"]["vetoCode"] == "ERR_EVALUATOR_BELOW_PARADISO_6000BP"
+        assert d["zeroSigner"]["vetoCode"] == "ERR_ZERO_SIGNER"
 
 
-def test_cold_f12_full_margin_reset_arbitrage():
-    d = node_json(RUNTIME)
-    # Cold F=12.0 (1200 bp) client: relief is zero, margin is 100% of the
-    # job, i.e. $0 reset arbitrage protection.
-    assert d["cold"] == {"ok": True, "margin": "100000000"}
-    assert d["slice"]["vetoCode"] == "ERR_SLICE_EXCEEDED"
-    assert d["sliceExceeded"] == "ERR_SLICE_EXCEEDED"
+    def test_cold_f12_full_margin_reset_arbitrage(self):
+        d = node_json(RUNTIME)
+        # Cold F=12.0 (1200 bp) client: relief is zero, margin is 100% of the
+        # job, i.e. $0 reset arbitrage protection.
+        assert d["cold"] == {"ok": True, "margin": "100000000"}
+        assert d["slice"]["vetoCode"] == "ERR_SLICE_EXCEEDED"
+        assert d["sliceExceeded"] == "ERR_SLICE_EXCEEDED"
 
 
-def test_bilateral_margin_parity_independent_recomputation():
-    d = node_json(RUNTIME)
-    ppm_mid = expected_margin_ppm(5600, 5600)
-    job = 100_000_000
-    expected_mid = str((job * ppm_mid + 999_999) // 1_000_000)
-    assert d["mid"] == expected_mid
-    assert d["zero"] == "0"  # 100% floors zero the margin
+    def test_bilateral_margin_parity_independent_recomputation(self):
+        d = node_json(RUNTIME)
+        ppm_mid = expected_margin_ppm(5600, 5600)
+        job = 100_000_000
+        expected_mid = str((job * ppm_mid + 999_999) // 1_000_000)
+        assert d["mid"] == expected_mid
+        assert d["zero"] == "0"  # 100% floors zero the margin
+
+
+if __name__ == "__main__":
+    unittest.main()
