@@ -12,7 +12,7 @@ $TANDA Whitepaper v2.0, 2027 Cornerstone Edition. Document Class: Public Canonic
 ## v2.0 Cornerstone Section (pinned verbatim, card KTP_WP2027_Sprint2.24)
 
 ### Theorem T1 - Rail-Separated Dual-Engine Sustainability
-$0.00 P2P split fee forever on Rail A versus 13-epoch mass-decayed on-rail capital savings plus $WLD x402 and Evaluator velocity micro-fees on Rail B.
+$0.00 P2P split fee forever on Rail A versus 13-epoch mass-decayed on-rail capital savings plus WLD x402 and Evaluator velocity micro-fees on Rail B.
 
 ### Theorem T2 - Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat
 Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat >= 0.35 with Hodge 4-cluster triad cancellation.
