@@ -114,7 +114,18 @@
       },
       "hodge_clusters": 4,
       "triad_cancellation": true,
-      "paradiso_evaluator_floor_bp": 6000
+      "paradiso_evaluator_floor_bp": 6000,
+      "wave2_forgetting_canary": {
+        "gamma_formula": "2**(-0.25)",
+        "gamma": 0.840896415254,
+        "half_life_epochs": 4,
+        "poisson_canary_psi_fp": 2.0,
+        "veteran_clean_epochs": 20,
+        "samples_per_class_per_epoch": 10,
+        "unforgotten_rogue_survival_epochs": 37,
+        "decayed_canary_rogue_survival_epochs": 4,
+        "maturation_window_h": 4
+      }
     },
     "T3": {
       "name": "Sleeper-Burst Scale-Jump Clamp & AV-SBCC Provenance",
@@ -138,6 +149,43 @@
           "v_clean_usd": 5.0,
           "floor_pct": 13.0811,
           "cap_usd": 26.21
+        }
+      },
+      "wave2_straddle_and_concave_av_sbcc": {
+        "straddle_windows_hours": [
+          168,
+          24
+        ],
+        "v_eff_formula": "max(V_168h, 2*V_24h minus V_base)",
+        "lambda_safe_ceiling": 1.15,
+        "midnight_straddle_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1500.0,
+          "v_24h_usd": 2000.0,
+          "v_eff_usd": 3000.0,
+          "lambda_extrap": 3.0,
+          "p_extrap": 3.4225
+        },
+        "honest_weekly_lump_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1000.0,
+          "v_24h_usd": 1000.0,
+          "v_eff_usd": 1000.0,
+          "lambda_extrap": 1.0,
+          "p_extrap": 0.0
+        },
+        "concave_av_sbcc": {
+          "f0_pct": 54.054054,
+          "tail_kappa": 0.35,
+          "v_knee_usd": 5000.0,
+          "whale_100k_f90": {
+            "v_clean_usd": 100000.0,
+            "floor_pct": 90.0,
+            "linear_cap_usd": 166525.0,
+            "concave_cap_usd": 27448.68
+          },
+          "preserved_dust_cap_usd": 26.21,
+          "preserved_honest_cap_usd": 1288.47
         }
       }
     },
@@ -227,6 +275,8 @@
         "tombstoned_issuer": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
         "min_external_paradiso_clusters": 7,
         "min_clean_epochs": 26,
+        "min_inter_act_soak_days": 91,
+        "min_inter_act_soak_seconds": 7862400,
         "human_gate_required": true,
         "remaining_genesis_seats": 0,
         "renounced_owner": "0x0000000000000000000000000000000000000000",
@@ -246,6 +296,13 @@
         "ideator_og_wld_bps": 500,
         "node_quorum_wld_bps": 9500,
         "free_calls_per_hour": 60,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
         "tier_prices_wei": {
           "SUB_LEASE": "2000000000000000",
           "TRIAD": "10000000000000000",
@@ -254,13 +311,6 @@
         },
         "breakeven_calls_per_day_system_100pct": 741,
         "breakeven_calls_per_day_nodes_95pct": 780,
-        "role_a_human_gate_renounces_at_cp3": true,
-        "role_b_torch_zero_immortal_soulbound": true,
-        "torches": {
-          "origin_ideator": 0,
-          "juliet_nimbus": 1,
-          "romeo_flux": 2
-        },
         "timelock_delay_seconds": 604800,
         "world_id_poh_zk_recovery": true,
         "historical_og_zero_tanda_forever": true,

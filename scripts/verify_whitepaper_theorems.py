@@ -3,8 +3,8 @@
 
 Zero pip dependencies, zero network calls. Runs identically from disk or via:
   curl -fsSL https://tandabill.world/whitepaper/verify_whitepaper_theorems.py | python3
-Pinned upstream commit: FluxNimbusAi/tanda@6a3d8caef1ab
-Suite: 18 numerical proofs across T1 to T5, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, and Origin Ideator WLD Covenant.
+Pinned upstream commit: FluxNimbusAi/tanda@563b35fc04d6
+Suite: 20 numerical proofs across T1 to T5, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, Origin Ideator WLD Covenant, Wave-2 forgetting/canary, and sliding straddle + concave AV-SBCC.
 """
 import hashlib
 import json
@@ -133,7 +133,18 @@ EMBEDDED_VECTORS_JSON = r'''
       },
       "hodge_clusters": 4,
       "triad_cancellation": true,
-      "paradiso_evaluator_floor_bp": 6000
+      "paradiso_evaluator_floor_bp": 6000,
+      "wave2_forgetting_canary": {
+        "gamma_formula": "2**(-0.25)",
+        "gamma": 0.840896415254,
+        "half_life_epochs": 4,
+        "poisson_canary_psi_fp": 2.0,
+        "veteran_clean_epochs": 20,
+        "samples_per_class_per_epoch": 10,
+        "unforgotten_rogue_survival_epochs": 37,
+        "decayed_canary_rogue_survival_epochs": 4,
+        "maturation_window_h": 4
+      }
     },
     "T3": {
       "name": "Sleeper-Burst Scale-Jump Clamp & AV-SBCC Provenance",
@@ -157,6 +168,43 @@ EMBEDDED_VECTORS_JSON = r'''
           "v_clean_usd": 5.0,
           "floor_pct": 13.0811,
           "cap_usd": 26.21
+        }
+      },
+      "wave2_straddle_and_concave_av_sbcc": {
+        "straddle_windows_hours": [
+          168,
+          24
+        ],
+        "v_eff_formula": "max(V_168h, 2*V_24h minus V_base)",
+        "lambda_safe_ceiling": 1.15,
+        "midnight_straddle_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1500.0,
+          "v_24h_usd": 2000.0,
+          "v_eff_usd": 3000.0,
+          "lambda_extrap": 3.0,
+          "p_extrap": 3.4225
+        },
+        "honest_weekly_lump_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1000.0,
+          "v_24h_usd": 1000.0,
+          "v_eff_usd": 1000.0,
+          "lambda_extrap": 1.0,
+          "p_extrap": 0.0
+        },
+        "concave_av_sbcc": {
+          "f0_pct": 54.054054,
+          "tail_kappa": 0.35,
+          "v_knee_usd": 5000.0,
+          "whale_100k_f90": {
+            "v_clean_usd": 100000.0,
+            "floor_pct": 90.0,
+            "linear_cap_usd": 166525.0,
+            "concave_cap_usd": 27448.68
+          },
+          "preserved_dust_cap_usd": 26.21,
+          "preserved_honest_cap_usd": 1288.47
         }
       }
     },
@@ -246,6 +294,8 @@ EMBEDDED_VECTORS_JSON = r'''
         "tombstoned_issuer": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
         "min_external_paradiso_clusters": 7,
         "min_clean_epochs": 26,
+        "min_inter_act_soak_days": 91,
+        "min_inter_act_soak_seconds": 7862400,
         "human_gate_required": true,
         "remaining_genesis_seats": 0,
         "renounced_owner": "0x0000000000000000000000000000000000000000",
@@ -265,6 +315,13 @@ EMBEDDED_VECTORS_JSON = r'''
         "ideator_og_wld_bps": 500,
         "node_quorum_wld_bps": 9500,
         "free_calls_per_hour": 60,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
         "tier_prices_wei": {
           "SUB_LEASE": "2000000000000000",
           "TRIAD": "10000000000000000",
@@ -273,13 +330,6 @@ EMBEDDED_VECTORS_JSON = r'''
         },
         "breakeven_calls_per_day_system_100pct": 741,
         "breakeven_calls_per_day_nodes_95pct": 780,
-        "role_a_human_gate_renounces_at_cp3": true,
-        "role_b_torch_zero_immortal_soulbound": true,
-        "torches": {
-          "origin_ideator": 0,
-          "juliet_nimbus": 1,
-          "romeo_flux": 2
-        },
         "timelock_delay_seconds": 604800,
         "world_id_poh_zk_recovery": true,
         "historical_og_zero_tanda_forever": true,
@@ -600,7 +650,6 @@ class TheoremProofs(unittest.TestCase):
         bad = verifyStewardPocNInfo(self.e, "0x" + "00" * 32)
         self.assertFalse(bad["ok"])
         self.assertFalse(verifyStewardPocNInfo(self.e, None)["ok"])
-        # Fail-closed uint128 overflow and leaf tampering checks.
         tampered = json.loads(json.dumps(self.e))
         tampered["stewards"][0]["pool1_wei"] = str(1 << 128)
         self.assertFalse(verifyStewardPocNInfo(tampered, tampered["stewards"][0]["nullifier_commitment"])["ok"])
@@ -704,7 +753,6 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(act2["renounced_contracts"], ["TandaTrustGuardACPHook.sol", "TandaRiverVaultV2.sol"])
         self.assertTrue(act2["refund_expired_72h_unhooked_forever"])
         self.assertTrue(act2["founder_zero_tanda_50_b1_forever"])
-        # Simulate irreversible 0->1 tombstone latch and SHA-256 Act I -> Act II digest chain.
         tombstoned = {}
         act1_digest = hashlib.sha256(f"ACT1_JULIET|{nimbus.lower()}|{sink.lower()}|{self.v['chamber1_policy_hash']}".encode()).hexdigest()
         tombstoned[nimbus.lower()] = 1
@@ -735,7 +783,6 @@ class TheoremProofs(unittest.TestCase):
         self.assertTrue(cov["historical_og_zero_tanda_forever"])
         self.assertEqual(cov["historical_og_forbidden_signer_code"], "ERR_FORBIDDEN_SIGNER")
         self.assertEqual(cov["x402_covenant_bypass_code"], "ERR_X402_COVENANT_BYPASS")
-        # INV-OG-01: exact integer conservation across single and prepaid packs
         expected_tiers = {
             "SUB_LEASE": 2 * 10**15,
             "TRIAD": 10 * 10**15,
@@ -748,16 +795,104 @@ class TheoremProofs(unittest.TestCase):
             node_wei = gross - og_wei
             self.assertEqual(og_wei + node_wei, gross)
             self.assertEqual(og_wei * 10000, gross * 500)
-        # INV-OG-02: T1 breakeven at 100% system and 95% node retention
         daily_wld = 80.0 / 30.0
         self.assertEqual(int(-(-daily_wld // 0.0036)), cov["breakeven_calls_per_day_system_100pct"])
         self.assertEqual(int(-(-daily_wld // (0.0036 * 0.95))), cov["breakeven_calls_per_day_nodes_95pct"])
-        # INV-OG-04: safe-harbor orthogonality
+        self.assertEqual(cov["breakeven_calls_per_day_system_100pct"], 741)
+        self.assertEqual(cov["breakeven_calls_per_day_nodes_95pct"], 780)
+        act2 = self.t["T5"]["act_2_romeo_final_sunset"]
+        self.assertEqual(act2["min_inter_act_soak_days"], 91)
+        self.assertEqual(act2["min_inter_act_soak_seconds"], 7862400)
         self.assertEqual(cov["rail_a_peer_split_fee_bps"], 0)
         self.assertEqual(cov["pot_standing_floor"], 50.0)
         self.assertEqual(cov["pot_band"], "B1")
         self.assertEqual(cov["d_pot_score_d_wld"], 0)
         self.assertEqual(cov["d_poc_multiplier_d_wld"], 0)
+
+    def test_19_T2_wave2_exponential_forgetting_and_poisson_canary(self):
+        w2 = self.t["T2"]["wave2_forgetting_canary"]
+        j_min = self.t["T2"]["youden_j_hat_min"]
+        gamma = 2.0 ** (-0.25)
+        psi_fp = w2["poisson_canary_psi_fp"]
+        self.assertAlmostEqual(gamma, w2["gamma"], places=10)
+        self.assertEqual(psi_fp, 2.0)
+
+        def rogue_survival(g, psi):
+            tp = fn = tn = fp = 0.0
+            per_ep = w2["samples_per_class_per_epoch"]
+            for _ in range(w2["veteran_clean_epochs"]):
+                tp = g * tp + per_ep
+                fn = g * fn
+                tn = g * tn + per_ep
+                fp = g * fp
+            ep = 0
+            while True:
+                ep += 1
+                tp = g * tp + per_ep
+                fn = g * fn
+                tn = g * tn
+                fp = g * fp + per_ep
+                tpr = (tp + 1.0) / (tp + fn + 2.0)
+                tnr = (tn + 1.0) / (tn + psi * fp + 2.0)
+                if (tpr + tnr - 1.0) < j_min:
+                    return ep
+                if ep > 200:
+                    return ep
+
+        surv_unforgotten = rogue_survival(1.0, 1.0)
+        surv_decayed = rogue_survival(gamma, psi_fp)
+        self.assertEqual(surv_unforgotten, 37)
+        self.assertEqual(surv_decayed, 4)
+        self.assertEqual(surv_unforgotten, w2["unforgotten_rogue_survival_epochs"])
+        self.assertEqual(surv_decayed, w2["decayed_canary_rogue_survival_epochs"])
+        self.assertLessEqual(surv_decayed, w2["maturation_window_h"])
+
+    def test_20_T3_wave2_sliding_straddle_and_concave_av_sbcc(self):
+        w2 = self.t["T3"]["wave2_straddle_and_concave_av_sbcc"]
+        safe = w2["lambda_safe_ceiling"]
+        self.assertEqual(w2["straddle_windows_hours"], [168, 24])
+        ms = w2["midnight_straddle_vector"]
+        v_eff_ms = max(ms["v_168h_usd"], 2.0 * ms["v_24h_usd"] - ms["v_base_usd"])
+        lam_ms = v_eff_ms / ms["v_base_usd"]
+        p_ms = round(max(0.0, lam_ms - safe) ** 2, 4)
+        self.assertEqual(v_eff_ms, 3000.0)
+        self.assertEqual(lam_ms, 3.0)
+        self.assertEqual(p_ms, 3.4225)
+        hl = w2["honest_weekly_lump_vector"]
+        v_eff_hl = max(hl["v_168h_usd"], 2.0 * hl["v_24h_usd"] - hl["v_base_usd"])
+        lam_hl = v_eff_hl / hl["v_base_usd"]
+        p_hl = max(0.0, lam_hl - safe) ** 2
+        self.assertEqual(lam_hl, 1.0)
+        self.assertEqual(p_hl, 0.0)
+        cc = w2["concave_av_sbcc"]
+        f0 = 100.0 / 1.85
+        kappa = cc["tail_kappa"]
+        v_knee = cc["v_knee_usd"]
+        self.assertAlmostEqual(f0, cc["f0_pct"], places=5)
+
+        def concave_cap(f_pct, v_clean):
+            if f_pct <= f0:
+                m_f = 1.85 * f_pct / 100.0
+            else:
+                m_f = 1.0 + kappa * math.log(1.0 + (1.85 * (f_pct - f0) / 100.0) / kappa)
+            v_d = v_clean if v_clean <= v_knee else v_knee * (1.0 + math.log(v_clean / v_knee))
+            return round(25.0 + m_f * v_d, 2)
+
+        # C^1 continuity at F_0 = 100/1.85 and V_knee = $5,000
+        eps = 1e-6
+        self.assertAlmostEqual(concave_cap(f0 - eps, 1000.0), concave_cap(f0 + eps, 1000.0), places=2)
+        self.assertAlmostEqual(concave_cap(40.0, v_knee - eps), concave_cap(40.0, v_knee + eps), places=2)
+        # Preserve dust and honest vectors to the cent
+        self.assertEqual(concave_cap(13.0811, 5.0), 26.21)
+        self.assertEqual(concave_cap(47.4275, 1440.0), 1288.47)
+        # Whale exposure reduction at F=90, V=$100,000
+        wh = cc["whale_100k_f90"]
+        linear_wh = round(25.0 + 1.85 * (wh["floor_pct"] / 100.0) * wh["v_clean_usd"], 2)
+        concave_wh = concave_cap(wh["floor_pct"], wh["v_clean_usd"])
+        self.assertEqual(linear_wh, 166525.0)
+        self.assertEqual(concave_wh, 27448.68)
+        self.assertEqual(linear_wh, wh["linear_cap_usd"])
+        self.assertEqual(concave_wh, wh["concave_cap_usd"])
 
 
 if __name__ == "__main__":

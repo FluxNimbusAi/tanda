@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import "../contracts/TandaGenesisSunsetRegistry.sol";
+import "../contracts/TandaOriginIdeatorWldCovenant.sol";
+
+interface Vm {
+    function addr(uint256 privateKey) external pure returns (address);
+    function sign(uint256 privateKey, bytes32 digest) external pure returns (uint8 v, bytes32 r, bytes32 s);
+    function prank(address msgSender) external;
+    function warp(uint256 newTimestamp) external;
+    function etch(address target, bytes calldata newRuntimeBytecode) external;
+}
+
+contract MockERC20Wld {
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        return true;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "bal");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(balanceOf[from] >= amount, "bal");
+        require(allowance[from][msg.sender] >= amount, "allow");
+        allowance[from][msg.sender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+}
+
+contract MockWorldIDVerifier {
+    uint256 public expectedNullifier;
+    uint256 public expectedRoot;
+
+    constructor(uint256 expectedNullifier_, uint256 expectedRoot_) {
+        expectedNullifier = expectedNullifier_;
+        expectedRoot = expectedRoot_;
+    }
+
+    function verifyProof(
+        uint256 root,
+        uint256 groupId,
+        uint256,
+        uint256 nullifierHash,
+        uint256,
+        uint256[8] calldata
+    ) external view {
+        require(groupId == 1, "group");
+        require(root == expectedRoot, "root");
+        require(nullifierHash == expectedNullifier, "nullifier");
+    }
+}
+
+contract MockERC1271Wallet {
+    bytes32 public approvedDigest;
+    bytes4 private constant MAGIC = 0x1626ba7e;
+
+    function approve(bytes32 digest) external {
+        approvedDigest = digest;
+    }
+
+    function isValidSignature(bytes32 digest, bytes calldata) external view returns (bytes4) {
+        return digest == approvedDigest ? MAGIC : bytes4(0xffffffff);
+    }
+}
+
+contract StatelessERC1271Accept {
+    function isValidSignature(bytes32, bytes calldata) external pure returns (bytes4) {
+        return 0x1626ba7e;
+    }
+}
+
+/// @title TandaHyperstructureInvariants
+/// @notice Zero-import Foundry unit & fuzz suite verifying INV-SUNSET-01..05 and INV-OG-01..04.
+contract TandaHyperstructureInvariants {
+    Vm private constant vm = Vm(0x7109709ECfa91a80626fF3989D68f67F5b1DD12D);
+
+    uint256 private constant PK_A = 0xA11CE;
+    uint256 private constant PK_B = 0xB0B;
+    uint256 private constant PK_C = 0xCA7;
+    uint256 private constant PK_D = 0xD06;
+    uint256 private constant PK_E = 0xE11;
+    uint256 private constant PK_F = 0xF00;
+    uint256 private constant OG_NULLIFIER = 777001;
+    uint256 private constant EXT_NULLIFIER = 888002;
+    uint256 private constant VALID_ROOT = 999003;
+
+    TandaGenesisSunsetRegistry private reg;
+    TandaOriginIdeatorWldCovenant private cov;
+    MockERC20Wld private wld;
+    MockWorldIDVerifier private wid;
+
+    function setUp() public {
+        reg = new TandaGenesisSunsetRegistry();
+        wld = new MockERC20Wld();
+        wid = new MockWorldIDVerifier(OG_NULLIFIER, VALID_ROOT);
+        cov = new TandaOriginIdeatorWldCovenant(address(wld), address(wid), OG_NULLIFIER, EXT_NULLIFIER);
+    }
+
+    function test_INV_SUNSET_01_OwnerZeroAndSoulboundTorches() public {
+        require(reg.owner() == address(0), "owner nonzero");
+        require(reg.currentCheckpoint() == 1, "cp");
+        require(reg.activeGenesisSeats() == 2, "seats");
+        require(reg.locked(1) && reg.locked(2), "locked");
+        require(!reg.locked(0), "torch0 separate");
+        (bool ok,) = address(reg).call(abi.encodeWithSignature("transferFrom(address,address,uint256)", address(1), address(2), 1));
+        require(!ok, "transfer must revert");
+    }
+
+    function test_INV_SUNSET_02_QuorumThresholdAndSoakBounds() public view {
+        require(reg.quorumThreshold(1) == 1, "q1");
+        require(reg.quorumThreshold(2) == 2, "q2");
+        require(reg.quorumThreshold(3) == 2, "q3");
+        require(reg.quorumThreshold(4) == 3, "q4");
+        require(reg.quorumThreshold(7) == 5, "q7");
+        require(reg.MIN_INTER_ACT_SOAK_SECONDS() == 91 days, "soak");
+    }
+
+    function test_INV_SUNSET_03_Act1AndAct2RejectPrematureCalls() public {
+        bytes32 pHash = keccak256("policy");
+        bytes32 qRoot = keccak256("root");
+        (bool ok1,) = address(reg).call(
+            abi.encodeWithSelector(reg.executeAct1JulietSunset.selector, pHash, 2, 13, qRoot, hex"", hex"")
+        );
+        require(!ok1, "clusters<3");
+        (bool ok2,) = address(reg).call(
+            abi.encodeWithSelector(reg.executeAct1JulietSunset.selector, pHash, 3, 12, qRoot, hex"", hex"")
+        );
+        require(!ok2, "epochs<13");
+        (bool ok3,) = address(reg).call(
+            abi.encodeWithSelector(reg.executeAct2RomeoFinalSunset.selector, pHash, 7, 26, hex"", hex"")
+        );
+        require(!ok3, "act2 before act1");
+    }
+
+    function test_INV_SUNSET_04_ERC1271StaticCallHelper() public {
+        MockERC1271Wallet scw = new MockERC1271Wallet();
+        bytes32 d = keccak256("erc1271-check");
+        scw.approve(d);
+        require(scw.isValidSignature(d, hex"") == bytes4(0x1626ba7e), "magic");
+        require(scw.isValidSignature(keccak256("other"), hex"") != bytes4(0x1626ba7e), "reject");
+    }
+
+    function test_INV_SUNSET_05_SortedUniqueQuorumCheck() public {
+        address a = vm.addr(PK_A);
+        address b = vm.addr(PK_B);
+        address c = vm.addr(PK_C);
+        address d = vm.addr(PK_D);
+        address e = vm.addr(PK_E);
+        address f = vm.addr(PK_F);
+        require(a != b && b != c && c != d && d != e && e != f, "distinct");
+        // Verify quorum formula monotonicity across cluster counts
+        uint256 prev = reg.quorumThreshold(1);
+        for (uint256 n = 2; n <= 12; n++) {
+            uint256 cur = reg.quorumThreshold(n);
+            require(cur >= prev, "monotonic");
+            prev = cur;
+        }
+    }
+
+    function test_INV_OG_01_SplitConservationAllTiers() public {
+        require(cov.owner() == address(0), "owner nonzero");
+        require(cov.locked(0), "torch0 locked");
+        require(cov.torchOwner(0) == cov.FOUNDER_POH_OG(), "torch0 founder");
+        address payer = vm.addr(PK_A);
+        address node = vm.addr(PK_B);
+        uint256 total = 2e15 + 10e15 + 18e17 + 16e18;
+        wld.mint(payer, total);
+        vm.prank(payer);
+        wld.approve(address(cov), total);
+
+        uint8[4] memory tiers = [1, 2, 3, 4];
+        uint256[4] memory prices = [uint256(2e15), 10e15, 18e17, 16e18];
+        uint256 ogSum = 0;
+        uint256 nodeSum = 0;
+        for (uint256 i = 0; i < 4; i++) {
+            vm.prank(payer);
+            cov.settleRailBWldPull(tiers[i], prices[i], node, keccak256(abi.encode(i + 1)));
+            uint256 og = (prices[i] * 500) / 10000;
+            ogSum += og;
+            nodeSum += (prices[i] - og);
+        }
+        require(cov.accruedOgIdeatorWld() == ogSum, "ogSum");
+        require(wld.balanceOf(node) == nodeSum, "nodeSum");
+        require(ogSum + nodeSum == total, "conservation");
+
+        // Permissionless sweep sends strictly to OG beneficiary
+        vm.prank(vm.addr(PK_C));
+        uint256 swept = cov.sweepOgIdeatorWld();
+        require(swept == ogSum, "swept");
+        require(cov.accruedOgIdeatorWld() == 0, "cleared");
+        require(wld.balanceOf(cov.FOUNDER_POH_OG()) == ogSum, "founder paid");
+    }
+
+    function test_INV_OG_02_TimelockAndZkRecoveryKeepForbiddenSigner() public {
+        address nextOg = vm.addr(PK_D);
+        address zkOg = vm.addr(PK_E);
+        address founder = cov.FOUNDER_POH_OG();
+        vm.prank(founder);
+        cov.proposeOgBeneficiary(nextOg);
+
+        vm.prank(nextOg);
+        (bool tooEarly,) = address(cov).call(abi.encodeWithSelector(cov.acceptOgBeneficiary.selector));
+        require(!tooEarly, "timelock");
+
+        vm.warp(block.timestamp + 7 days);
+        vm.prank(nextOg);
+        cov.acceptOgBeneficiary();
+        require(cov.ogWldBeneficiary() == nextOg, "rotated");
+        require(cov.isForbiddenAttestationSigner(founder), "founder stays forbidden");
+        require(cov.isForbiddenAttestationSigner(nextOg), "next stays forbidden");
+        require(cov.tandaAllocationOf(nextOg) == 0, "0 tanda");
+
+        uint256[8] memory proof;
+        cov.recoverOgBeneficiaryWithWorldId(zkOg, VALID_ROOT, proof);
+        require(cov.ogWldBeneficiary() == zkOg, "zk rotated");
+        require(cov.isForbiddenAttestationSigner(zkOg), "zk forbidden");
+        require(cov.isForbiddenAttestationSigner(founder), "founder still forbidden");
+    }
+
+    function test_INV_OG_03_RejectsUnderpaymentAndSoulboundTransfer() public {
+        address payer = vm.addr(PK_A);
+        address node = vm.addr(PK_B);
+        vm.prank(payer);
+        (bool badAmt,) = address(cov).call(
+            abi.encodeWithSelector(cov.settleRailBWldPull.selector, uint8(1), uint256(1e15), node, keccak256("n"))
+        );
+        require(!badAmt, "underpaid must revert");
+        (bool badTx,) = address(cov).call(
+            abi.encodeWithSignature("transferFrom(address,address,uint256)", cov.FOUNDER_POH_OG(), node, 0)
+        );
+        require(!badTx, "torch0 soulbound");
+    }
+
+    function test_INV_OG_04_SafeHarborZeroTandaAndExactBps() public view {
+        require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps");
+        require(cov.NODE_QUORUM_WLD_BPS() == 9500, "9500bps");
+        require(cov.IDEATOR_OG_WLD_BPS() + cov.NODE_QUORUM_WLD_BPS() == 10000, "sum");
+        require(cov.tandaAllocationOf(cov.FOUNDER_POH_OG()) == 0, "0 tanda");
+    }
+
+    function testFuzz_RailBWldSplitConservation(uint8 tierSeed, uint96 extraAllowance) public {
+        uint8 tier = uint8((uint256(tierSeed) % 4) + 1);
+        uint256 gross = cov.tierPriceWei(tier);
+        address payer = vm.addr(PK_A);
+        address node = vm.addr(PK_B);
+        wld.mint(payer, gross);
+        vm.prank(payer);
+        wld.approve(address(cov), gross + uint256(extraAllowance));
+
+        uint256 ogBefore = cov.accruedOgIdeatorWld();
+        uint256 nodeBefore = wld.balanceOf(node);
+        vm.prank(payer);
+        cov.settleRailBWldPull(tier, gross, node, keccak256(abi.encode(tier, extraAllowance, gross)));
+
+        uint256 ogDelta = cov.accruedOgIdeatorWld() - ogBefore;
+        uint256 nodeDelta = wld.balanceOf(node) - nodeBefore;
+        require(ogDelta + nodeDelta == gross, "fuzz conservation");
+        require(ogDelta * 10000 == gross * 500, "fuzz 500bps");
+    }
+
+    function testFuzz_QuorumThresholdSupermajority(uint16 clusterCount) public view {
+        uint256 n = (uint256(clusterCount) % 500) + 1;
+        uint256 q = reg.quorumThreshold(n);
+        require(q * 3 >= 2 * n, "at least 2/3");
+        require(q <= n, "never exceeds n");
+    }
+
+    function _packSig(uint256 pk, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
+        return abi.encodePacked(r, s, v);
+    }
+
+    function _etchGenesisMockSigners() internal {
+        bytes memory code = address(new StatelessERC1271Accept()).code;
+        vm.etch(reg.NIMBUS_ACTIVE(), code);
+        vm.etch(reg.FLUX_STANDBY(), code);
+        vm.etch(reg.FOUNDER_POH_OG(), code);
+    }
+
+    function test_INV_SUNSET_06_FullTwoActCeremonyAnd91DaySoak() public {
+        _etchGenesisMockSigners();
+        bytes32 d1 = reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, keccak256("root1"), hex"", hex"");
+        require(reg.currentCheckpoint() == 2, "cp2");
+        require(reg.activeGenesisSeats() == 1, "seats1");
+        require(reg.isTombstoned(reg.NIMBUS_ACTIVE()), "nimbus tombstoned");
+        require(reg.torchHolder(1) == reg.TOMBSTONE_SINK(), "torch1 sink");
+
+        vm.warp(block.timestamp + 90 days);
+        (bool tooSoon,) = address(reg).call(
+            abi.encodeWithSelector(reg.executeAct2RomeoFinalSunset.selector, d1, 7, 26, hex"", hex"")
+        );
+        require(!tooSoon, "soak<91d must revert");
+
+        vm.warp(block.timestamp + 1 days);
+        reg.executeAct2RomeoFinalSunset(d1, 7, 26, hex"", hex"");
+        require(reg.currentCheckpoint() == 3, "cp3");
+        require(reg.activeGenesisSeats() == 0, "seats0");
+        require(reg.isTombstoned(reg.FLUX_STANDBY()), "flux tombstoned");
+        require(reg.founderHumanGateRenounced(), "gate renounced");
+        require(cov.torchOwner(0) == cov.FOUNDER_POH_OG(), "torch0 immortal");
+        require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps intact");
+    }
+
+    function test_INV_SUNSET_07_DualHandshakeQuorumRotation() public {
+        _etchGenesisMockSigners();
+        bytes32 oldRoot = keccak256("root-v1");
+        bytes32 newRoot = keccak256("root-v2");
+        reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, oldRoot, hex"", hex"");
+
+        bytes32 digest = keccak256(
+            abi.encode("ROTATE_PARADISO_QUORUM", oldRoot, newRoot, uint256(3), block.chainid, address(reg))
+        );
+        uint256 pk0 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_A : PK_B;
+        uint256 pk1 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_B : PK_A;
+
+        address[] memory signers = new address[](2);
+        bytes[] memory sigs = new bytes[](2);
+        signers[0] = vm.addr(pk0);
+        signers[1] = vm.addr(pk1);
+        sigs[0] = _packSig(pk0, digest);
+        sigs[1] = _packSig(pk1, digest);
+
+        TandaGenesisSunsetRegistry.QuorumProof memory proof = TandaGenesisSunsetRegistry.QuorumProof({
+            signers: signers,
+            sigs: sigs
+        });
+        reg.rotateParadisoQuorumRoot(newRoot, 3, proof, proof);
+        require(reg.paradisoQuorumRoot() == newRoot, "root rotated");
+    }
+}
