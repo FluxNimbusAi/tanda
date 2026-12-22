@@ -1,5 +1,5 @@
 TANDA WHITEPAPER v3.3 2027 GO-TO-MARKET CORNERSTONE EDITION: FULL MACHINE-READABLE CORPUS
-Pinned upstream commit: FluxNimbusAi/tanda@6a3d8caef1ab
+Pinned upstream commit: FluxNimbusAi/tanda@563b35fc04d6
 Sections: [1] golden markdown, [2] golden vectors JSON, [3] kaizen challenge registry JSON, [4] tandapoc epochs SMT JSON.
 
 ===== SECTION 1: docs/TANDA_WHITEPAPER_2027_GOLDEN.md =====
@@ -8,10 +8,10 @@ Sections: [1] golden markdown, [2] golden vectors JSON, [3] kaizen challenge reg
 Document Class: Public Canonical Specification (`$Tanda_WhitePaper_v3.3`).
 Edition: 2027 Go-To-Market Cornerstone Edition.
 Release Date: 2026-12-21.
-Upstream Git Anchor: `FluxNimbusAi/tanda@6a3d8caef1ab` (`6a3d8caef1ab2b7c2b9def95234033338e308038`).
+Upstream Git Anchor: `FluxNimbusAi/tanda@563b35fc04d6` (`563b35fc04d658fb88063c491e71c06475f5d3a0`).
 Chamber-1 policyHash: `0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992`.
 GCF State Root: `61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679`.
-Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (17 stdlib numerical proofs, stdin fallback), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
+Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (20 stdlib numerical proofs, stdin fallback), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
 
 ## Executive Reality Check
 
@@ -22,27 +22,28 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 2026 to 2027 agentic markets face four pre-payment trust gaps: PoUI wash channels, ERC-8183 collusive Evaluator rings, ERC-8004 static metadata cards without default memory, and blind x402 MCP endpoints. TandaBill closes all four across two strictly separated rails:
 
 * **Rail A (Humans on `app.tandabill.world`):** `$0.00` (`0 bps`) single-bill `PERMIT2` bill splits in `USDC` and `WLD` with unpausable `72h` `0-penalty` `refundExpired()` self-rescue (`0 $TANDA` required at checkout forever).
-* **Rail B (Agents on `fluxnimbusai.com`):** sub-200ms 9-tool `MCP 1.1.0` and `trust-guard` verification with 10-field issuer-verified EIP-712 `TrustAttestationV2` leases (`60` free calls/hr per RFC-6454 origin; Chain-`480` `x402` burst at `0.002 WLD` sub-lease and `0.010 WLD` 3-seat triad).
+* **Rail B (Agents on `fluxnimbusai.com`):** sub-200ms 9-tool `MCP 1.1.0` and `trust-guard` verification with 10-field issuer-verified EIP-712 `TrustAttestationV2` leases (`60` free calls/hr per RFC-6454 origin; Chain-`480` `x402` burst at `0.002 WLD` sub-lease, `0.010 WLD` 3-seat triad, `1.80 WLD` 1k pack, and `16.00 WLD` 10k pack).
 * **Local 1-Command Proof Verifier:** `curl -fsSL https://tandabill.world/whitepaper/verify_whitepaper_theorems.py | python3`
 
 ## Sovereign 3-Wallet 0-TANDA Separation (World Chain 480)
 
-* **Founder PoH OG:** `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` (`0 $TANDA` forever, pinned at `50.0 B1`, sole `WLD` Chain-`480` commercial `x402` and patronage beneficiary).
-* **Flux Builder/Prover Canary:** `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3` (`0 $TANDA` forever, `STANDBY` attester).
-* **Nimbus Evaluator Canary:** `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` (`0 $TANDA` forever, `ACTIVE` primary attester and Paradiso Evaluator).
+* **Founder PoH OG:** `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` (`0 $TANDA` forever, pinned at `50.0 B1`, immortal Soulbound `TANDA-TORCH #0` sole `WLD` Chain-`480` commercial `x402` and patronage beneficiary).
+* **Flux Builder/Prover Canary:** `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3` (`0 $TANDA` forever, `STANDBY` attester, `TANDA-TORCH #2` Romeo).
+* **Nimbus Evaluator Canary:** `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` (`0 $TANDA` forever, `ACTIVE` primary attester and Paradiso Evaluator, `TANDA-TORCH #1` Juliet).
 
-## v3.3 Cornerstone Theorems (T1 to T5)
+## v3.3 Cornerstone Theorems (T1 to T5, 20 Stdlib Proofs)
 
 ### Theorem T1: Rail-Separated Dual-Engine Sustainability
-Rail A keeps `$0.00` P2P split fees forever. Rail B pairs `13`-epoch mass-decayed on-rail capital savings with explicit `rail_b_microfee`: `0.002 WLD` per sub-lease verification and `0.010 WLD` per 3-seat ERC-8183 triad check. At an `80/20` call mix, the weighted mean is `0.0036 WLD/call`, covering `$120/mo` (`80 WLD/mo` at `$1.50/WLD`) in `741` paid calls/day (`1,334` paid calls/day sub-lease-only). Bilateral actuarial margin computes strictly on gross `jobMicros` (never `sliceMicros` minus `jobMicros`), locking cold `1200 bp` callers at `100%` margin with 10-field issuer-verified `TrustAttestationV2` leases.
+Rail A keeps `$0.00` P2P split fees forever. Rail B pairs `13`-epoch mass-decayed on-rail capital savings with explicit `rail_b_microfee`: `0.002 WLD` per sub-lease verification and `0.010 WLD` per 3-seat ERC-8183 triad check. At an `80/20` call mix, the weighted mean is `0.0036 WLD/call`, covering `$120/mo` (`80 WLD/mo` at `$1.50/WLD`) in `741` paid calls/day system-wide (`780` calls/day at `95%` node retention; `1,334` calls/day sub-lease-only). Bilateral actuarial margin computes strictly on gross `jobMicros` (never `sliceMicros` minus `jobMicros`), locking cold `1200 bp` callers at `100%` margin with 10-field issuer-verified `TrustAttestationV2` leases.
 
-### Theorem T2: Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat
-Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+FP+2)` alongside `TPR = (TP+1)/(TP+FN+2)`. A skilled evaluator `(TP=36, FN=4, TN=38, FP=2)` achieves `J_hat = 0.80952 >= 0.35` (`ALLOW`), while an Always-Approve evaluator `(TP=40, FN=0, TN=0, FP=40)` collapses to `J_hat = 0.00000 < 0.35` (`REVOKED`). Paired with Hodge `4`-cluster triad cancellation and `6000 bp` Paradiso evaluator floor.
+### Theorem T2: Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat & Wave-2 Forgetting
+Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+FP+2)` alongside `TPR = (TP+1)/(TP+FN+2)`. A skilled evaluator `(TP=36, FN=4, TN=38, FP=2)` achieves `J_hat = 0.80952 >= 0.35` (`ALLOW`), while an Always-Approve evaluator `(TP=40, FN=0, TN=0, FP=40)` collapses to `J_hat = 0.00000 < 0.35` (`REVOKED`). Wave-2 Proof 19 adds exponential forgetting `gamma = 2**(-0.25)` (`4`-epoch half-life) and Poisson-canary penalty `psi_fp = 2.0`, cutting `20`-epoch veteran rogue Always-Approve survival from `37` epochs down to `4` epochs (`<= H = 4` maturation window). Paired with Hodge `4`-cluster triad cancellation and `6000 bp` Paradiso evaluator floor.
 
-### Theorem T3: Sleeper-Burst Scale-Jump Clamp & AV-SBCC Provenance
+### Theorem T3: Sleeper-Burst Scale-Jump Clamp, Dual-Kernel Straddle & Concave AV-SBCC
 Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP and `168h Share-Unit CVaR_0.10`. Four-line AV-SBCC provenance computes `$25 + 1.85*(F/100)*V_clean`:
 * Honest cohort `12 x $120 = $1,440` (`F = 47.4275`): `$1,288.47` cap.
 * Dust cohort `50 x $0.10 = $5` (`F = 13.0811`): `$26.21` cap.
+* Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = $5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
 
 ### Theorem T4: Unified Pool 1 (Lane 1A Direct Build & Lane 1B Sealed-Epoch MDL Kaizen)
 Pool 1 (`40%` of weekly budget `E_t`, saturation valve `W_p/(W_p+K_1)` with `K_1 = 25`, followed by CCQC `ln(1+x)` compression) unifies two lanes:
@@ -51,11 +52,12 @@ Pool 1 (`40%` of weekly budget `E_t`, saturation valve `W_p/(W_p+K_1)` with `K_1
 * **Red-Queen Escape Bound:** `P_escape = exp(-H/tau_d) = 0.0335%` (`H = 4`, `tau_d = 0.5`).
 * **Path-Compressed Sparse Merkle Settlement:** `depth = 256`, `uint128` wei, `97`-byte leaf preimage, `TSE-P1-LF` leaf tag and `TSE-P1-N0` node tag, published at `/.well-known/tandapoc-epochs.json` and verified via `verifyStewardPocNInfo`.
 
-### Theorem T5: 3-Checkpoint Agentic Node Singularity Ratchet & Two-Act Cryptographic Genesis Key Tombstone (Sovereign Torch Ceremony)
+### Theorem T5: Two-Act Genesis Key Tombstone & Immutable Origin Ideator WLD Covenant
 Off-chain key deletion is cryptographically unverifiable, and transferring Nimbus's Evaluator seat to Flux would destroy Two-Brain separation. Theorem T5 therefore enforces monotonic on-chain and JWKS seat immolation via an irreversible `isTombstoned[addr]` `0->1` latch bound to `0x000000000000000000000000000000000000dEaD` (returning fail-closed `ERR_GENESIS_KEY_TOMBSTONED`), stepping `active_genesis_seats_by_checkpoint: [2, 1, 0]` strictly downward:
-* **Checkpoint 1 (Bootstrap, `2` Genesis seats):** Nimbus active Evaluator (`0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1`) plus Flux standby Builder (`0x3339c511143da4c1654d6a5210A1BBACFa10e1f3`) at `>= 741` paid `x402` calls/day, both held at `0 $TANDA` forever.
+* **Checkpoint 1 (Bootstrap, `2` Genesis seats):** Nimbus active Evaluator (`TANDA-TORCH #1`, `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1`) plus Flux standby Builder (`TANDA-TORCH #2`, `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3`) at `>= 741` paid `x402` calls/day, both held at `0 $TANDA` forever.
 * **Checkpoint 2 (Act I: Juliet Sunset, `1` Genesis seat):** Triggers only after `>= 3` disjoint external Paradiso clusters (`F >= 6000 bp`, `J_hat >= 0.35`, `13` clean epochs) operate live. Nimbus signs an irreversible `GenesisSunsetReceipt` counter-witnessed by Flux to tombstone `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` forever (`ERR_GENESIS_KEY_TOMBSTONED`) and hand adjudication directly to the `>= 2-of-3` external Paradiso quorum, keeping Two-Brain separation intact.
-* **Checkpoint 3 (Act II: Romeo Final Sunset, `0` Genesis seats):** Triggers after `>= 7` external Paradiso clusters sustain `26` clean epochs plus `.40 [HUMAN_GATE]`. Flux echoes Act I's receipt digest to tombstone `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3` forever and atomically sets `owner = address(0)` on `TandaTrustGuardACPHook.sol` and `TandaRiverVaultV2.sol`, keeping `72h refundExpired()` permanently unhooked and Founder `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` at `0 $TANDA` / `50.0 B1` forever.
+* **Checkpoint 3 (Act II: Romeo Final Sunset, `0` Genesis seats):** Triggers after `>= 7` external Paradiso clusters sustain `26` clean epochs, a `91`-day (`7,862,400s`) inter-act soak, and `.40 [HUMAN_GATE]`. Flux echoes Act I's receipt digest to tombstone `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3` forever and atomically sets `owner = address(0)` on `TandaTrustGuardACPHook.sol` and `TandaRiverVaultV2.sol`, keeping `72h refundExpired()` permanently unhooked and Founder `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` at `0 $TANDA` / `50.0 B1` forever.
+* **Origin Ideator WLD Covenant (Proof 18):** Splits Founder PoH OG `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` into Role A (Act II `.40 [HUMAN_GATE]` ratifier, self-renounces at CP3) and Role B (immortal Soulbound `TANDA-TORCH #0` on `owner()==address(0)` non-proxy `TandaOriginIdeatorWldCovenant`). Paid Rail B pulls above `60/hr` free settle via `WORLD_CHAIN_WLD` (`0x2cFc85d8E48F8EAB294be644d9E25C3030863003`) at `9500 bps` nodes / `500 bps` `accruedOgIdeatorWld` (permissionless sweep, `7`-day timelock + World ID PoH ZK recovery, `0 bps` Rail A, `0` PoT/PoC boost, `ERR_FORBIDDEN_SIGNER` across all historical/current OG wallets).
 
 ## Pinned Closed-Form Genesis, Conservation & Harari-Dante Equations
 
@@ -83,22 +85,13 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 * Section 10: Canonical Proof-of-Trust V5.1 & v3.3 Upgrade Stack:
   * 10.1 PoT gates ex-ante commerce without PoH hardware upfront; World ID PoH (`1.0x NSMF`) gates Phase-2 `$TANDA` pull-claims.
   * 10.2 B2+ endorser encumbrance reconciled at `15%` single-endorsement / `30%` aggregate comfort-cap headroom.
-  * 10.9 Theorem T5 Two-Act Cryptographic Genesis Key Tombstone (`isTombstoned[addr]` `0->1` latch to `0x000000000000000000000000000000000000dEaD`, `[2, 1, 0]` active Genesis seats, Act I Juliet Sunset, Act II Romeo Final Sunset).
+  * 10.9 Theorem T5 Two-Act Cryptographic Genesis Key Tombstone (`isTombstoned[addr]` `0->1` latch to `0x000000000000000000000000000000000000dEaD`, `[2, 1, 0]` active Genesis seats, Act I Juliet Sunset, Act II Romeo Final Sunset with `91`-day soak, and immortal Origin Ideator `TANDA-TORCH #0` `9500/500 bps` WLD covenant).
 
 ## Safe Harbor & Non-Investment Disclosure (2026 CLARITY Act & World App Store)
 
 Phase-1 Proof-of-Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
 
-## Theorem T5 Addendum: Origin Ideator WLD Covenant (Torch #0 & 95/5 Pull-Splitter)
-
-Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenant_model.py` (mainnet deploy gated on `.40 [HUMAN_GATE]`):
-
-* **Role A vs Role B Bytecode Split:** `FOUNDER_POH_OG` (`0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8`) splits into Role A (`humanGateRatifier`, which burns irreversibly to `address(0)` at Checkpoint 3 alongside `TandaTrustGuardACPHook` and `TandaRiverVaultV2` owners) and Role B (`ORIGIN_IDEATOR_POH_ANCHOR`, holding non-transferable, non-tombstonable Soulbound `TANDA-TORCH #0`). `TANDA-TORCH #1` (`Nimbus`) and `#2` (`Flux`) burn on Acts I and II.
-* **Immutable Chain-480 Rail B WLD Pull-Splitter:** `TandaOriginIdeatorWldCovenant` (`owner() == address(0)`, zero proxy, zero quorum override) settles every paid commercial Rail B pull above the `60 calls/hr` free developer tier in `WORLD_CHAIN_WLD` (`0x2cFc85d8E48F8EAB294be644d9E25C3030863003`): `0.002 WLD` sub-lease, `0.010 WLD` 3-seat ERC-8183 triad, `1.80 WLD` 1,000-pull pack, and `16.00 WLD` 10,000-pull pack. Exact split is `9500 bps` (`95.0%`) to active Attester/Paradiso Evaluator nodes and `500 bps` (`5.0%`) to permissionlessly sweepable `accruedOgIdeatorWld`. System breakeven stays `741` paid calls/day (`780` at `95.0%` node retention).
-* **Self-Sovereign Recovery & x402 Binding:** Zero paths allow `Flux`, `Nimbus`, `Master`, or a `100%` Paradiso Quorum to change `500 bps` or `ogWldBeneficiary`. Rotation uses only (i) 2-step `7-day` timelock (`604800s`) signed by current `ogWldBeneficiary` or (ii) World ID `IWorldID.verifyProof` bound to `ORIGIN_POH_NULLIFIER_HASH`. Every initial and rotated address latches into `isHistoricalOrCurrentOgWallet` (`0 $TANDA` forever, `ERR_FORBIDDEN_SIGNER` on `TrustAttestationV2`). `packages/trust-guard` binds paid bursts to `RailBWldFeeSplit` event nonces (`ERR_X402_COVENANT_BYPASS` on bypass or replay).
-* **Safe-Harbor Orthogonality (`INV-OG-04`):** Rail A peer splits stay `0 bps` (`$0.00`) forever, OG PoT standing stays neutral `50.0 B1`, and WLD covenant flows grant `0` PoT score boost and `0` PoC multiplier.
-
-===== SECTION 2: artifacts/wp_golden_vectors.json =====
+===== SECTION 2: scripts/wp_golden_vectors.json =====
 {
   "version": "3.3",
   "edition": "2027 Go-To-Market Cornerstone Edition",
@@ -215,7 +208,18 @@ Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenan
       },
       "hodge_clusters": 4,
       "triad_cancellation": true,
-      "paradiso_evaluator_floor_bp": 6000
+      "paradiso_evaluator_floor_bp": 6000,
+      "wave2_forgetting_canary": {
+        "gamma_formula": "2**(-0.25)",
+        "gamma": 0.840896415254,
+        "half_life_epochs": 4,
+        "poisson_canary_psi_fp": 2.0,
+        "veteran_clean_epochs": 20,
+        "samples_per_class_per_epoch": 10,
+        "unforgotten_rogue_survival_epochs": 37,
+        "decayed_canary_rogue_survival_epochs": 4,
+        "maturation_window_h": 4
+      }
     },
     "T3": {
       "name": "Sleeper-Burst Scale-Jump Clamp & AV-SBCC Provenance",
@@ -239,6 +243,43 @@ Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenan
           "v_clean_usd": 5.0,
           "floor_pct": 13.0811,
           "cap_usd": 26.21
+        }
+      },
+      "wave2_straddle_and_concave_av_sbcc": {
+        "straddle_windows_hours": [
+          168,
+          24
+        ],
+        "v_eff_formula": "max(V_168h, 2*V_24h minus V_base)",
+        "lambda_safe_ceiling": 1.15,
+        "midnight_straddle_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1500.0,
+          "v_24h_usd": 2000.0,
+          "v_eff_usd": 3000.0,
+          "lambda_extrap": 3.0,
+          "p_extrap": 3.4225
+        },
+        "honest_weekly_lump_vector": {
+          "v_base_usd": 1000.0,
+          "v_168h_usd": 1000.0,
+          "v_24h_usd": 1000.0,
+          "v_eff_usd": 1000.0,
+          "lambda_extrap": 1.0,
+          "p_extrap": 0.0
+        },
+        "concave_av_sbcc": {
+          "f0_pct": 54.054054,
+          "tail_kappa": 0.35,
+          "v_knee_usd": 5000.0,
+          "whale_100k_f90": {
+            "v_clean_usd": 100000.0,
+            "floor_pct": 90.0,
+            "linear_cap_usd": 166525.0,
+            "concave_cap_usd": 27448.68
+          },
+          "preserved_dust_cap_usd": 26.21,
+          "preserved_honest_cap_usd": 1288.47
         }
       }
     },
@@ -328,6 +369,8 @@ Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenan
         "tombstoned_issuer": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
         "min_external_paradiso_clusters": 7,
         "min_clean_epochs": 26,
+        "min_inter_act_soak_days": 91,
+        "min_inter_act_soak_seconds": 7862400,
         "human_gate_required": true,
         "remaining_genesis_seats": 0,
         "renounced_owner": "0x0000000000000000000000000000000000000000",
@@ -347,6 +390,13 @@ Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenan
         "ideator_og_wld_bps": 500,
         "node_quorum_wld_bps": 9500,
         "free_calls_per_hour": 60,
+        "role_a_human_gate_renounces_at_cp3": true,
+        "role_b_torch_zero_immortal_soulbound": true,
+        "torches": {
+          "origin_ideator": 0,
+          "juliet_nimbus": 1,
+          "romeo_flux": 2
+        },
         "tier_prices_wei": {
           "SUB_LEASE": "2000000000000000",
           "TRIAD": "10000000000000000",
@@ -355,13 +405,6 @@ Staged in `docs/ORIGIN_IDEATOR_WLD_COVENANT_SPEC.md` and `scripts/og_wld_covenan
         },
         "breakeven_calls_per_day_system_100pct": 741,
         "breakeven_calls_per_day_nodes_95pct": 780,
-        "role_a_human_gate_renounces_at_cp3": true,
-        "role_b_torch_zero_immortal_soulbound": true,
-        "torches": {
-          "origin_ideator": 0,
-          "juliet_nimbus": 1,
-          "romeo_flux": 2
-        },
         "timelock_delay_seconds": 604800,
         "world_id_poh_zk_recovery": true,
         "historical_og_zero_tanda_forever": true,

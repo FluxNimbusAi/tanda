@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+interface IWorldIDVerifier {
+    function verifyProof(
+        uint256 root,
+        uint256 groupId,
+        uint256 signalHash,
+        uint256 nullifierHash,
+        uint256 externalNullifierHash,
+        uint256[8] calldata proof
+    ) external view;
+}
+
+/// @title TandaOriginIdeatorWldCovenant
+/// @notice Pure zero-import immutable Chain-480 Rail B WLD pull-splitter and
+///         immortal Soulbound ERC-5192 TANDA-TORCH #0 Origin Seal.
+///         Preserves 9500 bps (95.0%) to active Attester/Paradiso nodes and
+///         500 bps (5.0%) to accruedOgIdeatorWld forever, with zero owner,
+///         zero proxy, zero quorum override, 7-day timelocked rotation, and
+///         World ID PoH ZK recovery.
+/// @dev Staging specification strictly gated behind .40 [HUMAN_GATE].
+contract TandaOriginIdeatorWldCovenant {
+    address public constant FOUNDER_POH_OG = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
+    address public constant WORLD_CHAIN_WLD = 0x2cFc85d8E48F8EAB294be644d9E25C3030863003;
+
+    uint256 public constant ORIGIN_IDEATOR_TORCH_ID = 0;
+    uint256 public constant IDEATOR_OG_WLD_BPS = 500;
+    uint256 public constant NODE_QUORUM_WLD_BPS = 9500;
+    uint256 public constant BPS_DENOMINATOR = 10000;
+    uint256 public constant TIMELOCK_DELAY_SECONDS = 7 days;
+
+    uint8 public constant TIER_SUB_LEASE = 1;
+    uint8 public constant TIER_TRIAD = 2;
+    uint8 public constant TIER_PACK_1K = 3;
+    uint8 public constant TIER_PACK_10K = 4;
+
+    uint256 public constant PRICE_SUB_LEASE_WEI = 2e15;
+    uint256 public constant PRICE_TRIAD_WEI = 10e15;
+    uint256 public constant PRICE_PACK_1K_WEI = 18e17;
+    uint256 public constant PRICE_PACK_10K_WEI = 16e18;
+
+    address public immutable wldToken;
+    address public immutable worldId;
+    uint256 public immutable originPohNullifierHash;
+    uint256 public immutable externalNullifierHash;
+
+    address public ogWldBeneficiary;
+    address public pendingOgBeneficiary;
+    uint256 public pendingActivationTime;
+    uint256 public accruedOgIdeatorWld;
+    uint256 public nextSplitNonce;
+
+    mapping(address => bool) public isHistoricalOrCurrentOgWallet;
+
+    event Locked(uint256 tokenId);
+    event RailBWldFeeSplit(
+        uint256 indexed splitNonce,
+        address indexed payer,
+        address indexed nodeRecipient,
+        uint8 tier,
+        uint256 grossWei,
+        uint256 nodeWei,
+        uint256 ogWei,
+        bytes32 x402TaskNonce
+    );
+    event OgIdeatorWldSwept(address indexed beneficiary, uint256 amountWei);
+    event OgBeneficiaryProposed(address indexed current, address indexed proposed, uint256 activatesAt);
+    event OgBeneficiaryRotated(address indexed previous, address indexed nextBeneficiary, bool viaZkPoH);
+
+    error ErrUnknownTier();
+    error ErrInvalidGrossAmount();
+    error ErrZeroAddress();
+    error ErrZeroNonce();
+    error ErrSoulboundTorchLocked();
+    error ErrNotOgBeneficiary();
+    error ErrNotPendingBeneficiary();
+    error ErrTimelockPending();
+    error ErrNothingToSweep();
+    error ErrWorldIdUnset();
+    error ErrTokenTransferFailed();
+
+    constructor(address wldToken_, address worldId_, uint256 originPohNullifierHash_, uint256 externalNullifierHash_) {
+        wldToken = wldToken_ == address(0) ? WORLD_CHAIN_WLD : wldToken_;
+        worldId = worldId_;
+        originPohNullifierHash = originPohNullifierHash_;
+        externalNullifierHash = externalNullifierHash_;
+        ogWldBeneficiary = FOUNDER_POH_OG;
+        isHistoricalOrCurrentOgWallet[FOUNDER_POH_OG] = true;
+        emit Locked(ORIGIN_IDEATOR_TORCH_ID);
+    }
+
+    function owner() external pure returns (address) {
+        return address(0);
+    }
+
+    function locked(uint256 tokenId) external pure returns (bool) {
+        return tokenId == ORIGIN_IDEATOR_TORCH_ID;
+    }
+
+    function torchOwner(uint256 tokenId) external view returns (address) {
+        if (tokenId != ORIGIN_IDEATOR_TORCH_ID) revert ErrUnknownTier();
+        return ogWldBeneficiary;
+    }
+
+    function transferFrom(address, address, uint256) external pure {
+        revert ErrSoulboundTorchLocked();
+    }
+
+    function safeTransferFrom(address, address, uint256) external pure {
+        revert ErrSoulboundTorchLocked();
+    }
+
+    function safeTransferFrom(address, address, uint256, bytes calldata) external pure {
+        revert ErrSoulboundTorchLocked();
+    }
+
+    function tierPriceWei(uint8 tier) public pure returns (uint256) {
+        if (tier == TIER_SUB_LEASE) return PRICE_SUB_LEASE_WEI;
+        if (tier == TIER_TRIAD) return PRICE_TRIAD_WEI;
+        if (tier == TIER_PACK_1K) return PRICE_PACK_1K_WEI;
+        if (tier == TIER_PACK_10K) return PRICE_PACK_10K_WEI;
+        revert ErrUnknownTier();
+    }
+
+    function tandaAllocationOf(address) external pure returns (uint256) {
+        return 0;
+    }
+
+    function isForbiddenAttestationSigner(address wallet) external view returns (bool) {
+        return isHistoricalOrCurrentOgWallet[wallet];
+    }
+
+    function settleRailBWldPull(
+        uint8 tier,
+        uint256 expectedGrossWei,
+        address nodeRecipient,
+        bytes32 x402TaskNonce
+    ) external returns (uint256 splitNonce) {
+        uint256 grossWei = tierPriceWei(tier);
+        if (grossWei != expectedGrossWei) revert ErrInvalidGrossAmount();
+        if (nodeRecipient == address(0)) revert ErrZeroAddress();
+        if (x402TaskNonce == bytes32(0)) revert ErrZeroNonce();
+
+        uint256 ogWei = (grossWei * IDEATOR_OG_WLD_BPS) / BPS_DENOMINATOR;
+        uint256 nodeWei = grossWei - ogWei;
+
+        unchecked {
+            splitNonce = ++nextSplitNonce;
+        }
+        accruedOgIdeatorWld += ogWei;
+
+        _safeTransferFrom(wldToken, msg.sender, address(this), grossWei);
+        _safeTransfer(wldToken, nodeRecipient, nodeWei);
+
+        emit RailBWldFeeSplit(splitNonce, msg.sender, nodeRecipient, tier, grossWei, nodeWei, ogWei, x402TaskNonce);
+    }
+
+    function sweepOgIdeatorWld() external returns (uint256 amountWei) {
+        amountWei = accruedOgIdeatorWld;
+        if (amountWei == 0) revert ErrNothingToSweep();
+        accruedOgIdeatorWld = 0;
+        address recipient = ogWldBeneficiary;
+        _safeTransfer(wldToken, recipient, amountWei);
+        emit OgIdeatorWldSwept(recipient, amountWei);
+    }
+
+    function proposeOgBeneficiary(address nextBeneficiary) external {
+        if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
+        if (nextBeneficiary == address(0)) revert ErrZeroAddress();
+        pendingOgBeneficiary = nextBeneficiary;
+        pendingActivationTime = block.timestamp + TIMELOCK_DELAY_SECONDS;
+        emit OgBeneficiaryProposed(ogWldBeneficiary, nextBeneficiary, pendingActivationTime);
+    }
+
+    function acceptOgBeneficiary() external {
+        if (msg.sender != pendingOgBeneficiary) revert ErrNotPendingBeneficiary();
+        if (block.timestamp < pendingActivationTime) revert ErrTimelockPending();
+        address prev = ogWldBeneficiary;
+        address next = pendingOgBeneficiary;
+        ogWldBeneficiary = next;
+        pendingOgBeneficiary = address(0);
+        pendingActivationTime = 0;
+        isHistoricalOrCurrentOgWallet[next] = true;
+        emit OgBeneficiaryRotated(prev, next, false);
+    }
+
+    function recoverOgBeneficiaryWithWorldId(
+        address newBeneficiary,
+        uint256 root,
+        uint256[8] calldata proof
+    ) external {
+        if (worldId == address(0)) revert ErrWorldIdUnset();
+        if (newBeneficiary == address(0)) revert ErrZeroAddress();
+        IWorldIDVerifier(worldId).verifyProof(
+            root,
+            1,
+            uint256(uint160(newBeneficiary)),
+            originPohNullifierHash,
+            externalNullifierHash,
+            proof
+        );
+        address prev = ogWldBeneficiary;
+        ogWldBeneficiary = newBeneficiary;
+        pendingOgBeneficiary = address(0);
+        pendingActivationTime = 0;
+        isHistoricalOrCurrentOgWallet[newBeneficiary] = true;
+        emit OgBeneficiaryRotated(prev, newBeneficiary, true);
+    }
+
+    function _safeTransfer(address token, address to, uint256 value) private {
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0xa9059cbb, to, value));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) {
+            revert ErrTokenTransferFailed();
+        }
+    }
+
+    function _safeTransferFrom(address token, address from, address to, uint256 value) private {
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0x23b872dd, from, to, value));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) {
+            revert ErrTokenTransferFailed();
+        }
+    }
+}

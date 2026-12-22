@@ -34,6 +34,7 @@ const NOW = 1_700_000_000;
 
 const walletKey = new Wallet("0x" + "a".repeat(64));
 const otherWalletKey = new Wallet("0x" + "b".repeat(64));
+const issuerKey = new Wallet("0x" + "c".repeat(64));
 
 function baseAttestation(overrides = {}) {
   return {
@@ -52,14 +53,18 @@ function baseAttestation(overrides = {}) {
 }
 
 function guard() {
-  return createCanonicalTrustGuard({ chainId: CHAIN_ID, verifyingContract: VERIFYING });
+  return createCanonicalTrustGuard({
+    chainId: CHAIN_ID,
+    verifyingContract: VERIFYING,
+    activeIssuers: [issuerKey.address],
+  });
 }
 
 function domain() {
   return { name: "TrustAttestationV2", version: "4", chainId: CHAIN_ID, verifyingContract: VERIFYING };
 }
 
-async function sign(att, signer = walletKey) {
+async function sign(att, signer = issuerKey) {
   return signer.signTypedData(domain(), CANONICAL_ATTESTATION_TYPES, att);
 }
 
@@ -172,12 +177,12 @@ test("lease window is capped at 300 seconds", async () => {
   assert.equal(rBack.decision, DECISION.QUARANTINED);
 });
 
-test("signature must bind to the attestation wallet", async () => {
+test("signature from unlisted issuer is rejected as ISSUER_NOT_TRUSTED", async () => {
   const att = baseAttestation();
   const wrongSigner = await sign(att, otherWalletKey);
   const r = guard().verify(att, wrongSigner, 1n);
   assert.equal(r.decision, DECISION.QUARANTINED);
-  assert.equal(r.code, CODE.SIGNATURE_INVALID);
+  assert.equal(r.code, CODE.ISSUER_NOT_TRUSTED);
 });
 
 test("garbage signature is SIGNATURE_INVALID", async () => {
@@ -205,9 +210,9 @@ test("missing canonical field is ATTESTATION_MALFORMED", async () => {
   assert.equal(r.code, CODE.ATTESTATION_MALFORMED);
 });
 
-test("computeActuarialMargin: floors at or below 12 percent leave the full margin", () => {
+test("computeActuarialMargin: floors at or below 12 percent lock 100% of gross jobMicros", () => {
   for (const bp of [0, 1200]) {
-    assert.equal(computeActuarialMargin(bp, 250_000, 1_000_000), 750_000);
+    assert.equal(computeActuarialMargin(bp, 250_000, 1_000_000), 250_000);
   }
 });
 
@@ -215,9 +220,9 @@ test("computeActuarialMargin: a 100 percent floor zeroes the margin", () => {
   assert.equal(computeActuarialMargin(10_000, 250_000, 1_000_000), 0);
 });
 
-test("computeActuarialMargin: mid floors follow the spec ramp", () => {
-  // Spec: penalty = (max(0, F - 12) / 88) ** 1.6 with F = floor percent.
-  const raw = 750_000;
+test("computeActuarialMargin: mid floors follow the spec ramp on gross jobMicros", () => {
+  // Spec: penalty = (max(0, F - 12) / 88) ** 1.6 with F = floor percent, multiplied by gross jobMicros.
+  const raw = 250_000;
   for (const bp of [2000, 6000, 8500]) {
     const floorPct = bp / 100;
     const expected = raw * (1 - Math.pow(Math.max(0, floorPct - 12) / 88, 1.6));
@@ -230,8 +235,9 @@ test("computeActuarialMargin: mid floors follow the spec ramp", () => {
   }
 });
 
-test("computeActuarialMargin: job above slice yields zero", () => {
-  assert.equal(computeActuarialMargin(0, 2_000_000, 1_000_000), 0);
+test("computeActuarialMargin: gross jobMicros remains bounded even when job equals or exceeds slice", () => {
+  assert.equal(computeActuarialMargin(0, 2_000_000, 1_000_000), 2_000_000);
+  assert.equal(computeActuarialMargin(1200, 1_000_000, 1_000_000), 1_000_000);
 });
 
 test("computeActuarialMargin: invalid inputs throw RangeError", () => {
