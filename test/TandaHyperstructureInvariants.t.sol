@@ -9,6 +9,7 @@ interface Vm {
     function sign(uint256 privateKey, bytes32 digest) external pure returns (uint8 v, bytes32 r, bytes32 s);
     function prank(address msgSender) external;
     function warp(uint256 newTimestamp) external;
+    function etch(address target, bytes calldata newRuntimeBytecode) external;
 }
 
 contract MockERC20Wld {
@@ -74,6 +75,12 @@ contract MockERC1271Wallet {
 
     function isValidSignature(bytes32 digest, bytes calldata) external view returns (bytes4) {
         return digest == approvedDigest ? MAGIC : bytes4(0xffffffff);
+    }
+}
+
+contract StatelessERC1271Accept {
+    function isValidSignature(bytes32, bytes calldata) external pure returns (bytes4) {
+        return 0x1626ba7e;
     }
 }
 
@@ -271,5 +278,68 @@ contract TandaHyperstructureInvariants {
         uint256 q = reg.quorumThreshold(n);
         require(q * 3 >= 2 * n, "at least 2/3");
         require(q <= n, "never exceeds n");
+    }
+
+    function _packSig(uint256 pk, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
+        return abi.encodePacked(r, s, v);
+    }
+
+    function _etchGenesisMockSigners() internal {
+        bytes memory code = address(new StatelessERC1271Accept()).code;
+        vm.etch(reg.NIMBUS_ACTIVE(), code);
+        vm.etch(reg.FLUX_STANDBY(), code);
+        vm.etch(reg.FOUNDER_POH_OG(), code);
+    }
+
+    function test_INV_SUNSET_06_FullTwoActCeremonyAnd91DaySoak() public {
+        _etchGenesisMockSigners();
+        bytes32 d1 = reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, keccak256("root1"), hex"", hex"");
+        require(reg.currentCheckpoint() == 2, "cp2");
+        require(reg.activeGenesisSeats() == 1, "seats1");
+        require(reg.isTombstoned(reg.NIMBUS_ACTIVE()), "nimbus tombstoned");
+        require(reg.torchHolder(1) == reg.TOMBSTONE_SINK(), "torch1 sink");
+
+        vm.warp(block.timestamp + 90 days);
+        (bool tooSoon,) = address(reg).call(
+            abi.encodeWithSelector(reg.executeAct2RomeoFinalSunset.selector, d1, 7, 26, hex"", hex"")
+        );
+        require(!tooSoon, "soak<91d must revert");
+
+        vm.warp(block.timestamp + 1 days);
+        reg.executeAct2RomeoFinalSunset(d1, 7, 26, hex"", hex"");
+        require(reg.currentCheckpoint() == 3, "cp3");
+        require(reg.activeGenesisSeats() == 0, "seats0");
+        require(reg.isTombstoned(reg.FLUX_STANDBY()), "flux tombstoned");
+        require(reg.founderHumanGateRenounced(), "gate renounced");
+        require(cov.torchOwner(0) == cov.FOUNDER_POH_OG(), "torch0 immortal");
+        require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps intact");
+    }
+
+    function test_INV_SUNSET_07_DualHandshakeQuorumRotation() public {
+        _etchGenesisMockSigners();
+        bytes32 oldRoot = keccak256("root-v1");
+        bytes32 newRoot = keccak256("root-v2");
+        reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, oldRoot, hex"", hex"");
+
+        bytes32 digest = keccak256(
+            abi.encode("ROTATE_PARADISO_QUORUM", oldRoot, newRoot, uint256(3), block.chainid, address(reg))
+        );
+        uint256 pk0 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_A : PK_B;
+        uint256 pk1 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_B : PK_A;
+
+        address[] memory signers = new address[](2);
+        bytes[] memory sigs = new bytes[](2);
+        signers[0] = vm.addr(pk0);
+        signers[1] = vm.addr(pk1);
+        sigs[0] = _packSig(pk0, digest);
+        sigs[1] = _packSig(pk1, digest);
+
+        TandaGenesisSunsetRegistry.QuorumProof memory proof = TandaGenesisSunsetRegistry.QuorumProof({
+            signers: signers,
+            sigs: sigs
+        });
+        reg.rotateParadisoQuorumRoot(newRoot, 3, proof, proof);
+        require(reg.paradisoQuorumRoot() == newRoot, "root rotated");
     }
 }

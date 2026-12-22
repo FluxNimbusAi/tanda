@@ -183,13 +183,16 @@ contract TandaGenesisSunsetRegistry {
         emit FounderHumanGateRenounced(FOUNDER_POH_OG, digest);
     }
 
+    struct QuorumProof {
+        address[] signers;
+        bytes[] sigs;
+    }
+
     function rotateParadisoQuorumRoot(
         bytes32 newRoot,
         uint256 newClusterCount,
-        address[] calldata oldSigners,
-        bytes[] calldata oldSigs,
-        address[] calldata newSigners,
-        bytes[] calldata newSigs
+        QuorumProof calldata oldQuorum,
+        QuorumProof calldata newQuorum
     ) external {
         if (currentCheckpoint < 2) revert ErrInvalidCheckpoint();
         if (newRoot == bytes32(0)) revert ErrInvalidRoot();
@@ -205,8 +208,8 @@ contract TandaGenesisSunsetRegistry {
                 address(this)
             )
         );
-        _verifyUniqueQuorum(digest, oldSigners, oldSigs, quorumThreshold(paradisoClusterCount));
-        _verifyUniqueQuorum(digest, newSigners, newSigs, quorumThreshold(newClusterCount));
+        _verifyUniqueQuorum(digest, oldQuorum, quorumThreshold(paradisoClusterCount));
+        _verifyUniqueQuorum(digest, newQuorum, quorumThreshold(newClusterCount));
 
         bytes32 prev = paradisoQuorumRoot;
         paradisoQuorumRoot = newRoot;
@@ -216,18 +219,17 @@ contract TandaGenesisSunsetRegistry {
 
     function _verifyUniqueQuorum(
         bytes32 digest,
-        address[] calldata signers,
-        bytes[] calldata sigs,
+        QuorumProof calldata q,
         uint256 required
     ) internal view {
-        uint256 n = signers.length;
-        if (n < required || n != sigs.length) revert ErrQuorumNotMet();
+        uint256 n = q.signers.length;
+        if (n < required || n != q.sigs.length) revert ErrQuorumNotMet();
         address prev = address(0);
         for (uint256 i = 0; i < n; ) {
-            address s = signers[i];
+            address s = q.signers[i];
             if (s <= prev) revert ErrDuplicateOrUnsortedSigner();
             if (isTombstoned[s]) revert ErrGenesisKeyTombstoned();
-            if (!_isValidSig(s, digest, sigs[i])) revert ErrInvalidSignature();
+            if (!_isValidSig(s, digest, q.sigs[i])) revert ErrInvalidSignature();
             prev = s;
             unchecked {
                 ++i;
@@ -241,7 +243,7 @@ contract TandaGenesisSunsetRegistry {
             (bool ok, bytes memory ret) = signer.staticcall(
                 abi.encodeWithSelector(ERC1271_MAGIC, digest, sig)
             );
-            return ok && ret.length >= 32 && bytes4(abi.decode(ret, (bytes32))) == ERC1271_MAGIC;
+            return ok && ret.length >= 32 && abi.decode(ret, (bytes4)) == ERC1271_MAGIC;
         }
         if (sig.length != 65) return false;
         bytes32 r;
