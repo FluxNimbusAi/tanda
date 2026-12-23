@@ -8,6 +8,8 @@ import {
   verifyBootstrapDyadCycle,
   computeAntiHitAndRunCapMicros,
   computeGramDeterminant3x3,
+  computeHbsEnetEarnedWei,
+  draftEpostQuorumSeat,
 } from "../src/pot_poc_v54_math.mjs";
 
 test("pot_poc_v54_vectors: all 8 canonical mathematical links verify cleanly", () => {
@@ -17,10 +19,39 @@ test("pot_poc_v54_vectors: all 8 canonical mathematical links verify cleanly", (
   assert.match(POT_POC_V54_VECTORS_SHA256, /^[a-f0-9]{64}$/);
 });
 
-test("anti-hit-and-run newcomer cap stays strictly below 1.7% at 6000 bp, n_eff=1", () => {
-  const cap = computeAntiHitAndRunCapMicros(1_000_000, 6000, 1);
-  assert.equal(cap, 16667);
-  assert.ok(cap / 1_000_000 < 0.017);
+test("anti-hit-and-run cap: <1.7% strictly on synthetic (6000 bp, n_eff=1), monotonic on live probes", () => {
+  const capNew = computeAntiHitAndRunCapMicros(1_000_000, 6000, 1);
+  const capLive = computeAntiHitAndRunCapMicros(1_000_000, 6309, 2);
+  const capVet = computeAntiHitAndRunCapMicros(1_000_000, 8500, 9);
+  assert.equal(capNew, 16667);
+  assert.ok(capNew / 1_000_000 < 0.017);
+  assert.equal(capLive, 33324);
+  assert.ok(capNew < capLive && capLive < capVet);
+});
+
+test("ePoST balance firewall: Zone-A ignores balanceOf; Zone-B enforces atomic encumbrance and <=3 active seats", () => {
+  const eNet = computeHbsEnetEarnedWei(250n * 10n ** 18n, 50n * 10n ** 18n);
+  assert.equal(eNet, 200n * 10n ** 18n);
+  const ok = draftEpostQuorumSeat({
+    balanceWei: 300n * 10n ** 18n,
+    cumulativeEarnedPocWei: 250n * 10n ** 18n,
+    cumulativeSlashedPocWei: 50n * 10n ** 18n,
+    encumberedStakeWei: 100n * 10n ** 18n,
+    activeSeats: 2,
+    leaseLockWei: 50n * 10n ** 18n,
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.active_seats_next, 3);
+  assert.equal(ok.encumbered_next_wei, (150n * 10n ** 18n).toString());
+  const fourth = draftEpostQuorumSeat({
+    balanceWei: 500n * 10n ** 18n,
+    cumulativeEarnedPocWei: 500n * 10n ** 18n,
+    encumberedStakeWei: 150n * 10n ** 18n,
+    activeSeats: 3,
+    leaseLockWei: 50n * 10n ** 18n,
+  });
+  assert.equal(fourth.ok, false);
+  assert.equal(fourth.code, "ERR_MAX_ACTIVE_SEATS_EXCEEDED");
 });
 
 test("Gram determinant rejects duplicate and linearly dependent sponsor vectors", () => {

@@ -244,16 +244,90 @@ export function computeAntiHitAndRunCapMicros(wBaseMicros, floorBp, nEff) {
   return Math.round(wBase * factor);
 }
 
+export const V54_EPOST_MAX_ACTIVE_SEATS = 3;
+export const V54_EPOST_SORTITION_S0_WEI = 100n * 10n ** 18n;
+
+export function computeHbsEnetEarnedWei(
+  cumulativeEarnedPocWei,
+  cumulativeSlashedPocWei = 0n,
+) {
+  const earned = BigInt(cumulativeEarnedPocWei);
+  const slashed = BigInt(cumulativeSlashedPocWei);
+  return earned > slashed ? earned - slashed : 0n;
+}
+
 export function computeEpostAvailableEarnedWei(
   balanceWei,
   cumulativeEarnedPocWei,
   cumulativeSlashedPocWei = 0n,
+  encumberedStakeWei = 0n,
 ) {
   const bal = BigInt(balanceWei);
-  const earned = BigInt(cumulativeEarnedPocWei);
-  const slashed = BigInt(cumulativeSlashedPocWei);
-  const netEarned = earned > slashed ? earned - slashed : 0n;
-  return bal < netEarned ? bal : netEarned;
+  const eNet = computeHbsEnetEarnedWei(cumulativeEarnedPocWei, cumulativeSlashedPocWei);
+  const encumbered = BigInt(encumberedStakeWei);
+  const capped = bal < eNet ? bal : eNet;
+  return capped > encumbered ? capped - encumbered : 0n;
+}
+
+export function computeEpostSortitionWeight(
+  availableEarnedWei,
+  s0Wei = V54_EPOST_SORTITION_S0_WEI,
+) {
+  const avail = Number(BigInt(availableEarnedWei)) / 1e18;
+  const s0 = Number(BigInt(s0Wei)) / 1e18;
+  return Number((1.0 + 0.25 * Math.log(1.0 + Math.max(0, avail) / s0)).toFixed(6));
+}
+
+export function draftEpostQuorumSeat({
+  balanceWei,
+  cumulativeEarnedPocWei,
+  cumulativeSlashedPocWei = 0n,
+  encumberedStakeWei = 0n,
+  activeSeats = 0,
+  leaseLockWei,
+  s0Wei = V54_EPOST_SORTITION_S0_WEI,
+}) {
+  const encumbered = BigInt(encumberedStakeWei);
+  const lock = BigInt(leaseLockWei);
+  const seats = Number(activeSeats);
+  const available = computeEpostAvailableEarnedWei(
+    balanceWei,
+    cumulativeEarnedPocWei,
+    cumulativeSlashedPocWei,
+    encumbered,
+  );
+  const sortitionWeight = computeEpostSortitionWeight(available, s0Wei);
+  if (seats >= V54_EPOST_MAX_ACTIVE_SEATS) {
+    return {
+      ok: false,
+      verdict: "REJECT",
+      code: "ERR_MAX_ACTIVE_SEATS_EXCEEDED",
+      available_earned_wei: available.toString(),
+      encumbered_next_wei: encumbered.toString(),
+      active_seats_next: seats,
+      sortition_weight: sortitionWeight,
+    };
+  }
+  if (available < lock) {
+    return {
+      ok: false,
+      verdict: "REJECT",
+      code: "ERR_INSUFFICIENT_AVAILABLE_EARNED",
+      available_earned_wei: available.toString(),
+      encumbered_next_wei: encumbered.toString(),
+      active_seats_next: seats,
+      sortition_weight: sortitionWeight,
+    };
+  }
+  return {
+    ok: true,
+    verdict: "ALLOW",
+    code: "OK",
+    available_earned_wei: available.toString(),
+    encumbered_next_wei: (encumbered + lock).toString(),
+    active_seats_next: seats + 1,
+    sortition_weight: sortitionWeight,
+  };
 }
 
 export function allocateUint256LargestRemainder(budgetWei, weightsMicros) {
@@ -579,6 +653,71 @@ export function verifyPotPocV54Vectors(vectors = POT_POC_V54_VECTORS) {
   if (capNew !== v54.anti_hit_and_run_cap.newcomer.expected_cap_micros ||
       !(ratioNew < v54.anti_hit_and_run_cap.newcomer.strict_upper_bound)) {
     errors.push(`v54:newcomer_cap got ${capNew} ratio ${ratioNew}`);
+  }
+  const capLive = computeAntiHitAndRunCapMicros(
+    v54.anti_hit_and_run_cap.w_base_micros,
+    v54.anti_hit_and_run_cap.live_multi_epoch_probe.floor_bp,
+    v54.anti_hit_and_run_cap.live_multi_epoch_probe.n_eff,
+  );
+  const capFrac = computeAntiHitAndRunCapMicros(
+    v54.anti_hit_and_run_cap.w_base_micros,
+    v54.anti_hit_and_run_cap.live_fractional_probe.floor_bp,
+    v54.anti_hit_and_run_cap.live_fractional_probe.n_eff,
+  );
+  const capVet = computeAntiHitAndRunCapMicros(
+    v54.anti_hit_and_run_cap.w_base_micros,
+    v54.anti_hit_and_run_cap.veteran.floor_bp,
+    v54.anti_hit_and_run_cap.veteran.n_eff,
+  );
+  if (capLive !== v54.anti_hit_and_run_cap.live_multi_epoch_probe.expected_cap_micros) {
+    errors.push(`v54:live_probe got ${capLive}`);
+  }
+  if (capFrac !== v54.anti_hit_and_run_cap.live_fractional_probe.expected_cap_micros) {
+    errors.push(`v54:live_fractional_probe got ${capFrac}`);
+  }
+  if (!(capNew < capLive && capLive < capVet)) {
+    errors.push(`v54:cap_monotonicity failed ${capNew} < ${capLive} < ${capVet}`);
+  }
+
+  // Calibration 3a: ePoST Zone-A firewall & Zone-B post-TRAIN-2 atomic quorum draft
+  const fw = v54.epost_firewall_and_quorum_draft;
+  if (fw.zone_a_inside_tandahbs_pot.uses_balance_of !== false ||
+      fw.zone_a_inside_tandahbs_pot.d_pot_d_balance !== 0 ||
+      fw.zone_a_inside_tandahbs_pot.usdc_credit_extrapolation !== 0) {
+    errors.push("epost:zone_a firewall violated");
+  }
+  for (const c of fw.zone_a_inside_tandahbs_pot.cases) {
+    const eNet = computeHbsEnetEarnedWei(c.cumulative_earned_poc_wei, c.cumulative_slashed_poc_wei);
+    if (eNet.toString() !== c.expected_e_net_wei) {
+      errors.push(`epost:zone_a:${c.label} got ${eNet.toString()}`);
+    }
+  }
+  for (const c of fw.zone_b_post_train2_pool1_quorum_draft.cases) {
+    const r = draftEpostQuorumSeat({
+      balanceWei: c.balance_wei,
+      cumulativeEarnedPocWei: c.cumulative_earned_poc_wei,
+      cumulativeSlashedPocWei: c.cumulative_slashed_poc_wei,
+      encumberedStakeWei: c.encumbered_stake_wei,
+      activeSeats: c.active_seats,
+      leaseLockWei: c.lease_lock_wei,
+      s0Wei: fw.zone_b_post_train2_pool1_quorum_draft.s0_wei,
+    });
+    if (r.verdict !== c.expected_verdict ||
+        r.code !== c.expected_code ||
+        r.available_earned_wei !== c.expected_available_earned_wei ||
+        r.encumbered_next_wei !== c.expected_encumbered_next_wei ||
+        r.active_seats_next !== c.expected_active_seats_next ||
+        !near(r.sortition_weight, c.expected_sortition_weight, 1e-5)) {
+      errors.push(`epost:zone_b:${c.label} mismatch ${JSON.stringify(r)}`);
+    }
+  }
+  if (v54.mechanism_invariants_v53_v54.count !== 7) {
+    errors.push("v54:mechanism_invariants_count != 7");
+  }
+  if (v54.comms_3f_invariants.stage0_queue_weight !== 0 ||
+      v54.comms_3f_invariants.pii_bytes_onchain_or_git !== 0 ||
+      v54.comms_3f_invariants.outbound_tiers !== 3) {
+    errors.push("v54:comms_3f_invariants mismatch");
   }
 
   return {
