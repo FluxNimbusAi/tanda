@@ -2,6 +2,14 @@
 
 Pre-payment verification middleware for **EIP-712 TrustAttestationV2 (v4) capacity leases**.
 
+## Quickstart
+
+Live check any wallet against the hosted bureau (zero install beyond npx):
+
+```bash
+npx @tandabill/trust-guard check 0xYourWalletAddress
+```
+
 Shipped under WAVE_SOVEREIGN_11 / Card `t_9d121347` (Card A, shard of `t_9d121345`).
 
 ## What it does

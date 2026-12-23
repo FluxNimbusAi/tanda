@@ -8,6 +8,7 @@
  *   split-wld <grossWldWei>
  */
 import fs from "node:fs";
+import { runLiveCheck, DEFAULT_MCP_URL, DEMO_WALLET, isWalletLike } from "../src/live_check.mjs";
 import {
   computeActuarialMargin,
   computeConcaveAvSbcc,
@@ -18,7 +19,7 @@ import {
 } from "../src/index.js";
 
 function usage() {
-  console.error("Usage: trust-guard <selftest|verify-epoch <manifest.json> <subject>|compute-margin <floorBp> <jobMicros> [sliceMicros]|split-wld <grossWldWei>>");
+  console.error("Usage: trust-guard <selftest|verify-epoch <manifest.json> <subject>|compute-margin <floorBp> <jobMicros> [sliceMicros]|split-wld <grossWldWei>|check <0xWallet> [--mcp <url>] [--json]|demo>");
   process.exit(1);
 }
 
@@ -73,4 +74,48 @@ if (cmd === "split-wld") {
   process.exit(0);
 }
 
-usage();
+if (cmd === "check" || cmd === "demo") {
+  const isDemo = cmd === "demo";
+  let wallet = isDemo ? DEMO_WALLET : null;
+  let mcpUrl = DEFAULT_MCP_URL;
+  let asJson = false;
+  const rest = isDemo ? args.slice() : args.slice(1);
+  if (!isDemo && args.length === 0) usage();
+  for (let i = 0; i < rest.length; i++) {
+    const tok = rest[i];
+    if (tok === "--mcp") {
+      mcpUrl = rest[++i] || "";
+    } else if (tok === "--json") {
+      asJson = true;
+    } else if (!isDemo && wallet === null) {
+      wallet = tok;
+    }
+  }
+  if (!isDemo && (!wallet || !isWalletLike(wallet))) usage();
+  runLiveCheck({ wallet, mcpUrl, fetchImpl: globalThis.fetch })
+    .then((res) => {
+      if (asJson) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`TandaHBS live check for ${res.wallet} via ${res.mcp_url}`);
+        console.log(`Standing band:          ${res.standing_band ?? "unknown"}`);
+        console.log(`leaseSliceUsdcMicros:   ${res.lease_slice_usdc_micros ?? "not present in envelope"}`);
+        console.log(`Actuarial margin bound: ${res.actuarial_margin_micros !== null ? res.actuarial_margin_micros + " micros" : "not derivable from envelope"}`);
+        console.log(`policyHash:             ${res.policy_hash ?? "not present in envelope"}`);
+        const sigState = res.envelope.signature_present
+          ? `present, verified=${res.envelope.signature_verified}`
+          : "absent";
+        console.log(`Envelope: ${res.envelope.envelope_type} shape_ok=${res.envelope.shape_ok} signature=${sigState}`);
+        console.log(`Verification ms:        ${res.verification_ms}`);
+        if (res.envelope.notes.length) console.log(`Notes: ${res.envelope.notes.join("; ")}`);
+      }
+      process.exit(res.envelope.shape_ok ? 0 : 2);
+    })
+    .catch((e) => {
+      console.error(`trust-guard ${cmd}: ${e.message}`);
+      process.exit(1);
+    });
+}
+
+const HANDLED = new Set(["selftest", "verify-epoch", "compute-margin", "split-wld", "check", "demo"]);
+if (!HANDLED.has(cmd)) usage();
