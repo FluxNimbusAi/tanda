@@ -50,7 +50,13 @@
       "single": 15,
       "aggregate_cap": 30
     },
-    "train2_status": "PAUSED_NO_GO"
+    "train2_status": "PAUSED_NO_GO",
+    "pool_shares_v54_active_poc_pct": [
+      60,
+      15,
+      25
+    ],
+    "active_poc_regime_note": "v3.3 base coalitional Shapley envelope [40, 35, 25] retained; v5.4 Active-PoC effective attribution [60, 15, 25] routes 60 percent to Pool 1 6-Bucket Backpressure plus 95/5 Co-Mining (I_alive_in_main == 1), 15 percent to Pool 2 Verified Settlement and Onboarding, and 25 percent to Pool 3 Active Network and Rescue Stewardship (I_active_poc == 1 default-on, Active_PoC_Share_t == 100.0 percent)."
   },
   "theorems": {
     "T1": {
@@ -65,7 +71,7 @@
       "rail_b": {
         "onrail_capital_decay_epochs": 13,
         "free_calls_per_hour_per_origin": 60,
-        "mcp_tools_count": 9,
+        "mcp_tools_count": 11,
         "mcp_version": "1.1.0",
         "rail_b_microfee": {
           "sub_lease_wld": 0.002,
@@ -322,6 +328,336 @@
         "d_pot_score_d_wld": 0,
         "d_poc_multiplier_d_wld": 0
       }
+    },
+    "T6": {
+      "name": "Comparative Historical Blockchain Audit & Six Failure-Mode Impossibility",
+      "preserved_pillars": {
+        "fixed_cap_tanda": 33000000,
+        "premine_founder_vc_pct": 0,
+        "mint_selector_present": false,
+        "uint256_conservation_drift_wei": 0,
+        "non_custodial_rail_a_fee_bps": 0,
+        "unpausable_rescue_hours": 72
+      },
+      "eliminated_failure_modes": {
+        "terra_luna_endogenous_death_spiral": {
+          "endogenous_collateral_ratio": 0.0,
+          "exogenous_settlement_assets": [
+            "USDC",
+            "WLD"
+          ],
+          "mint_on_redeem_reflexivity": 0.0
+        },
+        "olympus_rebasing_dilution_loop": {
+          "idle_staking_apy_bps": 0,
+          "active_poc_share_pct": 100.0,
+          "reward_when_inactive_wei": 0
+        },
+        "axie_stepn_mercenary_hyperinflation": {
+          "k_half": 5000,
+          "g_n5": 0.000999001,
+          "beta_min": 0.1,
+          "beta_max": 1.5,
+          "burn_sinks": [
+            "hbs_damping_burn",
+            "genesis_zero_pin_burn",
+            "aging_subdust_burn",
+            "dormant_expiry_burn"
+          ]
+        },
+        "blur_looksrare_zero_cost_wash_farming": {
+          "wash_ring_accrual_wei": 0,
+          "cycle_window_epochs": 4,
+          "char_rcr_window_epochs": 26,
+          "char_rcr_cap_multiple": 3.0
+        },
+        "gitcoin_rpgf_sybil_collusion": {
+          "douceur_reset_concavity": true,
+          "guest_pool_subadditivity": true,
+          "sybil_gain_ratio_upper_bound": 1.0,
+          "gram_orthogonal_det": 1.0,
+          "gram_collusive_det": 0.0
+        },
+        "restaking_correlated_slashing_cascade": {
+          "zone_b_isolated_per_seat": true,
+          "max_active_seats": 3,
+          "cross_bill_contagion_wei": 0,
+          "refund_expired_hours": 72,
+          "delta_rescue_penalty": 0
+        }
+      }
+    },
+    "T7": {
+      "name": "Non-Reflexive PoT x Active-PoC Symbiosis & Bidirectional Jacobian Orthogonality",
+      "jacobian_orthogonality_2x2": {
+        "d_pot_d_balance": 0,
+        "d_pot_d_tanda_held": 0,
+        "d_tanda_mint_d_pot_tip": 0,
+        "d_tanda_mint_d_band": 0
+      },
+      "active_poc_v54_pools": {
+        "pool1_6bucket_comining_pct": 60,
+        "pool2_verified_settlement_onboarding_pct": 15,
+        "pool3_active_network_rescue_stewardship_pct": 25,
+        "v33_base_coalitional_envelope_pct": [
+          40,
+          35,
+          25
+        ],
+        "i_alive_in_main_required": 1,
+        "i_active_poc_default": true,
+        "active_poc_share_t_pct": 100.0
+      },
+      "non_reflexive_coupling": {
+        "clean_eta_t": 1.0,
+        "recalled_fault_steps": [
+          0.75,
+          0.5,
+          0.25,
+          0.0
+        ],
+        "genius_act_effective_date": "2027-01-18",
+        "occ_bulletin_ref": "OCC Bulletin 2026-65"
+      },
+      "monte_carlo_regimes": 5,
+      "monte_carlo_min_trials": 500
+    }
+  },
+  "pot_poc_v54_chain": {
+    "schema": "tandahbs-pot-poc-v54-vectors/v1",
+    "vectors_sha256": "ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37",
+    "balance_orthogonality": {
+      "d_pot_d_balance": 0,
+      "clean_economic_score": 50.0,
+      "quarantined_economic_score": 0.0
+    },
+    "hodge_helmholtz": {
+      "cyclic_wash_net_standing": 0.0,
+      "anchored_acyclic_flow": 120.0
+    },
+    "screened_helmholtz_dirichlet": {
+      "max_dust_ring_psi": 0.001599,
+      "max_k55_bipartite_psi": 0.001599,
+      "min_honest_newcomer_psi": 0.999329,
+      "dust_collapse_bound": 0.01,
+      "newcomer_preservation_bound": 0.9
+    },
+    "nsmf_conductance": {
+      "one_human_hundred_bots_flow": 1.0,
+      "zero_humans_flow": 0.0,
+      "grounded_phi_cut": 0.35,
+      "grounded_saturation": 0.885352
+    },
+    "ville_youden_floor": {
+      "alpha": 0.1,
+      "ville_threshold": 10.0,
+      "clean_12_wealth": 14.551915,
+      "j_min": 0.35,
+      "canary_defect_rate": 0.1,
+      "skilled_decayed_j_hat": 0.76732,
+      "rubber_stamp_decayed_j_hat": -0.01161
+    },
+    "erc8183_gram_independence": {
+      "min_evaluator_floor_bp": 6000,
+      "orthogonal_gram_det": 1.0,
+      "collusive_gram_det": 0.0,
+      "collusive_veto_code": "ERR_COLLUSIVE_SPONSOR_RING"
+    },
+    "cvar_168h_hbs_river_eta": {
+      "hopper_continuity_factor": 0.001,
+      "idle_reserve_i_active_poc": 0.0,
+      "clean_bands_eta_t": 1.0,
+      "d_eta_d_band": 0.0,
+      "recalled_fault_steps": [
+        0.75,
+        0.5,
+        0.25,
+        0.0
+      ]
+    },
+    "v54_uint256_conservation": {
+      "genesis_cap_wei": "33000000000000000000000000",
+      "drift_wei": "0",
+      "pool1_frontier_pct": 95,
+      "pool1_heritage_pct": 5,
+      "newcomer_6000bp_neff1_cap_micros": 16667,
+      "newcomer_w_art_max_ratio": 0.016667,
+      "newcomer_strict_upper_bound": 0.017,
+      "epost_transferred_only_wei": "0",
+      "dormant_sweep_exec_gas_bound": 40000,
+      "strict_0017_scope": "synthetic_cold_entry_6000bp_neff1_only",
+      "live_probe_6309bp_neff2_cap_micros": 33324,
+      "live_probe_6309bp_neff2_ratio": 0.033324,
+      "observed_live_floor_rounded_6309_ratio": 0.033322,
+      "veteran_8500bp_neff9_cap_micros": 328987,
+      "veteran_8500bp_neff9_ratio": 0.328987
+    },
+    "epost_firewall_and_quorum_draft": {
+      "zone_a_inside_tandahbs_pot": {
+        "formula": "max(0, cumulativeEarnedPoC-cumulativeSlashedPoC)",
+        "uses_balance_of": false,
+        "d_pot_d_balance": 0,
+        "usdc_credit_extrapolation": 0,
+        "cases": [
+          {
+            "label": "zero_balance_with_earned_poc",
+            "balance_wei": "0",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "expected_e_net_wei": "200000000000000000000"
+          },
+          {
+            "label": "whale_balance_same_earned_poc",
+            "balance_wei": "1000000000000000000000000",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "expected_e_net_wei": "200000000000000000000"
+          }
+        ]
+      },
+      "zone_b_post_train2_pool1_quorum_draft": {
+        "formula": "min(balanceOf, E_net)-encumberedStake >= L_j",
+        "max_active_seats": 3,
+        "s0_wei": "100000000000000000000",
+        "sortition_weight_formula": "1 + 0.25 * ln(1 + availableEarned / S_0)",
+        "cases": [
+          {
+            "label": "eligible_steward_locks_seat",
+            "balance_wei": "300000000000000000000",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "encumbered_stake_wei": "100000000000000000000",
+            "active_seats": 2,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "100000000000000000000",
+            "expected_encumbered_next_wei": "150000000000000000000",
+            "expected_active_seats_next": 3,
+            "expected_sortition_weight": 1.173287,
+            "expected_verdict": "ALLOW",
+            "expected_code": "OK"
+          },
+          {
+            "label": "dex_whale_zero_earned_rejected",
+            "balance_wei": "660000000000000000000000",
+            "cumulative_earned_poc_wei": "0",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "0",
+            "active_seats": 0,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "0",
+            "expected_encumbered_next_wei": "0",
+            "expected_active_seats_next": 0,
+            "expected_sortition_weight": 1.0,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_INSUFFICIENT_AVAILABLE_EARNED"
+          },
+          {
+            "label": "fourth_active_seat_rejected",
+            "balance_wei": "500000000000000000000",
+            "cumulative_earned_poc_wei": "500000000000000000000",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "150000000000000000000",
+            "active_seats": 3,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "350000000000000000000",
+            "expected_encumbered_next_wei": "150000000000000000000",
+            "expected_active_seats_next": 3,
+            "expected_sortition_weight": 1.376019,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_MAX_ACTIVE_SEATS_EXCEEDED"
+          },
+          {
+            "label": "insufficient_unencumbered_rejected",
+            "balance_wei": "300000000000000000000",
+            "cumulative_earned_poc_wei": "200000000000000000000",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "180000000000000000000",
+            "active_seats": 1,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "20000000000000000000",
+            "expected_encumbered_next_wei": "180000000000000000000",
+            "expected_active_seats_next": 1,
+            "expected_sortition_weight": 1.04558,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_INSUFFICIENT_AVAILABLE_EARNED"
+          }
+        ]
+      }
+    },
+    "mechanism_invariants_v53_v54": {
+      "count": 7,
+      "two_door_zero_fee_living_receipt": {
+        "entry_fee_usd": 0.0,
+        "living_receipt_hook": "Claim Next Starter Task"
+      },
+      "clean_bands_eta_recall_only": {
+        "clean_eta_t": 1.0,
+        "recall_only_trigger": "RECALLED_FAULT",
+        "fault_steps": [
+          0.75,
+          0.5,
+          0.25,
+          0.0
+        ]
+      },
+      "quorum_seat_sla_blind_apprentice": {
+        "equal_seat_base": true,
+        "sla_speed_bonus_above_dt_min": true,
+        "dt_min_class_a_s": 5,
+        "dt_min_class_b_s": 15,
+        "blind_commit_reveal": true,
+        "apprentice_seat_count_when_k_ge_5": 1,
+        "apprentice_floor_bp_min": 4500,
+        "apprentice_floor_bp_max": 5999,
+        "starter_reserve_pct_min": 20,
+        "starter_reserve_pct_max": 30
+      },
+      "six_stage_contractive_backpressure": {
+        "w0": [
+          0.06,
+          0.08,
+          0.38,
+          0.14,
+          0.12,
+          0.22
+        ],
+        "q_target": 25,
+        "gamma": 0.35,
+        "stage5_vesting_pct": 80,
+        "stage6_defect_clawback_pct": 50,
+        "defect_escrow_epochs": 4
+      },
+      "pool1_only_95_5_vault_slack_shadow_burn": {
+        "scope": "pool1_only",
+        "frontier_pct": 95,
+        "heritage_pct": 5,
+        "unreleased_slack_destination": "TandaRiverVault",
+        "zero_tanda_genesis_shadow_burn": "genesis_zero_pin_burn"
+      },
+      "ast_mdl_live_http_anti_hijack": {
+        "canonical_ast_gate": true,
+        "theorem_t4_mdl_gate": true,
+        "live_http_byte_sha256_check": true,
+        "ancestor_1hop_bps": 1500,
+        "ancestor_2hop_bps": 300
+      },
+      "dormant_h26_pause_90d_recovery": {
+        "h_claim_epochs": 26,
+        "pause_duration_extension": true,
+        "recovery_hold_days": 90,
+        "in_recovery_default": "HOLD"
+      }
+    },
+    "comms_3f_invariants": {
+      "stage0_queue_weight": 0,
+      "stage0_immediate_hbs_points": 0,
+      "ticket_commit_schema": "TSE-KZN-V1",
+      "claim_voucher_schema": "TANDAPOC_CLAIM_V1",
+      "claim_voucher_ttl_days": 30,
+      "pii_bytes_onchain_or_git": 0,
+      "outbound_policy_gate": "adjudicate_outbound_reply",
+      "outbound_tiers": 3,
+      "post_xmtp_messaging_roadmap": "Stage 2 -> 1 -> 0"
     }
   }
 }

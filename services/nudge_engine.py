@@ -26,6 +26,7 @@ Env (spec §2):
   NOTIFY_INTERNAL_KEY   Bearer for /api/notify — env only, never a literal in this file.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -45,7 +46,8 @@ from pathlib import Path
 DB_PATH = Path(os.environ.get("TANDA_NUDGE_DB")
                or os.environ.get("BILL_INDEX_DB")
                or Path(__file__).resolve().parent / "bill_index.db")
-RPC_URL = os.environ.get("TANDA_NUDGE_RPC_URL", "https://worldchain-sepolia.g.alchemy.com/public")
+CHAIN_ID = int(os.environ.get("TANDA_NUDGE_CHAIN_ID", "480"))
+RPC_URL = os.environ.get("TANDA_NUDGE_RPC_URL", "https://worldchain-mainnet.g.alchemy.com/public")
 NOTIFY_BASE_URL = os.environ.get("NOTIFY_BASE_URL", "http://127.0.0.1:3112")
 NOTIFY_INTERNAL_KEY_FILE = Path(os.environ.get("NOTIFY_INTERNAL_KEY_FILE", "~/.hermes-secrets/notify_internal_key.txt")).expanduser()
 
@@ -85,6 +87,14 @@ SEL = {
     "owner": "0x8da5cb5b", "escrowBalance": "0xe11e1b0c",
     "SETTLEMENT_WINDOW": "0x3deb6cae", "MAX_HOLD": "0xd40a9c4f",
 }
+
+
+
+
+def compute_nudge_receipt_id(bill_address: str, seat_index: int, channel: str, slot_bucket: str) -> str:
+    """Deterministic SHA-256 receipt ID for zero-drop nudge deduplication across restarts."""
+    raw = f"TANDA_NUDGE_V1|{str(bill_address).lower()}|{int(seat_index)}|{str(channel).lower()}|{slot_bucket}"
+    return "0x" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def verify_selectors():
