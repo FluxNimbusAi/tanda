@@ -31,6 +31,28 @@ from tandanomics_v3_reconciliation_sim import (  # noqa: E402
     step_adaptive_burn_controller,
     step_fp_insurance_fifo,
     step_oracle_free_burn_controller,
+    TANDA_ATOM_WEI,
+    V53_APPRENTICE_SEAT_BPS_MAX,
+    V53_APPRENTICE_SEAT_BPS_MIN,
+    V53_BACKPRESSURE_Q_TARGET,
+    V53_BACKPRESSURE_SLEW_CAP,
+    V53_BACKPRESSURE_W0,
+    cluster_quorum_k,
+    cluster_supermajority_votes,
+    compute_pool3_active_contribution_gate,
+    pool3_i_active_poc,
+    v53_apprentice_seat_bps,
+    v53_backpressure_queue_ema,
+    v53_cluster_quorum_plan,
+    v53_dt_min_seconds,
+    v53_epost_available_earned,
+    v53_epost_balance_derivative,
+    v53_pool1_backpressure_next_weights,
+    v53_route_pool1_backpressure_atoms,
+    v53_seat_payout_weights,
+    v53_sla_rho_ewma,
+    v53_stage_atom_budget,
+    v53_youden_canary_gate,
 )
 
 
@@ -347,3 +369,151 @@ class TandaNomicsV1PinnacleTests(unittest.TestCase):
             regimes["heavy_commercial_buy_and_burn_50yr"]["anchors"][50]["cumulative_burned_tanda"],
             regimes["baseline_organic_50yr"]["anchors"][50]["cumulative_burned_tanda"],
         )
+
+
+class TestTandaNomicsV53BackpressureQuorumPool3(unittest.TestCase):
+    def test_bitwise_cluster_quorum_mapping(self) -> None:
+        self.assertEqual(cluster_quorum_k(0), 0)
+        self.assertEqual(cluster_quorum_k(4), 0)
+        for m, expected in [
+            (5, 3), (11, 3), (12, 5), (23, 5), (24, 7), (47, 7),
+            (48, 9), (95, 9), (96, 11), (191, 11), (192, 13),
+            (383, 13), (384, 15), (100_000, 15),
+        ]:
+            self.assertEqual(cluster_quorum_k(m), expected, f"K({m})")
+        self.assertEqual(cluster_supermajority_votes(0), 0)
+        self.assertEqual(cluster_supermajority_votes(3), 2)
+        self.assertEqual(cluster_supermajority_votes(5), 4)
+        self.assertEqual(cluster_supermajority_votes(7), 5)
+        self.assertEqual(cluster_supermajority_votes(9), 6)
+        self.assertEqual(cluster_supermajority_votes(11), 8)
+        self.assertEqual(cluster_supermajority_votes(13), 9)
+        self.assertEqual(cluster_supermajority_votes(15), 10)
+        plan = v53_cluster_quorum_plan(120)
+        self.assertEqual(plan["k_quorum"], 11)
+        self.assertEqual(plan["standby_seats"], 13)
+        self.assertEqual(plan["supermajority_votes"], 8)
+        self.assertTrue(plan["apprentice_seat_present"])
+        self.assertGreaterEqual(plan["apprentice_seat_bps"], V53_APPRENTICE_SEAT_BPS_MIN)
+        self.assertLessEqual(plan["apprentice_seat_bps"], V53_APPRENTICE_SEAT_BPS_MAX)
+        self.assertEqual(v53_apprentice_seat_bps(11), 0)
+        self.assertEqual(v53_apprentice_seat_bps(24), 4798)
+        self.assertEqual(v53_apprentice_seat_bps(384), 5990)
+        with self.assertRaises(ValueError):
+            cluster_supermajority_votes(-1)
+
+    def test_sla_rho_ewma_and_conserved_seat_payout(self) -> None:
+        self.assertEqual(v53_dt_min_seconds("class_a"), 5)
+        self.assertEqual(v53_dt_min_seconds("class_b"), 15)
+        rho = v53_sla_rho_ewma([5.0, 5.0], "class_a", rho_init=0.0)
+        self.assertAlmostEqual(rho, 1.0 - 0.85 ** 2, places=12)
+        rho_fail = v53_sla_rho_ewma([6.0], "class_a", rho_init=1.0)
+        self.assertAlmostEqual(rho_fail, 0.85, places=12)
+        payouts = v53_seat_payout_weights({"a": 0.9, "b": 0.4, "c": 0.0})
+        self.assertAlmostEqual(sum(payouts.values()), 1.0, places=12)
+        expected_a = (1.0 + 0.35 * 0.9) / ((1.0 + 0.35 * 0.9) + (1.0 + 0.35 * 0.4) + 1.0)
+        self.assertAlmostEqual(payouts["a"], expected_a, places=12)
+        with self.assertRaises(ValueError):
+            v53_seat_payout_weights({"a": float("nan")})
+        with self.assertRaises(ValueError):
+            v53_dt_min_seconds("class_z")
+        with self.assertRaises(ValueError):
+            v53_sla_rho_ewma([1.0], "class_a", rho_init=1.5)
+
+    def test_pool3_active_contribution_gate(self) -> None:
+        self.assertEqual(pool3_i_active_poc(1000.0, 0), 0.0)
+        self.assertEqual(pool3_i_active_poc(1000.0, 7), 1.0)
+        idle = [
+            {"wallet": f"530000000000000000000000000000{i}", "balance_usdc": 1000.0 + 500.0 * i, "active_poc_count": 0}
+            for i in range(4)
+        ]
+        gate = compute_pool3_active_contribution_gate(idle, require_active_poc=False, budget_tanda=2500.0)
+        self.assertEqual(gate["apbr_t_pct"], 100.0)
+        for amount in gate["allocations_tanda"].values():
+            self.assertEqual(amount, 0.0)
+        self.assertEqual(len(gate["gated_wallets"]), 4)
+        active = {"wallet": "53beef00000000000000000000000001", "balance_usdc": 2000.0, "active_poc_count": 2}
+        strict = compute_pool3_active_contribution_gate(idle + [active], require_active_poc=True, budget_tanda=2500.0)
+        self.assertEqual(strict["i_active_by_wallet"][active["wallet"]], 1.0)
+        for wallet in strict["gated_wallets"]:
+            self.assertEqual(strict["allocations_tanda"][wallet], 0.0)
+        self.assertGreater(strict["allocations_tanda"][active["wallet"]], 0.0)
+        self.assertAlmostEqual(strict["apbr_t_pct"], 100.0 * 7000.0 / 9000.0, places=12)
+        canary = compute_pool3_active_contribution_gate(
+            [{"wallet": CANARY_HBAS[0], "balance_usdc": 999.0, "active_poc_count": 5}],
+            require_active_poc=True,
+            budget_tanda=2500.0,
+        )
+        self.assertEqual(canary["allocations_tanda"][CANARY_HBAS[0]], 0.0)
+        self.assertEqual(canary["i_active_by_wallet"][CANARY_HBAS[0]], 0.0)
+        legacy = compute_pool3_active_contribution_gate(
+            [{"wallet": "53legacy000000000000000000000001", "balance_usdc": 100.0}],
+            require_active_poc=False,
+            budget_tanda=100.0,
+        )
+        self.assertGreater(legacy["allocations_tanda"]["53legacy000000000000000000000001"], 0.0)
+        self.assertEqual(legacy["apbr_t_pct"], 0.0)
+        with self.assertRaises(ValueError):
+            compute_pool3_active_contribution_gate(
+                [{"wallet": "53neg000000000000000000000000001", "balance_usdc": 100.0, "active_poc_count": -1}],
+                budget_tanda=10.0,
+            )
+
+    def test_pool1_backpressure_2600_epoch_zero_drift(self) -> None:
+        self.assertAlmostEqual(sum(V53_BACKPRESSURE_W0), 1.0, places=12)
+        w = list(V53_BACKPRESSURE_W0)
+        q_ema = V53_BACKPRESSURE_Q_TARGET
+        total_atoms = 800 * TANDA_ATOM_WEI
+        state = 987654321
+        for _ in range(2600):
+            state = (1103515245 * state + 12345) % (2 ** 31)
+            q_ema = v53_backpressure_queue_ema(q_ema, float(state % 90))
+            w_prev = list(w)
+            w = v53_pool1_backpressure_next_weights(w_prev, q_ema)
+            self.assertAlmostEqual(sum(w), 1.0, places=12)
+            for b in range(6):
+                self.assertLessEqual(abs(w[b] - w_prev[b]), V53_BACKPRESSURE_SLEW_CAP + 1e-12)
+            stage_atoms = v53_stage_atom_budget(total_atoms, w)
+            self.assertEqual(sum(stage_atoms), total_atoms)
+            routed = v53_route_pool1_backpressure_atoms(stage_atoms)
+            self.assertEqual(routed["total_atoms_routed"], total_atoms)
+            self.assertEqual(
+                routed["total_immediate_atoms"]
+                + routed["total_stage5_vest_atoms"]
+                + routed["total_defect_escrow_atoms"],
+                total_atoms,
+            )
+        for _ in range(400):
+            q_ema = v53_backpressure_queue_ema(q_ema, 0.0)
+            w = v53_pool1_backpressure_next_weights(w, q_ema)
+        for b in range(6):
+            self.assertAlmostEqual(w[b], V53_BACKPRESSURE_W0[b], places=6)
+        w_step = v53_pool1_backpressure_next_weights(list(V53_BACKPRESSURE_W0), 1000.0)
+        self.assertAlmostEqual(sum(w_step), 1.0, places=12)
+        for b in range(6):
+            self.assertLessEqual(abs(w_step[b] - V53_BACKPRESSURE_W0[b]), V53_BACKPRESSURE_SLEW_CAP + 1e-12)
+        with self.assertRaises(ValueError):
+            v53_pool1_backpressure_next_weights([0.1, 0.2, 0.3], 25.0)
+        with self.assertRaises(ValueError):
+            v53_route_pool1_backpressure_atoms([1, 2, 3])
+
+    def test_youden_canary_gate_and_nonbuyable_epost(self) -> None:
+        good = v53_youden_canary_gate(18, 95, 5, 2)
+        self.assertAlmostEqual(good["tpr"], 0.9, places=12)
+        self.assertAlmostEqual(good["tnr"], 0.95, places=12)
+        self.assertAlmostEqual(good["youden_j"], 0.85, places=12)
+        self.assertTrue(good["gate_pass"])
+        bad = v53_youden_canary_gate(3, 50, 50, 7)
+        self.assertAlmostEqual(bad["youden_j"], -0.2, places=12)
+        self.assertFalse(bad["gate_pass"])
+        with self.assertRaises(ValueError):
+            v53_youden_canary_gate(0, 50, 50, 0)
+        self.assertEqual(v53_epost_available_earned(1000.0, 50.0), 2.5)
+        self.assertEqual(v53_epost_available_earned(0.0, 50.0), 2.5)
+        self.assertEqual(v53_epost_available_earned(1_000_000_000.0, 50.0), 2.5)
+        self.assertEqual(v53_epost_balance_derivative(1000.0, 50.0), 0.0)
+        self.assertEqual(v53_epost_balance_derivative(5.0, 10.0, step=1.0), 0.0)
+        with self.assertRaises(ValueError):
+            v53_epost_available_earned(-1.0, 5.0)
+        with self.assertRaises(ValueError):
+            v53_epost_available_earned(100.0, -5.0)

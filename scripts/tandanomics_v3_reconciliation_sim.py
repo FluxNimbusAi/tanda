@@ -43,7 +43,7 @@ from collections import deque
 import json
 import math
 import pathlib
-from typing import Any
+from typing import Any, Sequence
 
 SCHEMA = "tandanomics-v3.1-reconciliation/v1"
 TOTAL_GENESIS_TANDA = 33_000_000.0
@@ -81,6 +81,50 @@ HBA_V1_LAMBDA = 0.0
 KAIZEN_MAX_REVIEWERS_M = 4
 KAIZEN_MATURATION_EPOCHS_H = 4
 STEWARDSHIP_QUANTILE_Q = 0.20
+
+# --- v5.3 (2026-12-23 CEO-3E order fe0b2c7e8aef, card t_9d122220): Pool-3
+# I_active_poc active-contribution gate, integer bitwise cluster quorum K(M_ready),
+# Pool-1 six-stage contractive backpressure, Youden J canary gate, and non-buyable
+# ePoST availableEarned. Additive layer only: the existing six asset-supply buckets
+# and every v3.5 pool function above remain untouched. ---
+V53_POOL3_SCHEMA = "tandanomics-v3.5-pool3-active-contribution-gate/v1"
+V53_QUORUM_SCHEMA = "tandanomics-v3.5-integer-bitwise-cluster-quorum/v1"
+V53_BACKPRESSURE_SCHEMA = "tandanomics-v3.5-pool1-six-stage-contractive-backpressure/v1"
+V53_YOUDEN_GATE_SCHEMA = "tandanomics-v3.5-youden-canary-gate/v1"
+V53_EPOST_SCHEMA = "tandanomics-v3.5-epost-nonbuyable-available-earned/v1"
+
+# Pool 3 I_active_poc(w,t) active-contribution gate
+V53_POOL3_REQUIRE_ACTIVE_POC_DEFAULT = False
+
+# Integer bitwise cluster quorum K(M_ready)
+V53_QUORUM_M_FLOOR = 5
+V53_QUORUM_K_CAP = 15
+V53_QUORUM_STANDBY_SEATS = 2
+V53_QUORUM_SUPERMAJORITY_NUM = 2
+V53_QUORUM_SUPERMAJORITY_DEN = 3
+V53_APPRENTICE_SEAT_BPS_MIN = 4500
+V53_APPRENTICE_SEAT_BPS_MAX = 5999
+V53_APPRENTICE_BPS_STEP = 149
+V53_SEAT_ETA = 0.35
+V53_SLA_RHO_DECAY = 0.85
+V53_SLA_RHO_UPDATE = 0.15
+V53_DT_MIN_SECONDS_BY_CLASS: dict[str, int] = {"class_a": 5, "class_b": 15}
+
+# Pool-1 six-stage contractive backpressure
+V53_BACKPRESSURE_W0: tuple[float, ...] = (0.06, 0.08, 0.38, 0.14, 0.12, 0.22)
+V53_BACKPRESSURE_GAMMA = 0.35
+V53_BACKPRESSURE_Q_TARGET = 25.0
+V53_BACKPRESSURE_TAU_B = 25.0
+V53_BACKPRESSURE_SLEW_CAP = 0.05
+V53_BACKPRESSURE_STAGE12_VEST_ON_STAGE5 = 0.80
+V53_BACKPRESSURE_DEFECT_ESCROW_SHARE = 0.50
+V53_BACKPRESSURE_DEFECT_ESCROW_EPOCHS = 4
+TANDA_ATOM_WEI = 10 ** 8  # 1 TANDA = 1e8 atoms of 1e-8 TANDA (uint128 wei scale)
+V53_UINT128_MAX = 2 ** 128 - 1
+
+# Youden J canary gate and non-buyable ePoST availableEarned
+V53_YOUDEN_J_MIN = 0.35
+V53_EPOST_EARN_RATE_PER_EFFORT = 0.05
 
 POC_POOL_WEIGHTS: dict[str, float] = {
     "kaizen_builder": 0.40,
@@ -1428,6 +1472,470 @@ def run_stress_regimes() -> dict[str, dict[str, Any]]:
     }
 
 
+def pool3_i_active_poc(balance_usdc: float, active_poc_count: int) -> float:
+    """I_active_poc(w,t): 1.0 when wallet w contributed at least one active PoC
+    unit at epoch t, otherwise strictly 0.0.
+
+    Integer indicator: idle USDC (active_poc_count == 0) is never active no matter
+    how large its balance is. Fail-closed on non-finite or negative inputs.
+    """
+    bal = float(balance_usdc)
+    if not math.isfinite(bal) or bal < 0.0:
+        raise ValueError("balance_usdc must be finite and non-negative")
+    cnt = int(active_poc_count)
+    if cnt < 0:
+        raise ValueError("active_poc_count must be non-negative")
+    return 1.0 if cnt > 0 else 0.0
+
+
+def compute_pool3_active_contribution_gate(
+    positions: list[dict[str, Any]],
+    *,
+    require_active_poc: bool = V53_POOL3_REQUIRE_ACTIVE_POC_DEFAULT,
+    budget_tanda: float = 0.0,
+) -> dict[str, Any]:
+    """v5.3 Pool 3 I_active_poc(w,t) active-contribution gate over tandaSave
+    positions.
+
+    Idle USDC earns strictly 0.000000 TANDA when require_active_poc=True or when
+    the position's explicit active PoC count is 0. apbr_t_pct is the all-passive
+    balance ratio (idle USDC over total tracked USDC, percent); when every tracked
+    position is idle it is exactly 100.0. Hard-excluded canary/founder HBAs and
+    non-PoH positions fail closed to 0.0. Eligible positions are paid through the
+    existing compute_tandasave_stewardship_pool machinery unchanged.
+    """
+    if budget_tanda < 0.0:
+        raise ValueError("budget_tanda must be non-negative")
+    i_active_by_wallet: dict[str, float] = {}
+    allocations: dict[str, float] = {}
+    total_usdc = 0.0
+    idle_usdc = 0.0
+    gated_wallets: list[str] = []
+    eligible_positions: list[dict[str, Any]] = []
+    for pos in positions:
+        wallet = str(pos.get("wallet", "")).strip()
+        if not wallet:
+            continue
+        if is_hard_excluded_address(wallet):
+            i_active_by_wallet[wallet] = 0.0
+            allocations[wallet] = 0.0
+            gated_wallets.append(wallet)
+            continue
+        balance = float(pos.get("balance_usdc", 0.0))
+        if not math.isfinite(balance) or balance < 0.0:
+            raise ValueError("balance_usdc must be finite and non-negative")
+        raw_count = pos.get("active_poc_count", None)
+        count = None if raw_count is None else int(raw_count)
+        if count is not None and count < 0:
+            raise ValueError("active_poc_count must be non-negative")
+        i_active = pool3_i_active_poc(balance, count if count is not None else 0)
+        i_active_by_wallet[wallet] = i_active
+        total_usdc += balance
+        explicit_zero = count is not None and count == 0
+        gated_out = explicit_zero or (require_active_poc and i_active != 1.0)
+        if gated_out:
+            idle_usdc += balance
+            allocations[wallet] = 0.0
+            gated_wallets.append(wallet)
+            continue
+        eligible_positions.append(
+            {
+                "wallet": wallet,
+                "balance_samples_usdc": [max(0.0, float(x)) for x in pos["balance_samples_usdc"]]
+                if pos.get("balance_samples_usdc") is not None
+                else None,
+                "twab_7d_usdc": pos.get("twab_7d_usdc", balance),
+                "q20_7d_usdc": pos.get("q20_7d_usdc", pos.get("median_7d_usdc", balance)),
+                "is_poh_verified": bool(pos.get("is_poh_verified", True)),
+                "is_hba": bool(pos.get("is_hba", False)),
+            }
+        )
+        allocations.setdefault(wallet, 0.0)
+    if eligible_positions:
+        stewardship = compute_tandasave_stewardship_pool(budget_tanda, eligible_positions)
+        for wallet, amount in stewardship["allocations_tanda"].items():
+            allocations[wallet] = amount
+    apbr_t_pct = 100.0 * idle_usdc / total_usdc if total_usdc > 0.0 else 0.0
+    return {
+        "schema": V53_POOL3_SCHEMA,
+        "require_active_poc": bool(require_active_poc),
+        "budget_tanda": float(budget_tanda),
+        "i_active_by_wallet": i_active_by_wallet,
+        "gated_wallets": sorted(gated_wallets),
+        "allocations_tanda": allocations,
+        "total_usdc_tracked": total_usdc,
+        "idle_usdc_tracked": idle_usdc,
+        "apbr_t_pct": apbr_t_pct,
+    }
+
+
+def _floor_log2(value: int) -> int:
+    """Integer floor(log2(value)) for value >= 1 (bit_length minus one)."""
+    if value < 1:
+        raise ValueError("floor_log2 requires value >= 1")
+    return value.bit_length() - 1
+
+
+def cluster_quorum_k(m_ready: int) -> int:
+    """v5.3 integer bitwise cluster quorum K(M_ready).
+
+    M < 5 returns 0. M >= 5 returns odd_min(15, 3 + 2 * floor_log2(max(1, M // 6)),
+    M - 2), matching 5..11 -> 3, 12..23 -> 5, 24..47 -> 7, 48..95 -> 9,
+    96..191 -> 11, 192..383 -> 13, >= 384 -> 15.
+    """
+    m = int(m_ready)
+    if m < V53_QUORUM_M_FLOOR:
+        return 0
+    raw = 3 + 2 * _floor_log2(max(1, m // 6))
+    cap = min(V53_QUORUM_K_CAP, raw, m - 2)
+    if cap % 2 == 0:
+        cap -= 1
+    return max(1, cap)
+
+
+def cluster_supermajority_votes(k: int) -> int:
+    """ceil(2K/3) supermajority vote threshold for a quorum of K seats."""
+    k = int(k)
+    if k < 0:
+        raise ValueError("k must be non-negative")
+    if k == 0:
+        return 0
+    num = V53_QUORUM_SUPERMAJORITY_NUM * k
+    den = V53_QUORUM_SUPERMAJORITY_DEN
+    return -((-num) // den)
+
+
+def v53_apprentice_seat_bps(m_ready: int) -> int:
+    """Apprentice seat weight in basis points for K >= 5, strictly inside
+    [4500, 5999]; 0 when there is no quorum or K < 5."""
+    k = cluster_quorum_k(m_ready)
+    if k < 5:
+        return 0
+    bps = V53_APPRENTICE_SEAT_BPS_MIN + (k - 5) * V53_APPRENTICE_BPS_STEP
+    return max(V53_APPRENTICE_SEAT_BPS_MIN, min(V53_APPRENTICE_SEAT_BPS_MAX, bps))
+
+
+def v53_dt_min_seconds(service_class: str) -> int:
+    """Minimum response time in seconds by service class (Class-A 5s, Class-B 15s)."""
+    cls = str(service_class).strip().lower().replace("-", "_").replace(" ", "_")
+    if cls not in V53_DT_MIN_SECONDS_BY_CLASS:
+        raise ValueError(f"unknown service class: {service_class}")
+    return V53_DT_MIN_SECONDS_BY_CLASS[cls]
+
+
+def v53_sla_rho_ewma(
+    dt_observations: Sequence[float],
+    service_class: str,
+    *,
+    rho_init: float = 1.0,
+) -> float:
+    """rho_SLA EWMA with 0.85 persistence and 0.15 update against dt_min compliance.
+
+    Each observation scores 1.0 when finite and within [0, dt_min] and 0.0
+    otherwise; rho <- 0.85 * rho + 0.15 * observation. Fail-closed on
+    out-of-range rho_init.
+    """
+    dt_min = float(v53_dt_min_seconds(service_class))
+    rho = float(rho_init)
+    if not math.isfinite(rho) or rho < 0.0 or rho > 1.0:
+        raise ValueError("rho_init must be within [0, 1]")
+    for dt in dt_observations:
+        obs = float(dt)
+        compliant = 1.0 if (math.isfinite(obs) and 0.0 <= obs <= dt_min) else 0.0
+        rho = V53_SLA_RHO_DECAY * rho + V53_SLA_RHO_UPDATE * compliant
+    return rho
+
+
+def v53_seat_payout_weights(s_hat_by_seat: dict[str, float]) -> dict[str, float]:
+    """Conserved seat payout (1 + 0.35 * s_hat_c) / sum_j (1 + 0.35 * s_hat_j).
+
+    Weights sum to 1.0 within float precision for any non-empty seat map;
+    fail-closed on non-finite s_hat or a non-positive denominator.
+    """
+    if not s_hat_by_seat:
+        return {}
+    raw: dict[str, float] = {}
+    total = 0.0
+    for seat, s_hat in s_hat_by_seat.items():
+        val = float(s_hat)
+        if not math.isfinite(val):
+            raise ValueError(f"non-finite s_hat for seat {seat}")
+        raw[seat] = 1.0 + V53_SEAT_ETA * val
+        total += raw[seat]
+    if total <= 0.0:
+        raise ValueError("seat payout denominator must be positive")
+    return {seat: weight / total for seat, weight in raw.items()}
+
+
+def v53_cluster_quorum_plan(m_ready: int) -> dict[str, Any]:
+    """Full v5.3 quorum plan: K, +2 standbys, ceil(2K/3) supermajority, and the
+    apprentice seat [4500..5999 bp] when K >= 5."""
+    k = cluster_quorum_k(m_ready)
+    apprentice_bps = v53_apprentice_seat_bps(m_ready)
+    return {
+        "schema": V53_QUORUM_SCHEMA,
+        "m_ready": int(m_ready),
+        "k_quorum": k,
+        "standby_seats": (k + V53_QUORUM_STANDBY_SEATS) if k > 0 else 0,
+        "supermajority_votes": cluster_supermajority_votes(k),
+        "apprentice_seat_bps": apprentice_bps,
+        "apprentice_seat_present": k >= 5,
+    }
+
+
+def _largest_remainder_atoms(total_atoms: int, weights: Sequence[float]) -> list[int]:
+    """Split total_atoms into integer atoms (1e-8 TANDA) proportional to weights
+    with the largest-remainder method; ties break toward the lower index.
+
+    Exact conservation: the returned integers always sum to total_atoms.
+    """
+    total_atoms = int(total_atoms)
+    if total_atoms < 0:
+        raise ValueError("total_atoms must be non-negative")
+    if total_atoms > V53_UINT128_MAX:
+        raise ValueError("total_atoms exceeds the uint128 wei atom range")
+    weight_sum = sum(float(w) for w in weights)
+    if weight_sum <= 0.0:
+        return [0] * len(weights)
+    floors: list[int] = []
+    remainders: list[tuple[float, int]] = []
+    for idx, w in enumerate(weights):
+        exact = total_atoms * (float(w) / weight_sum)
+        fl = int(exact)
+        floors.append(fl)
+        remainders.append((exact - fl, -idx))
+    assigned = sum(floors)
+    leftover = total_atoms - assigned
+    order = sorted(range(len(weights)), key=lambda i: remainders[i], reverse=True)
+    out = list(floors)
+    for i in order:
+        if leftover <= 0:
+            break
+        out[i] += 1
+        leftover -= 1
+    return out
+
+
+def v53_backpressure_queue_ema(
+    q_ema: float,
+    q_pending: float,
+    *,
+    tau_b: float = V53_BACKPRESSURE_TAU_B,
+) -> float:
+    """tau_b-window EMA of the pending work queue feeding the controller:
+    q_ema <- q_ema + (q_pending - q_ema) / tau_b."""
+    tau = float(tau_b)
+    if tau <= 0.0 or not math.isfinite(tau):
+        raise ValueError("tau_b must be strictly positive")
+    return float(q_ema) + (float(q_pending) - float(q_ema)) / tau
+
+
+def v53_pool1_backpressure_next_weights(
+    w_prev: Sequence[float],
+    q_ema: float,
+    *,
+    gamma: float = V53_BACKPRESSURE_GAMMA,
+    q_target: float = V53_BACKPRESSURE_Q_TARGET,
+    slew_cap: float = V53_BACKPRESSURE_SLEW_CAP,
+) -> list[float]:
+    """One step of the six-stage contractive backpressure map.
+
+    Queue pressure above Q_target damps the Stage-1 intake weight and surges
+    Stages 2..6 around the untouched baseline w_0; the raw target is then
+    contracted toward w_prev with factor gamma (contraction mapping with
+    Lipschitz constant gamma < 1) and projected onto the slew cap box
+    |delta w_b| <= slew_cap and the simplex sum w = 1 by alternating
+    projections. Fail-closed on malformed weight vectors.
+    """
+    if len(w_prev) != len(V53_BACKPRESSURE_W0):
+        raise ValueError("w_prev must have exactly 6 stages")
+    gamma_f = float(gamma)
+    if not (0.0 < gamma_f < 1.0):
+        raise ValueError("gamma must be within (0, 1)")
+    if float(slew_cap) < 0.0:
+        raise ValueError("slew_cap must be non-negative")
+    pressure = max(0.0, float(q_ema) / float(q_target) - 1.0)
+    targets: list[float] = []
+    for b, w0 in enumerate(V53_BACKPRESSURE_W0):
+        if b == 0:
+            targets.append(max(0.0, w0 * (1.0 - gamma_f * pressure)))
+        else:
+            targets.append(w0 * (1.0 + gamma_f * pressure))
+    target_sum = sum(targets)
+    if target_sum <= 0.0:
+        targets = list(V53_BACKPRESSURE_W0)
+        target_sum = sum(targets)
+    targets = [t / target_sum for t in targets]
+    contracted = [t + gamma_f * (float(wp) - t) for t, wp in zip(targets, w_prev)]
+    w = contracted
+    for _ in range(256):
+        boxed = [
+            min(float(wp) + slew_cap, max(float(wp) - slew_cap, x))
+            for wp, x in zip(w_prev, w)
+        ]
+        total = sum(boxed)
+        if total <= 0.0:
+            return list(V53_BACKPRESSURE_W0)
+        scaled = [x / total for x in boxed]
+        done = all(abs(s - float(wp)) <= slew_cap + 1e-12 for s, wp in zip(scaled, w_prev))
+        w = scaled
+        if done:
+            break
+    return w
+
+
+def v53_stage_atom_budget(total_atoms: int, weights: Sequence[float]) -> list[int]:
+    """Split a total integer atom budget across the six stages by largest remainder."""
+    return _largest_remainder_atoms(total_atoms, weights)
+
+
+def v53_route_pool1_backpressure_atoms(stage_budget_atoms: Sequence[int]) -> dict[str, Any]:
+    """Route Pool-1 stage budgets into integer 1e-8 TANDA atoms with zero drift.
+
+    Per stage, 50% lands in the 4-epoch defect escrow eligible for Stage-6
+    clawback. Of the remainder, Stages 1 and 2 vest 80% on Stage-5 Approval and
+    vest the rest immediately; Stages 3..6 vest immediately. Largest-remainder
+    integer atoms guarantee exact conservation: every routed bucket sums to its
+    input, so drift is exactly 0 across any number of epochs.
+    """
+    if len(stage_budget_atoms) != len(V53_BACKPRESSURE_W0):
+        raise ValueError("stage_budget_atoms must have exactly 6 stages")
+    atoms = [int(a) for a in stage_budget_atoms]
+    for a in atoms:
+        if a < 0:
+            raise ValueError("stage budgets must be non-negative")
+        if a > V53_UINT128_MAX:
+            raise ValueError("stage budget exceeds the uint128 wei atom range")
+    escrow_share = float(V53_BACKPRESSURE_DEFECT_ESCROW_SHARE)
+    vest_share = float(V53_BACKPRESSURE_STAGE12_VEST_ON_STAGE5)
+    immediate: list[int] = []
+    stage5_vest: list[int] = []
+    defect_escrow: list[int] = []
+    for b, total in enumerate(atoms):
+        escrow_atoms, remainder_atoms = _largest_remainder_atoms(
+            total, [escrow_share, 1.0 - escrow_share]
+        )
+        if b < 2:
+            vest_atoms, imm_atoms = _largest_remainder_atoms(
+                remainder_atoms, [vest_share, 1.0 - vest_share]
+            )
+        else:
+            vest_atoms, imm_atoms = 0, remainder_atoms
+        defect_escrow.append(escrow_atoms)
+        stage5_vest.append(vest_atoms)
+        immediate.append(imm_atoms)
+    return {
+        "schema": V53_BACKPRESSURE_SCHEMA,
+        "immediate_atoms_by_stage": immediate,
+        "stage5_vest_atoms_by_stage": stage5_vest,
+        "defect_escrow_atoms_by_stage": defect_escrow,
+        "defect_escrow_epochs": V53_BACKPRESSURE_DEFECT_ESCROW_EPOCHS,
+        "total_immediate_atoms": sum(immediate),
+        "total_stage5_vest_atoms": sum(stage5_vest),
+        "total_defect_escrow_atoms": sum(defect_escrow),
+        "total_atoms_routed": sum(immediate) + sum(stage5_vest) + sum(defect_escrow),
+    }
+
+
+def v53_pool1_backpressure_epoch(
+    w_prev: Sequence[float],
+    q_ema: float,
+    q_pending: float,
+    stage_budget_atoms: Sequence[int],
+    *,
+    gamma: float = V53_BACKPRESSURE_GAMMA,
+    q_target: float = V53_BACKPRESSURE_Q_TARGET,
+    tau_b: float = V53_BACKPRESSURE_TAU_B,
+    slew_cap: float = V53_BACKPRESSURE_SLEW_CAP,
+) -> dict[str, Any]:
+    """Advance the Pool-1 backpressure controller one epoch: tau_b queue EMA,
+    contractive slew-capped stage weights, then zero-drift integer routing of
+    the stage budgets. The six asset-supply buckets upstream are untouched."""
+    q_next = v53_backpressure_queue_ema(q_ema, q_pending, tau_b=tau_b)
+    w_next = v53_pool1_backpressure_next_weights(
+        w_prev, q_next, gamma=gamma, q_target=q_target, slew_cap=slew_cap
+    )
+    routed = v53_route_pool1_backpressure_atoms(stage_budget_atoms)
+    routed["weights_next"] = w_next
+    routed["q_ema_next"] = q_next
+    routed["q_pending"] = float(q_pending)
+    return routed
+
+
+def v53_youden_canary_gate(
+    tp: int,
+    tn: int,
+    fp: int,
+    fn: int,
+    *,
+    j_min: float = V53_YOUDEN_J_MIN,
+) -> dict[str, Any]:
+    """Youden J = TPR + TNR - 1 canary detection gate; passes when J >= 0.35.
+
+    Fail-closed when either class is empty. tp/tn/fp/fn are integer confusion
+    counts for canary detection over the epoch's hard-exclusion screen.
+    """
+    tp, tn, fp, fn = int(tp), int(tn), int(fp), int(fn)
+    if min(tp, tn, fp, fn) < 0:
+        raise ValueError("confusion counts must be non-negative")
+    if (tp + fn) <= 0 or (tn + fp) <= 0:
+        raise ValueError("youden gate requires both positive and negative classes")
+    tpr = tp / (tp + fn)
+    tnr = tn / (tn + fp)
+    j = tpr + tnr - 1.0
+    return {
+        "schema": V53_YOUDEN_GATE_SCHEMA,
+        "tpr": tpr,
+        "tnr": tnr,
+        "youden_j": j,
+        "j_min": float(j_min),
+        "gate_pass": j >= float(j_min),
+    }
+
+
+def v53_epost_available_earned(
+    balance_tanda: float,
+    effort_units: float,
+    *,
+    earn_rate_per_effort: float = V53_EPOST_EARN_RATE_PER_EFFORT,
+) -> float:
+    """Non-buyable ePoST availableEarned helper with d(PoT)/d(Balance) == 0.
+
+    balance_tanda is accepted only for signature parity with buyable PoS helpers
+    and never enters the earn curve: earnings accrue strictly from verified
+    effort units, so buying balance cannot move availableEarned.
+    """
+    bal = float(balance_tanda)
+    effort = float(effort_units)
+    if not math.isfinite(bal) or bal < 0.0:
+        raise ValueError("balance_tanda must be finite and non-negative")
+    if not math.isfinite(effort) or effort < 0.0:
+        raise ValueError("effort_units must be finite and non-negative")
+    return effort * float(earn_rate_per_effort)
+
+
+def v53_epost_balance_derivative(
+    balance_tanda: float,
+    effort_units: float,
+    *,
+    step: float = 1.0,
+) -> float:
+    """Central-difference d(PoT)/d(Balance) for the non-buyable ePoST curve.
+
+    Exactly 0.0 for any balance because availableEarned ignores balance; kept
+    as an explicit helper so the invariant is testable, not implied.
+    """
+    h = float(step)
+    if h <= 0.0 or not math.isfinite(h):
+        raise ValueError("step must be strictly positive")
+    bal = float(balance_tanda)
+    if bal - h < 0.0:
+        raise ValueError("balance_tanda must be >= step for central differences")
+    hi = v53_epost_available_earned(bal + h, effort_units)
+    lo = v53_epost_available_earned(bal - h, effort_units)
+    return (hi - lo) / (2.0 * h)
+
+
 def run_selftest() -> int:
     # 1. Supply split & Hard exclusions (FounderExcluded + Canary HBAs)
     assert TOTAL_GENESIS_TANDA == RIVER_VAULT_CEILING_TANDA + POL_VAULT_CAP_TANDA
@@ -1813,7 +2321,73 @@ def run_selftest() -> int:
     assert rcr_pool2["char_rcr_window_epochs"] == 26
     assert rcr_pool2["char_rcr_relay_cap_multiple"] == 3.0
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 16/16 PASS")
+    # 17. v5.3 bitwise quorum, Pool-3 active gate, Pool-1 backpressure, Youden, ePoST
+    assert cluster_quorum_k(0) == 0 and cluster_quorum_k(4) == 0
+    for m_expected in [(5, 3), (11, 3), (12, 5), (23, 5), (24, 7), (47, 7),
+                       (48, 9), (95, 9), (96, 11), (191, 11), (192, 13),
+                       (383, 13), (384, 15), (100_000, 15)]:
+        m, expected = m_expected
+        assert cluster_quorum_k(m) == expected, f"K({m}) != {expected}"
+    assert cluster_supermajority_votes(0) == 0
+    assert cluster_supermajority_votes(3) == 2
+    assert cluster_supermajority_votes(5) == 4
+    assert cluster_supermajority_votes(15) == 10
+    quorum_plan = v53_cluster_quorum_plan(120)
+    assert quorum_plan["k_quorum"] == 11 and quorum_plan["standby_seats"] == 13
+    assert quorum_plan["supermajority_votes"] == 8 and quorum_plan["apprentice_seat_present"]
+    assert V53_APPRENTICE_SEAT_BPS_MIN <= quorum_plan["apprentice_seat_bps"] <= V53_APPRENTICE_SEAT_BPS_MAX
+    assert v53_apprentice_seat_bps(11) == 0
+    assert v53_dt_min_seconds("class_a") == 5 and v53_dt_min_seconds("class_b") == 15
+    rho_ok = v53_sla_rho_ewma([5.0, 5.0], "class_a", rho_init=0.0)
+    assert abs(rho_ok - (1.0 - V53_SLA_RHO_DECAY ** 2)) < 1e-12
+    rho_bad = v53_sla_rho_ewma([6.0], "class_a", rho_init=1.0)
+    assert abs(rho_bad - V53_SLA_RHO_DECAY) < 1e-12
+    payouts = v53_seat_payout_weights({"a": 0.9, "b": 0.4, "c": 0.0})
+    assert abs(sum(payouts.values()) - 1.0) < 1e-12
+    expected_a = (1.0 + V53_SEAT_ETA * 0.9) / ((1.0 + V53_SEAT_ETA * 0.9) + (1.0 + V53_SEAT_ETA * 0.4) + 1.0)
+    assert abs(payouts["a"] - expected_a) < 1e-12
+    idle_positions = [
+        {"wallet": f"530000000000000000000000000000{idle}", "balance_usdc": 1000.0 + 500.0 * idle, "active_poc_count": 0}
+        for idle in range(4)
+    ]
+    idle_gate = compute_pool3_active_contribution_gate(idle_positions, require_active_poc=False, budget_tanda=2500.0)
+    assert idle_gate["apbr_t_pct"] == 100.0
+    assert all(amount == 0.0 for amount in idle_gate["allocations_tanda"].values())
+    active_pos = {"wallet": "53beef00000000000000000000000001", "balance_usdc": 2000.0, "active_poc_count": 2}
+    strict_gate = compute_pool3_active_contribution_gate(idle_positions + [active_pos], require_active_poc=True, budget_tanda=2500.0)
+    assert strict_gate["i_active_by_wallet"][active_pos["wallet"]] == 1.0
+    assert all(strict_gate["allocations_tanda"][w] == 0.0 for w in strict_gate["gated_wallets"])
+    assert strict_gate["allocations_tanda"][active_pos["wallet"]] > 0.0
+    assert abs(strict_gate["apbr_t_pct"] - 100.0 * 7000.0 / 9000.0) < 1e-12
+    assert v53_youden_canary_gate(18, 95, 5, 2)["gate_pass"] is True
+    assert v53_youden_canary_gate(3, 50, 50, 7)["gate_pass"] is False
+    assert v53_epost_available_earned(1000.0, 50.0) == v53_epost_available_earned(0.0, 50.0) == 2.5
+    assert v53_epost_balance_derivative(1000.0, 50.0) == 0.0
+    bp_w = list(V53_BACKPRESSURE_W0)
+    bp_q_ema = V53_BACKPRESSURE_Q_TARGET
+    bp_total_atoms = 800 * TANDA_ATOM_WEI
+    bp_state = 987654321
+    for _ in range(2600):
+        bp_state = (1103515245 * bp_state + 12345) % (2 ** 31)
+        bp_q_ema = v53_backpressure_queue_ema(bp_q_ema, float(bp_state % 90))
+        bp_prev = list(bp_w)
+        bp_w = v53_pool1_backpressure_next_weights(bp_prev, bp_q_ema)
+        assert abs(sum(bp_w) - 1.0) < 1e-12
+        for b in range(6):
+            assert abs(bp_w[b] - bp_prev[b]) <= V53_BACKPRESSURE_SLEW_CAP + 1e-12
+        bp_stage_atoms = v53_stage_atom_budget(bp_total_atoms, bp_w)
+        assert sum(bp_stage_atoms) == bp_total_atoms
+        bp_routed = v53_route_pool1_backpressure_atoms(bp_stage_atoms)
+        assert bp_routed["total_atoms_routed"] == bp_total_atoms
+        assert (bp_routed["total_immediate_atoms"] + bp_routed["total_stage5_vest_atoms"]
+                + bp_routed["total_defect_escrow_atoms"]) == bp_total_atoms
+    for _ in range(400):
+        bp_q_ema = v53_backpressure_queue_ema(bp_q_ema, 0.0)
+        bp_w = v53_pool1_backpressure_next_weights(bp_w, bp_q_ema)
+    for b in range(6):
+        assert abs(bp_w[b] - V53_BACKPRESSURE_W0[b]) < 1e-6, f"stage {b} did not contract back to w_0"
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 17/17 PASS")
     return 0
 
 
