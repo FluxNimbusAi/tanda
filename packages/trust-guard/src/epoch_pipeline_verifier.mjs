@@ -148,12 +148,23 @@ export function verifyCoMiningManifest(manifest) {
   if (!cm || typeof cm !== "object" || Array.isArray(cm)) {
     return { ok: false, code: COMINING_CODE.BLOCK_MISSING, reason: "co_mining block is missing" };
   }
-  for (const arrKey of ["frontier_leaves", "heritage_leaves", "h_claims"]) {
+  for (const arrKey of ["frontier_leaves", "heritage_leaves"]) {
     if (!Array.isArray(cm[arrKey])) {
       return {
         ok: false,
         code: COMINING_CODE.FIELD_INVALID,
         reason: `co_mining.${arrKey} must be an array`,
+      };
+    }
+  }
+  const hClaims = cm.h_claims;
+  if (!Array.isArray(hClaims)) {
+    const isPlainObj = Boolean(hClaims) && typeof hClaims === "object";
+    if (!isPlainObj || !verifyDormantSweepPolicy(hClaims).ok) {
+      return {
+        ok: false,
+        code: COMINING_CODE.FIELD_INVALID,
+        reason: "co_mining.h_claims must be an array or a valid dormant sweep policy object",
       };
     }
   }
