@@ -175,6 +175,17 @@ def check_ssot_and_band_parity(tanda_root: pathlib.Path, workspace_root: pathlib
         if len(set(vector_hashes.values())) > 1:
             errors.append(f"Cross-repo hbs_band_vectors.json mismatch: {vector_hashes}")
 
+        v54_candidates = {
+            "tanda": tanda_root / "packages" / "trust-guard" / "src" / "pot_poc_v54_vectors.json",
+            "tanda-scripts": tanda_root / "scripts" / "pot_poc_v54_vectors.json",
+            "fluxnimbusai-web": workspace_root / "fluxnimbusai-web" / "scripts" / "pot_poc_v54_vectors.json",
+            "tandabill-website": workspace_root / "tandabill-website" / "scripts" / "pot_poc_v54_vectors.json",
+        }
+        v54_present = {name: p for name, p in v54_candidates.items() if p.exists()}
+        v54_hashes = {name: hashlib.sha256(p.read_bytes()).hexdigest() for name, p in v54_present.items()}
+        if len(set(v54_hashes.values())) > 1:
+            errors.append(f"Cross-repo pot_poc_v54_vectors.json mismatch: {v54_hashes}")
+
         for repo_name in ("fluxnimbusai-web", "tanda-miniapp"):
             repo_dir = workspace_root / repo_name
             ssot_script = repo_dir / "scripts" / "ssot_check.py"

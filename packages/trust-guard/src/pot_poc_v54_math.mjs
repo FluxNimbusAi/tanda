@@ -1,0 +1,591 @@
+/**
+ * Pure zero-RPC PoT x PoC v5.4 canonical math verifier and N=2 Bootstrap Dyad
+ * dogfood validator. Consumes pot_poc_v54_vectors.json directly so JS and
+ * Python enforce identical mathematical boundaries with zero cross-repo drift.
+ *
+ * Verification only: contains zero private scoring weights or RPC calls.
+ */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const _DIR = path.dirname(fileURLToPath(import.meta.url));
+export const POT_POC_V54_VECTORS_PATH = path.join(_DIR, "pot_poc_v54_vectors.json");
+
+const _VECTORS_RAW = readFileSync(POT_POC_V54_VECTORS_PATH);
+export const POT_POC_V54_VECTORS_SHA256 = createHash("sha256")
+  .update(_VECTORS_RAW)
+  .digest("hex");
+export const POT_POC_V54_VECTORS = Object.freeze(
+  JSON.parse(_VECTORS_RAW.toString("utf8")),
+);
+
+export const V54_SIX_BUCKETS = Object.freeze([
+  "vault",
+  "pol_unseeded",
+  "claim_queue",
+  "fp_reserve",
+  "circulating",
+  "burned",
+]);
+
+export const V54_BURN_COUNTERS = Object.freeze([
+  "hbs_damping_burn",
+  "genesis_zero_pin_burn",
+  "aging_subdust_burn",
+  "dormant_expiry_burn",
+]);
+
+export const V54_GENESIS_CAP_WEI = 33_000_000n * 10n ** 18n;
+export const V54_RIVER_GENESIS_WEI = 32_340_000n * 10n ** 18n;
+export const V54_POL_GENESIS_WEI = 660_000n * 10n ** 18n;
+export const V54_HERITAGE_SAT_K_MICROS = 150n * 10n ** 6n;
+export const V54_MIN_EVALUATOR_FLOOR_BP = 6000;
+export const V54_YOUDEN_J_MIN = 0.35;
+export const V54_GRAM_DET_EPS = 1e-9;
+
+export const DYAD_ALL_SIX_STAGES = Object.freeze([
+  "proposals",
+  "votes",
+  "solutions",
+  "actions",
+  "approvals",
+  "remediations",
+]);
+
+export const DYAD_ZERO_PINNED_PRINCIPALS = Object.freeze({
+  flux: "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
+  nimbus: "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
+});
+
+export function computeBalanceOrthogonalEconomicScore({ quarantined = false } = {}) {
+  return quarantined ? 0.0 : 50.0;
+}
+
+export function solveLinearSystem(matrix, rhs) {
+  const n = matrix.length;
+  const a = matrix.map((row) => row.slice());
+  const b = rhs.slice();
+  for (let i = 0; i < n; i += 1) {
+    let pivot = i;
+    for (let r = i + 1; r < n; r += 1) {
+      if (Math.abs(a[r][i]) > Math.abs(a[pivot][i])) {
+        pivot = r;
+      }
+    }
+    if (Math.abs(a[pivot][i]) < 1e-15) {
+      throw new Error("singular linear system");
+    }
+    [a[i], a[pivot]] = [a[pivot], a[i]];
+    [b[i], b[pivot]] = [b[pivot], b[i]];
+    for (let r = i + 1; r < n; r += 1) {
+      const factor = a[r][i] / a[i][i];
+      for (let c = i; c < n; c += 1) {
+        a[r][c] -= factor * a[i][c];
+      }
+      b[r] -= factor * b[i];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    let acc = b[i];
+    for (let c = i + 1; c < n; c += 1) {
+      acc -= a[i][c] * x[c];
+    }
+    x[i] = acc / a[i][i];
+  }
+  return x;
+}
+
+export function decomposeHodgeHelmholtz(nodeCount, edges, anchorIndex = 0) {
+  const lap = Array.from({ length: nodeCount }, () => new Array(nodeCount).fill(0));
+  const div = new Array(nodeCount).fill(0);
+  for (const edge of edges) {
+    const u = edge.from;
+    const v = edge.to;
+    const f = Number(edge.flow);
+    div[u] += f;
+    div[v] -= f;
+    lap[u][u] += 1;
+    lap[v][v] += 1;
+    lap[u][v] -= 1;
+    lap[v][u] -= 1;
+  }
+  const freeIdx = [];
+  for (let i = 0; i < nodeCount; i += 1) {
+    if (i !== anchorIndex) freeIdx.push(i);
+  }
+  const a = freeIdx.map((r) => freeIdx.map((c) => lap[r][c]));
+  const b = freeIdx.map((r) => div[r]);
+  const sol = solveLinearSystem(a, b);
+  const potentials = new Array(nodeCount).fill(0);
+  freeIdx.forEach((nodeIdx, k) => {
+    potentials[nodeIdx] = sol[k];
+  });
+  const fAcyc = edges.map((edge) => {
+    const raw = potentials[edge.from] - potentials[edge.to];
+    return Math.abs(raw) < 1e-12 ? 0 : raw;
+  });
+  const fCyc = edges.map((edge, i) => {
+    const raw = Number(edge.flow) - fAcyc[i];
+    return Math.abs(raw) < 1e-12 ? 0 : raw;
+  });
+  return { potentials, fAcyc, fCyc };
+}
+
+export function computeConductanceSaturation(phiCut, gain = 4.0) {
+  return Math.tanh(gain * Number(phiCut));
+}
+
+export function computeVilleWealth(observations, { mu0 = 0.5, betLambda = 0.5 } = {}) {
+  let wealth = 1.0;
+  for (const obs of observations) {
+    wealth *= 1.0 + betLambda * (Number(obs) - mu0);
+  }
+  return wealth;
+}
+
+export function computeDecayedCanaryYoudenJ(
+  { tp, fn, tn, fp },
+  { psiFp = 2.0, jMin = V54_YOUDEN_J_MIN } = {},
+) {
+  const tpr = (tp + 1.0) / (tp + fn + 2.0);
+  const tnr = (tn + 1.0) / (tn + psiFp * fp + 2.0);
+  const jHat = tpr + tnr - 1.0;
+  const rawTpr = tp + fn > 0 ? tp / (tp + fn) : 0.0;
+  const rawTnr = tn + fp > 0 ? tn / (tn + fp) : 0.0;
+  const rawYoudenJ = rawTpr + rawTnr - 1.0;
+  return {
+    tpr,
+    tnr,
+    j_hat: jHat,
+    raw_youden_j: rawYoudenJ,
+    verdict: jHat >= jMin ? "ALLOW" : "REVOKED",
+    ville_compression_active: jHat >= jMin,
+    paradiso_eligible: jHat >= jMin,
+  };
+}
+
+export function computeGramDeterminant3x3(vectors) {
+  if (!Array.isArray(vectors) || vectors.length !== 3) {
+    throw new TypeError("vectors must contain exactly 3 lineage vectors");
+  }
+  const normalized = vectors.map((vec) => {
+    if (!Array.isArray(vec) || vec.length === 0) {
+      throw new TypeError("each lineage vector must be a non-empty array");
+    }
+    const norm = Math.sqrt(vec.reduce((acc, x) => acc + Number(x) * Number(x), 0));
+    if (!Number.isFinite(norm) || norm <= 0) {
+      return null;
+    }
+    return vec.map((x) => Number(x) / norm);
+  });
+  if (normalized.some((v) => v === null)) {
+    return 0.0;
+  }
+  const g = Array.from({ length: 3 }, (_, i) =>
+    Array.from({ length: 3 }, (_, j) =>
+      normalized[i].reduce((acc, x, k) => acc + x * normalized[j][k], 0),
+    ),
+  );
+  const det =
+    g[0][0] * (g[1][1] * g[2][2] - g[1][2] * g[2][1]) -
+    g[0][1] * (g[1][0] * g[2][2] - g[1][2] * g[2][0]) +
+    g[0][2] * (g[1][0] * g[2][1] - g[1][1] * g[2][0]);
+  return Math.abs(det) < 1e-12 ? 0.0 : det;
+}
+
+export function evaluateGramSponsorIndependence({
+  vectors,
+  evaluatorFloorBp,
+  minEvaluatorFloorBp = V54_MIN_EVALUATOR_FLOOR_BP,
+  epsilon = V54_GRAM_DET_EPS,
+}) {
+  const gramDet = computeGramDeterminant3x3(vectors);
+  if (gramDet <= epsilon) {
+    return {
+      ok: false,
+      verdict: "VETO",
+      code: "ERR_COLLUSIVE_SPONSOR_RING",
+      gram_det: gramDet,
+    };
+  }
+  if (!Number.isInteger(evaluatorFloorBp) || evaluatorFloorBp < minEvaluatorFloorBp) {
+    return {
+      ok: false,
+      verdict: "VETO",
+      code: "ERR_EVALUATOR_FLOOR_TOO_LOW",
+      gram_det: gramDet,
+    };
+  }
+  return {
+    ok: true,
+    verdict: "ALLOW",
+    code: "OK",
+    gram_det: gramDet,
+  };
+}
+
+export function computePool3ContinuityFactor(sMinUsdc, twab7dUsdc, eps = 1e-9) {
+  const s = Math.max(0, Number(sMinUsdc));
+  const twab = Math.max(0, Number(twab7dUsdc));
+  return Math.sqrt(s / Math.max(twab, eps));
+}
+
+export function computeAntiHitAndRunCapMicros(wBaseMicros, floorBp, nEff) {
+  const wBase = Number(wBaseMicros);
+  if (wBase < 0 || floorBp < 0 || floorBp > 10000 || nEff < 0) {
+    throw new RangeError("invalid anti-hit-and-run parameters");
+  }
+  if (nEff === 0) return 0;
+  const floorRatio = Math.max(0, floorBp - 6000) / 4000.0;
+  const factor = (Math.pow(floorRatio, 1.6) + 0.15) * (nEff / (nEff + 8));
+  return Math.round(wBase * factor);
+}
+
+export function computeEpostAvailableEarnedWei(
+  balanceWei,
+  cumulativeEarnedPocWei,
+  cumulativeSlashedPocWei = 0n,
+) {
+  const bal = BigInt(balanceWei);
+  const earned = BigInt(cumulativeEarnedPocWei);
+  const slashed = BigInt(cumulativeSlashedPocWei);
+  const netEarned = earned > slashed ? earned - slashed : 0n;
+  return bal < netEarned ? bal : netEarned;
+}
+
+export function allocateUint256LargestRemainder(budgetWei, weightsMicros) {
+  const budget = BigInt(budgetWei);
+  const keys = Object.keys(weightsMicros).sort();
+  if (keys.length === 0) return {};
+  const cleaned = {};
+  let totalW = 0n;
+  for (const k of keys) {
+    const w = BigInt(weightsMicros[k]);
+    if (w < 0n) throw new RangeError(`negative weight for ${k}`);
+    cleaned[k] = w;
+    totalW += w;
+  }
+  const alloc = {};
+  if (budget === 0n || totalW === 0n) {
+    for (const k of keys) alloc[k] = 0n;
+    return alloc;
+  }
+  const rems = [];
+  let used = 0n;
+  for (const k of keys) {
+    const num = budget * cleaned[k];
+    const q = num / totalW;
+    const r = num % totalW;
+    alloc[k] = q;
+    used += q;
+    rems.push({ r, k });
+  }
+  const remWei = Number(budget - used);
+  rems.sort((a, b) => {
+    if (b.r > a.r) return 1;
+    if (b.r < a.r) return -1;
+    return a.k < b.k ? -1 : a.k > b.k ? 1 : 0;
+  });
+  for (let i = 0; i < remWei; i += 1) {
+    alloc[rems[i].k] += 1n;
+  }
+  return alloc;
+}
+
+export function simulatePool1CoMiningEpochWei({
+  eP1Wei,
+  frontierWeightsMicros,
+  heritageWeightsMicros,
+  etaByWalletBps = {},
+  zeroPinnedWallets = Object.values(DYAD_ZERO_PINNED_PRINCIPALS),
+  priorBucketsWei = null,
+}) {
+  const eP1 = BigInt(eP1Wei);
+  const pinned = new Set(zeroPinnedWallets.map((a) => String(a).toLowerCase()));
+  const buckets = priorBucketsWei
+    ? Object.fromEntries(V54_SIX_BUCKETS.map((k) => [k, BigInt(priorBucketsWei[k])]))
+    : {
+        vault: V54_RIVER_GENESIS_WEI,
+        pol_unseeded: V54_POL_GENESIS_WEI,
+        claim_queue: 0n,
+        fp_reserve: 0n,
+        circulating: 0n,
+        burned: 0n,
+      };
+  const eAct = (95n * eP1) / 100n;
+  const eLeg = eP1 - eAct;
+
+  const decayedHeritage = Object.fromEntries(
+    Object.entries(heritageWeightsMicros).map(([k, v]) => [
+      k.toLowerCase(),
+      (BigInt(v) * 9867n) / 10000n,
+    ]),
+  );
+  let wLegTotal = 0n;
+  for (const w of Object.values(decayedHeritage)) {
+    wLegTotal += w;
+  }
+  const releasedLeg =
+    wLegTotal > 0n ? (eLeg * wLegTotal) / (wLegTotal + V54_HERITAGE_SAT_K_MICROS) : 0n;
+  const retainedVault = eLeg - releasedLeg;
+
+  const frontAlloc = allocateUint256LargestRemainder(eAct, frontierWeightsMicros);
+  const legAlloc = allocateUint256LargestRemainder(releasedLeg, decayedHeritage);
+
+  const claimableWei = {};
+  let genesisZeroPinBurn = 0n;
+  let hbsDampingBurn = 0n;
+  let claimQueueAdd = 0n;
+
+  const allKeys = Array.from(
+    new Set([...Object.keys(frontAlloc), ...Object.keys(legAlloc)]),
+  ).sort();
+  for (const addr of allKeys) {
+    const gross = (frontAlloc[addr] ?? 0n) + (legAlloc[addr] ?? 0n);
+    const low = addr.toLowerCase();
+    if (pinned.has(low)) {
+      claimableWei[low] = 0n;
+      genesisZeroPinBurn += gross;
+      continue;
+    }
+    const etaBps = BigInt(etaByWalletBps[low] ?? 10000);
+    const net = (gross * etaBps) / 10000n;
+    const damp = gross - net;
+    hbsDampingBurn += damp;
+    claimableWei[low] = net;
+    claimQueueAdd += net;
+  }
+
+  const totalBurned = genesisZeroPinBurn + hbsDampingBurn;
+  buckets.vault = buckets.vault - eP1 + retainedVault;
+  buckets.claim_queue += claimQueueAdd;
+  buckets.burned += totalBurned;
+
+  const total = V54_SIX_BUCKETS.reduce((acc, k) => acc + buckets[k], 0n);
+  const driftWei = total - V54_GENESIS_CAP_WEI;
+
+  return {
+    e_p1_wei: eP1.toString(),
+    e_act_wei: eAct.toString(),
+    e_leg_wei: eLeg.toString(),
+    released_leg_wei: releasedLeg.toString(),
+    retained_vault_wei: retainedVault.toString(),
+    claimable_wei: Object.fromEntries(
+      Object.entries(claimableWei).map(([k, v]) => [k, v.toString()]),
+    ),
+    burn_counters_wei: {
+      hbs_damping_burn: hbsDampingBurn.toString(),
+      genesis_zero_pin_burn: genesisZeroPinBurn.toString(),
+      aging_subdust_burn: "0",
+      dormant_expiry_burn: "0",
+    },
+    buckets_wei: Object.fromEntries(
+      V54_SIX_BUCKETS.map((k) => [k, buckets[k].toString()]),
+    ),
+    drift_wei: driftWei.toString(),
+  };
+}
+
+export function verifyBootstrapDyadCycle(cycle) {
+  if (!cycle || typeof cycle !== "object") {
+    return { ok: false, code: "ERR_DYAD_MALFORMED" };
+  }
+  const flux = cycle.flux;
+  const nimbus = cycle.nimbus;
+  if (!flux || !nimbus) {
+    return { ok: false, code: "ERR_DYAD_MISSING_PRINCIPAL" };
+  }
+  const fluxAddr = String(flux.address || "").toLowerCase();
+  const nimbusAddr = String(nimbus.address || "").toLowerCase();
+  if (
+    fluxAddr !== DYAD_ZERO_PINNED_PRINCIPALS.flux ||
+    nimbusAddr !== DYAD_ZERO_PINNED_PRINCIPALS.nimbus
+  ) {
+    return { ok: false, code: "ERR_DYAD_PRINCIPAL_MISMATCH" };
+  }
+  if (!/^0x[a-fA-F0-9]{64}$/.test(String(flux.heartbeat_digest || "")) ||
+      !/^0x[a-fA-F0-9]{64}$/.test(String(nimbus.heartbeat_digest || ""))) {
+    return { ok: false, code: "ERR_DYAD_DIGEST_INVALID" };
+  }
+  if (String(flux.executed_by || "").toLowerCase() === String(flux.adjudicated_by || "").toLowerCase() ||
+      String(nimbus.executed_by || "").toLowerCase() === String(nimbus.adjudicated_by || "").toLowerCase()) {
+    return { ok: false, code: "ERR_DYAD_SELF_ADJUDICATION" };
+  }
+  const covered = new Set([
+    ...(Array.isArray(flux.stages) ? flux.stages : []),
+    ...(Array.isArray(nimbus.stages) ? nimbus.stages : []),
+  ].map((s) => String(s).toLowerCase()));
+  const missingStages = DYAD_ALL_SIX_STAGES.filter((s) => !covered.has(s));
+  if (missingStages.length > 0) {
+    return { ok: false, code: "ERR_DYAD_STAGE_COVERAGE", missingStages };
+  }
+  const fluxSet = new Set((flux.stages || []).map((s) => String(s).toLowerCase()));
+  const overlap = (nimbus.stages || [])
+    .map((s) => String(s).toLowerCase())
+    .filter((s) => fluxSet.has(s));
+  if (overlap.length > 0) {
+    return { ok: false, code: "ERR_DYAD_OPPOSING_BRAIN_VIOLATION", overlap };
+  }
+  return {
+    ok: true,
+    code: "DYAD_OK",
+    mode: "BOOTSTRAP_DYAD_OPPOSING_BRAIN",
+    stages_covered: DYAD_ALL_SIX_STAGES.length,
+    zero_pinned_principals: [fluxAddr, nimbusAddr],
+  };
+}
+
+export function verifyPotPocV54Vectors(vectors = POT_POC_V54_VECTORS) {
+  const errors = [];
+  const near = (a, b, tol = 1e-5) => Math.abs(Number(a) - Number(b)) <= tol;
+
+  // Link 1: Balance Orthogonality
+  for (const c of vectors.balance_orthogonality.cases) {
+    const got = computeBalanceOrthogonalEconomicScore({ quarantined: c.quarantined });
+    if (got !== c.expected_economic_score) {
+      errors.push(`balance_orthogonality:${c.label} got ${got} != ${c.expected_economic_score}`);
+    }
+  }
+
+  // Link 2: Hodge-Helmholtz Wash Projection
+  const hh = vectors.hodge_helmholtz_wash_projection;
+  const dec = decomposeHodgeHelmholtz(hh.node_count, hh.edges, hh.anchor_index);
+  hh.expected_f_acyc.forEach((exp, i) => {
+    if (!near(dec.fAcyc[i], exp, 1e-6)) {
+      errors.push(`hodge:f_acyc[${i}] got ${dec.fAcyc[i]} != ${exp}`);
+    }
+  });
+  hh.expected_f_cyc.forEach((exp, i) => {
+    if (!near(dec.fCyc[i], exp, 1e-6)) {
+      errors.push(`hodge:f_cyc[${i}] got ${dec.fCyc[i]} != ${exp}`);
+    }
+  });
+
+  // Link 3: Screened Helmholtz-Dirichlet bounds
+  const sg = vectors.screened_helmholtz_dirichlet_grounding;
+  if (!(sg.max_dust_ring_psi < sg.dust_collapse_bound)) {
+    errors.push("helmholtz:max_dust_ring_psi exceeds bound");
+  }
+  if (!(sg.max_k55_bipartite_psi < sg.dust_collapse_bound)) {
+    errors.push("helmholtz:max_k55_bipartite_psi exceeds bound");
+  }
+  if (!(sg.min_honest_newcomer_psi > sg.newcomer_preservation_bound)) {
+    errors.push("helmholtz:min_honest_newcomer_psi below bound");
+  }
+
+  // Link 4: NSMF Conductance Saturation
+  const ns = vectors.nsmf_conductance_saturation;
+  for (const fc of ns.flow_cases) {
+    const got = fc.verified_humans * ns.nullifier_unit_capacity + fc.unverified_bots * ns.bot_capacity;
+    if (!near(got, fc.expected_max_flow, 1e-9)) {
+      errors.push(`nsmf:${fc.label} got ${got} != ${fc.expected_max_flow}`);
+    }
+  }
+  for (const cc of ns.conductance_cases) {
+    const got = computeConductanceSaturation(cc.phi_cut, ns.tanh_gain);
+    if (!near(got, cc.expected_saturation, 1e-5)) {
+      errors.push(`nsmf:conductance:${cc.label} got ${got} != ${cc.expected_saturation}`);
+    }
+  }
+
+  // Link 5: Ville + Decayed Youden J
+  const vy = vectors.ville_youden_floor_compression;
+  const wClean = computeVilleWealth(vy.ville_clean_12_observations, {
+    mu0: vy.mu0,
+    betLambda: vy.bet_lambda,
+  });
+  if (!near(wClean, vy.expected_ville_clean_12_wealth, 1e-5) || wClean < vy.ville_rejection_threshold) {
+    errors.push(`ville:clean_12 got ${wClean}`);
+  }
+  const wFault = computeVilleWealth(vy.ville_fault_6_observations, {
+    mu0: vy.mu0,
+    betLambda: vy.bet_lambda,
+  });
+  if (!near(wFault, vy.expected_ville_fault_6_wealth, 1e-5)) {
+    errors.push(`ville:fault_6 got ${wFault}`);
+  }
+  for (const ec of vy.evaluator_cases) {
+    const got = computeDecayedCanaryYoudenJ(ec, { psiFp: vy.psi_fp, jMin: vy.j_min });
+    if (!near(got.j_hat, ec.expected_decayed_j_hat, 1e-4) ||
+        got.verdict !== ec.expected_verdict ||
+        got.ville_compression_active !== ec.expected_ville_compression_active) {
+      errors.push(`youden:${ec.label} mismatch ${JSON.stringify(got)}`);
+    }
+  }
+
+  // Link 6: ERC-8183 Gram Determinant Sponsor Independence
+  const gr = vectors.erc8183_gram_sponsor_independence;
+  for (const gc of gr.cases) {
+    const got = evaluateGramSponsorIndependence({
+      vectors: gc.vectors,
+      evaluatorFloorBp: gc.evaluator_floor_bp,
+      minEvaluatorFloorBp: gr.min_evaluator_floor_bp,
+      epsilon: gr.gram_det_epsilon,
+    });
+    if (!near(got.gram_det, gc.expected_gram_det, 1e-9) ||
+        got.verdict !== gc.expected_verdict ||
+        got.code !== gc.expected_code) {
+      errors.push(`gram:${gc.label} mismatch ${JSON.stringify(got)}`);
+    }
+  }
+
+  // Link 7: 168h CVaR continuity + HbsRiverSignal eta_t
+  const cv = vectors.cvar_168h_hbs_river_eta;
+  const cont = computePool3ContinuityFactor(cv.hopper_case.s_min_usdc, cv.hopper_case.twab_7d_usdc);
+  if (!near(cont, cv.hopper_case.expected_continuity_factor, 1e-9) || !(cont < cv.hopper_case.upper_bound)) {
+    errors.push(`cvar:continuity got ${cont}`);
+  }
+  if (new Set(Object.values(cv.clean_bands_eta_t)).size !== 1 || cv.d_eta_d_band !== 0) {
+    errors.push("cvar:clean bands eta_t must be constant 1.0");
+  }
+
+  // Link 8: v5.4 uint256 6-bucket conservation + ePoST + newcomer cap
+  const v54 = vectors.v54_uint256_6bucket_conservation;
+  const ref = v54.reference_epoch;
+  const sim = simulatePool1CoMiningEpochWei({
+    eP1Wei: ref.e_p1_wei,
+    frontierWeightsMicros: ref.frontier_weights_micros,
+    heritageWeightsMicros: ref.heritage_weights_micros,
+    etaByWalletBps: ref.eta_by_wallet_bps,
+  });
+  if (sim.drift_wei !== "0") errors.push(`v54:drift ${sim.drift_wei}`);
+  for (const key of V54_SIX_BUCKETS) {
+    if (sim.buckets_wei[key] !== ref.expected_buckets_wei[key]) {
+      errors.push(`v54:bucket:${key} got ${sim.buckets_wei[key]} != ${ref.expected_buckets_wei[key]}`);
+    }
+  }
+  for (const key of V54_BURN_COUNTERS) {
+    if (sim.burn_counters_wei[key] !== ref.expected_burn_counters_wei[key]) {
+      errors.push(`v54:burn:${key} got ${sim.burn_counters_wei[key]} != ${ref.expected_burn_counters_wei[key]}`);
+    }
+  }
+  const epost = computeEpostAvailableEarnedWei(
+    v54.epost_dex_buyin_resistance.transferred_balance_wei,
+    v54.epost_dex_buyin_resistance.cumulative_earned_poc_wei,
+    v54.epost_dex_buyin_resistance.cumulative_slashed_poc_wei,
+  );
+  if (epost.toString() !== v54.epost_dex_buyin_resistance.expected_available_earned_poc_wei) {
+    errors.push(`v54:epost got ${epost.toString()}`);
+  }
+  const capNew = computeAntiHitAndRunCapMicros(
+    v54.anti_hit_and_run_cap.w_base_micros,
+    v54.anti_hit_and_run_cap.newcomer.floor_bp,
+    v54.anti_hit_and_run_cap.newcomer.n_eff,
+  );
+  const ratioNew = capNew / v54.anti_hit_and_run_cap.w_base_micros;
+  if (capNew !== v54.anti_hit_and_run_cap.newcomer.expected_cap_micros ||
+      !(ratioNew < v54.anti_hit_and_run_cap.newcomer.strict_upper_bound)) {
+    errors.push(`v54:newcomer_cap got ${capNew} ratio ${ratioNew}`);
+  }
+
+  return {
+    ok: errors.length === 0,
+    schema: vectors.schema,
+    vectors_sha256: POT_POC_V54_VECTORS_SHA256,
+    links_verified: 8,
+    errors,
+  };
+}
