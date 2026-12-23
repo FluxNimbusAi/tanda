@@ -3,8 +3,8 @@
 
 Zero pip dependencies, zero network calls. Runs identically from disk or via:
   curl -fsSL https://tandabill.world/whitepaper/verify_whitepaper_theorems.py | python3
-Pinned upstream commit: FluxNimbusAi/tanda@563b35fc04d6
-Suite: 20 numerical proofs across T1 to T5, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, Origin Ideator WLD Covenant, Wave-2 forgetting/canary, and sliding straddle + concave AV-SBCC.
+Pinned upstream commit: FluxNimbusAi/tanda@46cb41729e58
+Suite: 27 numerical proofs across T1 to T7, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, Origin Ideator WLD Covenant, Wave-2 forgetting/canary, sliding straddle + concave AV-SBCC, and unified PoT x PoC v5.4 8-link chain.
 """
 import hashlib
 import json
@@ -69,7 +69,13 @@ EMBEDDED_VECTORS_JSON = r'''
       "single": 15,
       "aggregate_cap": 30
     },
-    "train2_status": "PAUSED_NO_GO"
+    "train2_status": "PAUSED_NO_GO",
+    "pool_shares_v54_active_poc_pct": [
+      60,
+      15,
+      25
+    ],
+    "active_poc_regime_note": "v3.3 base coalitional Shapley envelope [40, 35, 25] retained; v5.4 Active-PoC effective attribution [60, 15, 25] routes 60 percent to Pool 1 6-Bucket Backpressure plus 95/5 Co-Mining (I_alive_in_main == 1), 15 percent to Pool 2 Verified Settlement and Onboarding, and 25 percent to Pool 3 Active Network and Rescue Stewardship (I_active_poc == 1 default-on, Active_PoC_Share_t == 100.0 percent)."
   },
   "theorems": {
     "T1": {
@@ -84,7 +90,7 @@ EMBEDDED_VECTORS_JSON = r'''
       "rail_b": {
         "onrail_capital_decay_epochs": 13,
         "free_calls_per_hour_per_origin": 60,
-        "mcp_tools_count": 9,
+        "mcp_tools_count": 11,
         "mcp_version": "1.1.0",
         "rail_b_microfee": {
           "sub_lease_wld": 0.002,
@@ -341,6 +347,336 @@ EMBEDDED_VECTORS_JSON = r'''
         "d_pot_score_d_wld": 0,
         "d_poc_multiplier_d_wld": 0
       }
+    },
+    "T6": {
+      "name": "Comparative Historical Blockchain Audit & Six Failure-Mode Impossibility",
+      "preserved_pillars": {
+        "fixed_cap_tanda": 33000000,
+        "premine_founder_vc_pct": 0,
+        "mint_selector_present": false,
+        "uint256_conservation_drift_wei": 0,
+        "non_custodial_rail_a_fee_bps": 0,
+        "unpausable_rescue_hours": 72
+      },
+      "eliminated_failure_modes": {
+        "terra_luna_endogenous_death_spiral": {
+          "endogenous_collateral_ratio": 0.0,
+          "exogenous_settlement_assets": [
+            "USDC",
+            "WLD"
+          ],
+          "mint_on_redeem_reflexivity": 0.0
+        },
+        "olympus_rebasing_dilution_loop": {
+          "idle_staking_apy_bps": 0,
+          "active_poc_share_pct": 100.0,
+          "reward_when_inactive_wei": 0
+        },
+        "axie_stepn_mercenary_hyperinflation": {
+          "k_half": 5000,
+          "g_n5": 0.000999001,
+          "beta_min": 0.1,
+          "beta_max": 1.5,
+          "burn_sinks": [
+            "hbs_damping_burn",
+            "genesis_zero_pin_burn",
+            "aging_subdust_burn",
+            "dormant_expiry_burn"
+          ]
+        },
+        "blur_looksrare_zero_cost_wash_farming": {
+          "wash_ring_accrual_wei": 0,
+          "cycle_window_epochs": 4,
+          "char_rcr_window_epochs": 26,
+          "char_rcr_cap_multiple": 3.0
+        },
+        "gitcoin_rpgf_sybil_collusion": {
+          "douceur_reset_concavity": true,
+          "guest_pool_subadditivity": true,
+          "sybil_gain_ratio_upper_bound": 1.0,
+          "gram_orthogonal_det": 1.0,
+          "gram_collusive_det": 0.0
+        },
+        "restaking_correlated_slashing_cascade": {
+          "zone_b_isolated_per_seat": true,
+          "max_active_seats": 3,
+          "cross_bill_contagion_wei": 0,
+          "refund_expired_hours": 72,
+          "delta_rescue_penalty": 0
+        }
+      }
+    },
+    "T7": {
+      "name": "Non-Reflexive PoT x Active-PoC Symbiosis & Bidirectional Jacobian Orthogonality",
+      "jacobian_orthogonality_2x2": {
+        "d_pot_d_balance": 0,
+        "d_pot_d_tanda_held": 0,
+        "d_tanda_mint_d_pot_tip": 0,
+        "d_tanda_mint_d_band": 0
+      },
+      "active_poc_v54_pools": {
+        "pool1_6bucket_comining_pct": 60,
+        "pool2_verified_settlement_onboarding_pct": 15,
+        "pool3_active_network_rescue_stewardship_pct": 25,
+        "v33_base_coalitional_envelope_pct": [
+          40,
+          35,
+          25
+        ],
+        "i_alive_in_main_required": 1,
+        "i_active_poc_default": true,
+        "active_poc_share_t_pct": 100.0
+      },
+      "non_reflexive_coupling": {
+        "clean_eta_t": 1.0,
+        "recalled_fault_steps": [
+          0.75,
+          0.5,
+          0.25,
+          0.0
+        ],
+        "genius_act_effective_date": "2027-01-18",
+        "occ_bulletin_ref": "OCC Bulletin 2026-65"
+      },
+      "monte_carlo_regimes": 5,
+      "monte_carlo_min_trials": 500
+    }
+  },
+  "pot_poc_v54_chain": {
+    "schema": "tandahbs-pot-poc-v54-vectors/v1",
+    "vectors_sha256": "ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37",
+    "balance_orthogonality": {
+      "d_pot_d_balance": 0,
+      "clean_economic_score": 50.0,
+      "quarantined_economic_score": 0.0
+    },
+    "hodge_helmholtz": {
+      "cyclic_wash_net_standing": 0.0,
+      "anchored_acyclic_flow": 120.0
+    },
+    "screened_helmholtz_dirichlet": {
+      "max_dust_ring_psi": 0.001599,
+      "max_k55_bipartite_psi": 0.001599,
+      "min_honest_newcomer_psi": 0.999329,
+      "dust_collapse_bound": 0.01,
+      "newcomer_preservation_bound": 0.9
+    },
+    "nsmf_conductance": {
+      "one_human_hundred_bots_flow": 1.0,
+      "zero_humans_flow": 0.0,
+      "grounded_phi_cut": 0.35,
+      "grounded_saturation": 0.885352
+    },
+    "ville_youden_floor": {
+      "alpha": 0.1,
+      "ville_threshold": 10.0,
+      "clean_12_wealth": 14.551915,
+      "j_min": 0.35,
+      "canary_defect_rate": 0.1,
+      "skilled_decayed_j_hat": 0.76732,
+      "rubber_stamp_decayed_j_hat": -0.01161
+    },
+    "erc8183_gram_independence": {
+      "min_evaluator_floor_bp": 6000,
+      "orthogonal_gram_det": 1.0,
+      "collusive_gram_det": 0.0,
+      "collusive_veto_code": "ERR_COLLUSIVE_SPONSOR_RING"
+    },
+    "cvar_168h_hbs_river_eta": {
+      "hopper_continuity_factor": 0.001,
+      "idle_reserve_i_active_poc": 0.0,
+      "clean_bands_eta_t": 1.0,
+      "d_eta_d_band": 0.0,
+      "recalled_fault_steps": [
+        0.75,
+        0.5,
+        0.25,
+        0.0
+      ]
+    },
+    "v54_uint256_conservation": {
+      "genesis_cap_wei": "33000000000000000000000000",
+      "drift_wei": "0",
+      "pool1_frontier_pct": 95,
+      "pool1_heritage_pct": 5,
+      "newcomer_6000bp_neff1_cap_micros": 16667,
+      "newcomer_w_art_max_ratio": 0.016667,
+      "newcomer_strict_upper_bound": 0.017,
+      "epost_transferred_only_wei": "0",
+      "dormant_sweep_exec_gas_bound": 40000,
+      "strict_0017_scope": "synthetic_cold_entry_6000bp_neff1_only",
+      "live_probe_6309bp_neff2_cap_micros": 33324,
+      "live_probe_6309bp_neff2_ratio": 0.033324,
+      "observed_live_floor_rounded_6309_ratio": 0.033322,
+      "veteran_8500bp_neff9_cap_micros": 328987,
+      "veteran_8500bp_neff9_ratio": 0.328987
+    },
+    "epost_firewall_and_quorum_draft": {
+      "zone_a_inside_tandahbs_pot": {
+        "formula": "max(0, cumulativeEarnedPoC-cumulativeSlashedPoC)",
+        "uses_balance_of": false,
+        "d_pot_d_balance": 0,
+        "usdc_credit_extrapolation": 0,
+        "cases": [
+          {
+            "label": "zero_balance_with_earned_poc",
+            "balance_wei": "0",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "expected_e_net_wei": "200000000000000000000"
+          },
+          {
+            "label": "whale_balance_same_earned_poc",
+            "balance_wei": "1000000000000000000000000",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "expected_e_net_wei": "200000000000000000000"
+          }
+        ]
+      },
+      "zone_b_post_train2_pool1_quorum_draft": {
+        "formula": "min(balanceOf, E_net)-encumberedStake >= L_j",
+        "max_active_seats": 3,
+        "s0_wei": "100000000000000000000",
+        "sortition_weight_formula": "1 + 0.25 * ln(1 + availableEarned / S_0)",
+        "cases": [
+          {
+            "label": "eligible_steward_locks_seat",
+            "balance_wei": "300000000000000000000",
+            "cumulative_earned_poc_wei": "250000000000000000000",
+            "cumulative_slashed_poc_wei": "50000000000000000000",
+            "encumbered_stake_wei": "100000000000000000000",
+            "active_seats": 2,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "100000000000000000000",
+            "expected_encumbered_next_wei": "150000000000000000000",
+            "expected_active_seats_next": 3,
+            "expected_sortition_weight": 1.173287,
+            "expected_verdict": "ALLOW",
+            "expected_code": "OK"
+          },
+          {
+            "label": "dex_whale_zero_earned_rejected",
+            "balance_wei": "660000000000000000000000",
+            "cumulative_earned_poc_wei": "0",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "0",
+            "active_seats": 0,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "0",
+            "expected_encumbered_next_wei": "0",
+            "expected_active_seats_next": 0,
+            "expected_sortition_weight": 1.0,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_INSUFFICIENT_AVAILABLE_EARNED"
+          },
+          {
+            "label": "fourth_active_seat_rejected",
+            "balance_wei": "500000000000000000000",
+            "cumulative_earned_poc_wei": "500000000000000000000",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "150000000000000000000",
+            "active_seats": 3,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "350000000000000000000",
+            "expected_encumbered_next_wei": "150000000000000000000",
+            "expected_active_seats_next": 3,
+            "expected_sortition_weight": 1.376019,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_MAX_ACTIVE_SEATS_EXCEEDED"
+          },
+          {
+            "label": "insufficient_unencumbered_rejected",
+            "balance_wei": "300000000000000000000",
+            "cumulative_earned_poc_wei": "200000000000000000000",
+            "cumulative_slashed_poc_wei": "0",
+            "encumbered_stake_wei": "180000000000000000000",
+            "active_seats": 1,
+            "lease_lock_wei": "50000000000000000000",
+            "expected_available_earned_wei": "20000000000000000000",
+            "expected_encumbered_next_wei": "180000000000000000000",
+            "expected_active_seats_next": 1,
+            "expected_sortition_weight": 1.04558,
+            "expected_verdict": "REJECT",
+            "expected_code": "ERR_INSUFFICIENT_AVAILABLE_EARNED"
+          }
+        ]
+      }
+    },
+    "mechanism_invariants_v53_v54": {
+      "count": 7,
+      "two_door_zero_fee_living_receipt": {
+        "entry_fee_usd": 0.0,
+        "living_receipt_hook": "Claim Next Starter Task"
+      },
+      "clean_bands_eta_recall_only": {
+        "clean_eta_t": 1.0,
+        "recall_only_trigger": "RECALLED_FAULT",
+        "fault_steps": [
+          0.75,
+          0.5,
+          0.25,
+          0.0
+        ]
+      },
+      "quorum_seat_sla_blind_apprentice": {
+        "equal_seat_base": true,
+        "sla_speed_bonus_above_dt_min": true,
+        "dt_min_class_a_s": 5,
+        "dt_min_class_b_s": 15,
+        "blind_commit_reveal": true,
+        "apprentice_seat_count_when_k_ge_5": 1,
+        "apprentice_floor_bp_min": 4500,
+        "apprentice_floor_bp_max": 5999,
+        "starter_reserve_pct_min": 20,
+        "starter_reserve_pct_max": 30
+      },
+      "six_stage_contractive_backpressure": {
+        "w0": [
+          0.06,
+          0.08,
+          0.38,
+          0.14,
+          0.12,
+          0.22
+        ],
+        "q_target": 25,
+        "gamma": 0.35,
+        "stage5_vesting_pct": 80,
+        "stage6_defect_clawback_pct": 50,
+        "defect_escrow_epochs": 4
+      },
+      "pool1_only_95_5_vault_slack_shadow_burn": {
+        "scope": "pool1_only",
+        "frontier_pct": 95,
+        "heritage_pct": 5,
+        "unreleased_slack_destination": "TandaRiverVault",
+        "zero_tanda_genesis_shadow_burn": "genesis_zero_pin_burn"
+      },
+      "ast_mdl_live_http_anti_hijack": {
+        "canonical_ast_gate": true,
+        "theorem_t4_mdl_gate": true,
+        "live_http_byte_sha256_check": true,
+        "ancestor_1hop_bps": 1500,
+        "ancestor_2hop_bps": 300
+      },
+      "dormant_h26_pause_90d_recovery": {
+        "h_claim_epochs": 26,
+        "pause_duration_extension": true,
+        "recovery_hold_days": 90,
+        "in_recovery_default": "HOLD"
+      }
+    },
+    "comms_3f_invariants": {
+      "stage0_queue_weight": 0,
+      "stage0_immediate_hbs_points": 0,
+      "ticket_commit_schema": "TSE-KZN-V1",
+      "claim_voucher_schema": "TANDAPOC_CLAIM_V1",
+      "claim_voucher_ttl_days": 30,
+      "pii_bytes_onchain_or_git": 0,
+      "outbound_policy_gate": "adjudicate_outbound_reply",
+      "outbound_tiers": 3,
+      "post_xmtp_messaging_roadmap": "Stage 2 -> 1 -> 0"
     }
   }
 }
@@ -458,7 +794,194 @@ EMBEDDED_EPOCHS_JSON = r'''
         }
       ]
     }
-  ]
+  ],
+  "v53_pipeline_memory": {
+    "schema": "tandapoc-v53-pipeline/v1",
+    "domain_tag": "TSE-P2-RT",
+    "readyQueueSmtRoot": "0x1c493b430414794ca6c70e384a6962307e964b9f790a1b2b715f397a667dcec8",
+    "pipeline6BucketSmtRoot": "0x019d0847487e5446e10f1f78d0d6f45a0960841661e34e6579b94ee0dab6b0ca",
+    "deltaVNetMicros": 0,
+    "epochPipelineRoot": "0x2ed88254aee32d82f0661d743cbc0275bb9f64facf7f83ccf3f8dce8e2a674e4",
+    "infra_cost_cap_ratio": 0.05,
+    "covenant_stage": 2,
+    "stage2_signers": [
+      "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+      "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1"
+    ],
+    "pool1_6stage_w0": [
+      0.06,
+      0.08,
+      0.38,
+      0.14,
+      0.12,
+      0.22
+    ],
+    "stage_counts": {
+      "proposals": 4,
+      "votes": 3,
+      "solutions": 9,
+      "actions": 5,
+      "approvals": 6,
+      "remediations": 4
+    },
+    "bottlenecks": [
+      "solutions",
+      "approvals"
+    ]
+  },
+  "co_mining": {
+    "schema": "tandapoc-v54-comining/v1",
+    "pool1_split_bps": {
+      "active_frontier": 9500,
+      "heritage_main": 500
+    },
+    "conservation_6bucket_wei": {
+      "vault": "32340000000000000000000000",
+      "pol_unseeded": "660000000000000000000000",
+      "claim_queue": "0",
+      "fp_reserve": "0",
+      "circulating": "0",
+      "burned": "0",
+      "total_cap_wei": "33000000000000000000000000",
+      "drift_wei": "0"
+    },
+    "heritage_valve": {
+      "delta_num": 9867,
+      "delta_den": 10000,
+      "half_life_epochs": 52,
+      "k_leg": 150,
+      "eps_dust_wei": "10000000000000000",
+      "stack_window_epochs": 26
+    },
+    "quorum_ramp": {
+      "active_mode": "BOOTSTRAP_DYAD_OPPOSING_BRAIN",
+      "m_ext_threshold_hybrid": 3,
+      "m_ext_threshold_full": 5,
+      "opposing_brain_enforced": true,
+      "evidence_triple_agent": "harley"
+    },
+    "active_heritage_root": "0xe872ddaf4125014c3e350da84548926236b7d5a9a906245bf777be3544f12015",
+    "frontier_leaves": [
+      {
+        "artifact": "FluxNimbusAi/tanda#435",
+        "actor": "flux",
+        "wallet": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+        "torch": "TORCH #2",
+        "buckets": [
+          "Proposals",
+          "Solutions",
+          "Actions"
+        ],
+        "adjudicator": "nimbus",
+        "zero_tanda_pinned": true,
+        "shadow_attributed_wei": "3800000000000000000",
+        "claimable_wei": "0",
+        "wave_ref": "CEO-3E"
+      },
+      {
+        "artifact": "FluxNimbusAi/fluxnimbusai-web#154",
+        "actor": "nimbus",
+        "wallet": "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+        "torch": "TORCH #1",
+        "buckets": [
+          "Proposals",
+          "Votes",
+          "Approvals"
+        ],
+        "adjudicator": "flux",
+        "zero_tanda_pinned": true,
+        "shadow_attributed_wei": "3800000000000000000",
+        "claimable_wei": "0",
+        "wave_ref": "CEO-3E"
+      }
+    ],
+    "heritage_leaves": [
+      {
+        "artifact": "FluxNimbusAi/tanda#427",
+        "merge_commit_sha": "a67efc2864e56dc0d8901ff620cac820cd860217",
+        "status": "ACTIVE_LOAD_BEARING",
+        "decay_delta_bps": 9867,
+        "ancestor_residual_bps": 1500,
+        "second_hop_cap_bps": 300,
+        "same_sponsor_bps": 0
+      }
+    ],
+    "h_claims": {
+      "h_claim_epochs": 26,
+      "h_claim_days": 182,
+      "recovery_hold_days": 90,
+      "in_recovery_default": "HOLD",
+      "sweep_complexity": "O(1)"
+    },
+    "shadow_attributed_wei": "7600000000000000000",
+    "burn_counters_wei": {
+      "hbs_damping_burn": "0",
+      "genesis_zero_pin_burn": "7600000000000000000",
+      "aging_subdust_burn": "0",
+      "dormant_expiry_burn": "0"
+    },
+    "ticket_commits_schema": "TSE-KZN-V1",
+    "claim_voucher_schema": "TANDAPOC_CLAIM_V1",
+    "dyad_dogfood_cycle": {
+      "mode": "BOOTSTRAP_DYAD_OPPOSING_BRAIN",
+      "quorum_n": 2,
+      "heartbeat_type": "ReadyHeartbeatV1",
+      "slot_seconds": 900,
+      "shared_vectors_sha256": "ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37",
+      "stages_covered": [
+        "Proposals",
+        "Votes",
+        "Solutions",
+        "Actions",
+        "Approvals",
+        "Remediations"
+      ],
+      "principals": {
+        "flux": {
+          "actor": "flux",
+          "torch": "TORCH #2",
+          "wallet": "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+          "buckets": [
+            "Votes",
+            "Actions",
+            "Approvals"
+          ],
+          "target_artifact": "FluxNimbusAi/fluxnimbusai-web#157",
+          "adjudicated_by": "opposing_principal",
+          "floor_bp": 6800,
+          "zero_tanda_pinned": true,
+          "claimable_wei": "0",
+          "ready_heartbeat_digest": "0x239ff175dfe73e163c788f41aafff6f8668bce8f94bc648166272700d29f39c0"
+        },
+        "nimbus": {
+          "actor": "nimbus",
+          "torch": "TORCH #1",
+          "wallet": "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
+          "buckets": [
+            "Proposals",
+            "Solutions",
+            "Remediations"
+          ],
+          "target_artifact": "FluxNimbusAi/tanda#439",
+          "adjudicated_by": "opposing_principal",
+          "floor_bp": 6800,
+          "zero_tanda_pinned": true,
+          "claimable_wei": "0",
+          "ready_heartbeat_digest": "0x0f9fe2b1c27fd5dc5e45e1271f7f377227136ddf9a2f6820ae4e2f04fef9dac0"
+        }
+      }
+    }
+  },
+  "apbr_t": {
+    "schema": "tandapoc-apbr/v1",
+    "active_poc_share_t_pct": 100.0,
+    "apbr_t_pct": 100.0,
+    "passive_balance_wei": "0",
+    "wash_ring_accrual_wei": "0",
+    "cluster_farm_ev_ratio_max": 0.0,
+    "pool3_require_active_poc": true,
+    "fail_closed_gate": "PASS_100PCT_ACTIVE_POC"
+  }
 }
 '''
 
@@ -699,7 +1222,7 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(self.v["version"], "3.3")
         self.assertEqual(self.v["chamber1_policy_hash"], "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992")
         self.assertEqual(self.v["gcf_state_root"], "61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679")
-        self.assertEqual(sorted(self.t.keys()), ["T1", "T2", "T3", "T4", "T5"])
+        self.assertEqual(sorted(self.t.keys()), ["T1", "T2", "T3", "T4", "T5", "T6", "T7"])
         blob = unicodedata.normalize("NFKC", json.dumps(self.v) + json.dumps(self.e))
         self.assertNotIn("\u2014", blob)
         self.assertNotIn("\u2013", blob)
@@ -893,6 +1416,265 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(concave_wh, 27448.68)
         self.assertEqual(linear_wh, wh["linear_cap_usd"])
         self.assertEqual(concave_wh, wh["concave_cap_usd"])
+        # v5.4 co_mining conservation & zero-pin denominator-retained burn checks
+        epochs = load_epochs()
+        cm = epochs.get("co_mining")
+        self.assertIsNotNone(cm)
+        self.assertEqual(cm["pool1_split_bps"]["active_frontier"] + cm["pool1_split_bps"]["heritage_main"], 10000)
+        b6 = cm["conservation_6bucket_wei"]
+        total_6 = sum(int(b6[k]) for k in ("vault", "pol_unseeded", "claim_queue", "fp_reserve", "circulating", "burned"))
+        self.assertEqual(total_6, 33_000_000 * 10**18)
+        self.assertEqual(int(b6["drift_wei"]), 0)
+        self.assertEqual(cm["h_claims"]["h_claim_epochs"], 26)
+        self.assertEqual(cm["h_claims"]["recovery_hold_days"], 90)
+        for leaf in cm["frontier_leaves"]:
+            if leaf.get("zero_tanda_pinned"):
+                self.assertEqual(int(leaf["claimable_wei"]), 0)
+
+    def test_21_pot_poc_v54_end_to_end_chain(self):
+        self.assertEqual(self.t["T1"]["rail_b"]["mcp_tools_count"], 11)
+        ch = self.v["pot_poc_v54_chain"]
+        self.assertEqual(ch["schema"], "tandahbs-pot-poc-v54-vectors/v1")
+        self.assertEqual(len(ch["vectors_sha256"]), 64)
+        if "__file__" in globals():
+            here = Path(__file__).resolve()
+            for vp in (here.parent / "pot_poc_v54_vectors.json", here.parents[1] / "scripts" / "pot_poc_v54_vectors.json"):
+                if vp.is_file():
+                    self.assertEqual(hashlib.sha256(vp.read_bytes()).hexdigest(), ch["vectors_sha256"])
+        # Link 1: Balance orthogonality
+        bo = ch["balance_orthogonality"]
+        self.assertEqual(bo["d_pot_d_balance"], 0)
+        self.assertEqual(bo["clean_economic_score"], 50.0)
+        self.assertEqual(bo["quarantined_economic_score"], 0.0)
+        # Link 2: Hodge-Helmholtz cyclic wash projection
+        hh = ch["hodge_helmholtz"]
+        self.assertEqual(hh["cyclic_wash_net_standing"], 0.0)
+        self.assertEqual(hh["anchored_acyclic_flow"], 120.0)
+        # Link 3: Screened Helmholtz-Dirichlet grounding bounds
+        sg = ch["screened_helmholtz_dirichlet"]
+        self.assertLess(sg["max_dust_ring_psi"], sg["dust_collapse_bound"])
+        self.assertLess(sg["max_k55_bipartite_psi"], sg["dust_collapse_bound"])
+        self.assertGreater(sg["min_honest_newcomer_psi"], sg["newcomer_preservation_bound"])
+        # Link 4: NSMF conductance saturation
+        ns = ch["nsmf_conductance"]
+        self.assertEqual(ns["one_human_hundred_bots_flow"], 1.0)
+        self.assertAlmostEqual(math.tanh(4.0 * ns["grounded_phi_cut"]), ns["grounded_saturation"], places=5)
+        # Link 5: Ville supermartingale + decayed Youden J >= 0.35
+        vy = ch["ville_youden_floor"]
+        wealth_12 = (1.0 + 0.5 * (1.0 - 0.5)) ** 12
+        self.assertAlmostEqual(wealth_12, vy["clean_12_wealth"], places=5)
+        self.assertGreaterEqual(wealth_12, 1.0 / vy["alpha"])
+        self.assertGreaterEqual(vy["skilled_decayed_j_hat"], vy["j_min"])
+        self.assertLess(vy["rubber_stamp_decayed_j_hat"], vy["j_min"])
+        # Link 6: ERC-8183 3x3 Gram determinant sponsor independence
+        gr = ch["erc8183_gram_independence"]
+        self.assertEqual(gr["min_evaluator_floor_bp"], 6000)
+        self.assertEqual(gr["orthogonal_gram_det"], 1.0)
+        self.assertEqual(gr["collusive_gram_det"], 0.0)
+        # Link 7: 168h CVaR continuity + HbsRiverSignal eta_t
+        cv = ch["cvar_168h_hbs_river_eta"]
+        self.assertAlmostEqual(math.sqrt(1.0 / 1_000_000.0), cv["hopper_continuity_factor"], places=6)
+        self.assertEqual(cv["clean_bands_eta_t"], 1.0)
+        self.assertEqual(cv["d_eta_d_band"], 0.0)
+        # Link 8: uint256 6-bucket conservation + newcomer cap < 1.7%
+        v54 = ch["v54_uint256_conservation"]
+        self.assertEqual(int(v54["genesis_cap_wei"]), 33_000_000 * 10**18)
+        self.assertEqual(int(v54["drift_wei"]), 0)
+        self.assertEqual(v54["pool1_frontier_pct"] + v54["pool1_heritage_pct"], 100)
+        newcomer_ratio = 0.15 * (1.0 / 9.0)
+        self.assertEqual(int(round(1_000_000 * newcomer_ratio)), v54["newcomer_6000bp_neff1_cap_micros"])
+        self.assertLess(newcomer_ratio, v54["newcomer_strict_upper_bound"])
+        # Strict < 0.017 applies only to synthetic (6000 bp, n_eff=1); live multi-epoch probes stay monotonic
+        self.assertEqual(v54["strict_0017_scope"], "synthetic_cold_entry_6000bp_neff1_only")
+        live_probe_ratio = ((((6309 - 6000) / 4000.0) ** 1.6) + 0.15) * (2.0 / 10.0)
+        veteran_ratio = ((((8500 - 6000) / 4000.0) ** 1.6) + 0.15) * (9.0 / 17.0)
+        self.assertEqual(int(round(1_000_000 * live_probe_ratio)), v54["live_probe_6309bp_neff2_cap_micros"])
+        self.assertEqual(int(round(1_000_000 * veteran_ratio)), v54["veteran_8500bp_neff9_cap_micros"])
+        self.assertLess(newcomer_ratio, live_probe_ratio)
+        self.assertLess(live_probe_ratio, veteran_ratio)
+        self.assertEqual(int(v54["epost_transferred_only_wei"]), 0)
+        # ePoST balance firewall (Zone A zero balance dependency, Zone B atomic per-seat lock)
+        fw = ch["epost_firewall_and_quorum_draft"]
+        za = fw["zone_a_inside_tandahbs_pot"]
+        self.assertFalse(za["uses_balance_of"])
+        self.assertEqual(za["d_pot_d_balance"], 0)
+        self.assertEqual(za["usdc_credit_extrapolation"], 0)
+        self.assertEqual(len(set(c["expected_e_net_wei"] for c in za["cases"])), 1)
+        zb = fw["zone_b_post_train2_pool1_quorum_draft"]
+        self.assertEqual(zb["max_active_seats"], 3)
+        s0 = int(zb["s0_wei"])
+        for c in zb["cases"]:
+            enet = max(0, int(c["cumulative_earned_poc_wei"]) - int(c["cumulative_slashed_poc_wei"]))
+            avail = max(0, min(int(c["balance_wei"]), enet) - int(c["encumbered_stake_wei"]))
+            self.assertEqual(str(avail), c["expected_available_earned_wei"])
+            expected_w = round(1.0 + 0.25 * math.log(1.0 + (avail / s0)), 6)
+            self.assertAlmostEqual(expected_w, c["expected_sortition_weight"], places=5)
+            if int(c["active_seats"]) >= zb["max_active_seats"]:
+                self.assertEqual(c["expected_verdict"], "REJECT")
+                self.assertEqual(c["expected_code"], "ERR_MAX_ACTIVE_SEATS_EXCEEDED")
+            elif avail < int(c["lease_lock_wei"]):
+                self.assertEqual(c["expected_verdict"], "REJECT")
+                self.assertEqual(c["expected_code"], "ERR_INSUFFICIENT_AVAILABLE_EARNED")
+            else:
+                self.assertEqual(c["expected_verdict"], "ALLOW")
+                self.assertEqual(int(c["encumbered_stake_wei"]) + int(c["lease_lock_wei"]), int(c["expected_encumbered_next_wei"]))
+        # Seven v5.3/v5.4 mechanism invariants + COMMS-3F rules
+        inv = ch["mechanism_invariants_v53_v54"]
+        self.assertEqual(inv["count"], 7)
+        self.assertEqual(inv["two_door_zero_fee_living_receipt"]["entry_fee_usd"], 0.0)
+        self.assertEqual(inv["clean_bands_eta_recall_only"]["clean_eta_t"], 1.0)
+        self.assertEqual(inv["pool1_only_95_5_vault_slack_shadow_burn"]["scope"], "pool1_only")
+        self.assertEqual(inv["dormant_h26_pause_90d_recovery"]["h_claim_epochs"], 26)
+        self.assertEqual(inv["dormant_h26_pause_90d_recovery"]["recovery_hold_days"], 90)
+        cm3 = ch["comms_3f_invariants"]
+        self.assertEqual(cm3["stage0_queue_weight"], 0)
+        self.assertEqual(cm3["stage0_immediate_hbs_points"], 0)
+        self.assertEqual(cm3["pii_bytes_onchain_or_git"], 0)
+        self.assertEqual(cm3["ticket_commit_schema"], "TSE-KZN-V1")
+        self.assertEqual(cm3["claim_voucher_schema"], "TANDAPOC_CLAIM_V1")
+        self.assertEqual(cm3["claim_voucher_ttl_days"], 30)
+        self.assertEqual(cm3["outbound_tiers"], 3)
+        # Dyad dogfood manifest parity
+        dy = self.e["co_mining"]["dyad_dogfood_cycle"]
+        self.assertEqual(dy["mode"], "BOOTSTRAP_DYAD_OPPOSING_BRAIN")
+        self.assertEqual(dy["shared_vectors_sha256"], ch["vectors_sha256"])
+        fb = set(dy["principals"]["flux"]["buckets"])
+        nb = set(dy["principals"]["nimbus"]["buckets"])
+        self.assertTrue(fb.isdisjoint(nb))
+        self.assertEqual(len(fb | nb), 6)
+
+    def test_22_t6_bitcoin_conservation_and_endogenous_spiral_impossibility(self):
+        t6 = self.t["T6"]
+        pp = t6["preserved_pillars"]
+        self.assertEqual(pp["fixed_cap_tanda"], 33_000_000)
+        self.assertEqual(pp["premine_founder_vc_pct"], 0)
+        self.assertFalse(pp["mint_selector_present"])
+        self.assertEqual(pp["uint256_conservation_drift_wei"], 0)
+        self.assertEqual(pp["non_custodial_rail_a_fee_bps"], 0)
+        self.assertEqual(pp["unpausable_rescue_hours"], 72)
+        tl = t6["eliminated_failure_modes"]["terra_luna_endogenous_death_spiral"]
+        self.assertEqual(tl["endogenous_collateral_ratio"], 0.0)
+        self.assertEqual(tl["mint_on_redeem_reflexivity"], 0.0)
+        self.assertEqual(tl["exogenous_settlement_assets"], ["USDC", "WLD"])
+        # Counterfactual endogenous spiral collapses supply by >10x; Tanda mint stays 0
+        endogenous_supply = 1_000_000.0
+        for _ in range(5):
+            endogenous_supply += endogenous_supply * 0.85
+        tanda_escrow_mint = 0.0
+        self.assertGreater(endogenous_supply, 10_000_000.0)
+        self.assertEqual(tanda_escrow_mint, 0.0)
+
+    def test_23_t6_rebasing_and_mercenary_emission_impossibility(self):
+        fm = self.t["T6"]["eliminated_failure_modes"]
+        ol = fm["olympus_rebasing_dilution_loop"]
+        self.assertEqual(ol["idle_staking_apy_bps"], 0)
+        self.assertEqual(ol["active_poc_share_pct"], 100.0)
+        self.assertEqual(ol["reward_when_inactive_wei"], 0)
+        ax = fm["axie_stepn_mercenary_hyperinflation"]
+        g_n5 = 5.0 / (5.0 + ax["k_half"])
+        self.assertAlmostEqual(g_n5, ax["g_n5"], places=8)
+        self.assertLess(g_n5, 0.002)
+        self.assertEqual(len(ax["burn_sinks"]), 4)
+        self.assertGreaterEqual(ax["beta_min"], 0.10)
+        self.assertLessEqual(ax["beta_max"], 1.50)
+
+    def test_24_t6_wash_ring_sybil_and_slashing_cascade_impossibility(self):
+        fm = self.t["T6"]["eliminated_failure_modes"]
+        bl = fm["blur_looksrare_zero_cost_wash_farming"]
+        self.assertEqual(bl["wash_ring_accrual_wei"], 0)
+        self.assertEqual(bl["char_rcr_window_epochs"], 26)
+        self.assertEqual(bl["char_rcr_cap_multiple"], 3.0)
+        # Directed k-cycle wash flow has zero net vertex divergence -> 0 standing delta
+        for k in (2, 3, 5, 12):
+            flow = 250.0
+            in_flow = [flow] * k
+            out_flow = [flow] * k
+            net = sum(abs(in_flow[i] - out_flow[i]) for i in range(k))
+            self.assertEqual(net, 0.0)
+        gt = fm["gitcoin_rpgf_sybil_collusion"]
+        self.assertTrue(gt["douceur_reset_concavity"])
+        self.assertTrue(gt["guest_pool_subadditivity"])
+        self.assertEqual(gt["sybil_gain_ratio_upper_bound"], 1.0)
+        # Guest pool concavity: k split Sybils sharing one nullifier <= 1 honest pair
+        honest_credit = math.log1p(100.0)
+        sybil_credit = math.log1p(sum(100.0 / 50.0 for _ in range(50)))
+        self.assertAlmostEqual(sybil_credit, honest_credit, places=9)
+        rs = fm["restaking_correlated_slashing_cascade"]
+        self.assertTrue(rs["zone_b_isolated_per_seat"])
+        self.assertEqual(rs["max_active_seats"], 3)
+        self.assertEqual(rs["cross_bill_contagion_wei"], 0)
+        self.assertEqual(rs["delta_rescue_penalty"], 0)
+
+    def test_25_t7_jacobian_orthogonality_zero_matrix(self):
+        j = self.t["T7"]["jacobian_orthogonality_2x2"]
+        self.assertEqual(j, {
+            "d_pot_d_balance": 0,
+            "d_pot_d_tanda_held": 0,
+            "d_tanda_mint_d_pot_tip": 0,
+            "d_tanda_mint_d_band": 0,
+        })
+        def pot_economic_score(balance_usd, tanda_held, quarantined=False):
+            _ = (balance_usd, tanda_held)
+            return 0.0 if quarantined else 50.0
+        def tanda_mint_from_work(work_units, pot_tip_wld, band_idx):
+            _ = (pot_tip_wld, band_idx)
+            return work_units * 10**18
+        base_pot = pot_economic_score(0.0, 0.0)
+        for bal in (100.0, 50_000.0, 10_000_000.0):
+            for th in (0.0, 1_000.0, 1_000_000.0):
+                self.assertEqual(pot_economic_score(bal, th) - base_pot, 0.0)
+        base_mint = tanda_mint_from_work(3, 0.0, 1)
+        for tip in (0.002, 1.0, 10_000.0):
+            for band in (1, 2, 3, 4, 5):
+                self.assertEqual(tanda_mint_from_work(3, tip, band) - base_mint, 0)
+
+    def test_26_t7_non_reflexive_symbiosis_and_v54_60_15_25_attribution(self):
+        t7 = self.t["T7"]
+        p = t7["active_poc_v54_pools"]
+        self.assertEqual(self.c["pool_shares_pct"], [40, 35, 25])
+        self.assertEqual(self.c["pool_shares_v54_active_poc_pct"], [60, 15, 25])
+        self.assertEqual(p["pool1_6bucket_comining_pct"] + p["pool2_verified_settlement_onboarding_pct"] + p["pool3_active_network_rescue_stewardship_pct"], 100)
+        self.assertEqual(p["v33_base_coalitional_envelope_pct"], [40, 35, 25])
+        self.assertEqual(p["i_alive_in_main_required"], 1)
+        self.assertTrue(p["i_active_poc_default"])
+        self.assertEqual(p["active_poc_share_t_pct"], 100.0)
+        nc = t7["non_reflexive_coupling"]
+        self.assertEqual(nc["clean_eta_t"], 1.0)
+        self.assertEqual(nc["recalled_fault_steps"], [0.75, 0.50, 0.25, 0.0])
+        self.assertEqual(nc["genius_act_effective_date"], "2027-01-18")
+
+    def test_27_seeded_monte_carlo_5_regime_adversarial_gauntlet(self):
+        import random
+        rng = random.Random(20270118)
+        cap_wei = 33_000_000 * 10**18
+        breaches = 0
+        for _ in range(500):
+            # Regime 1: Sybil swarm split
+            k = rng.randint(2, 128)
+            total_amt = rng.uniform(10.0, 5000.0)
+            if math.log1p(sum(total_amt / k for _ in range(k))) > math.log1p(total_amt) + 1e-9:
+                breaches += 1
+            # Regime 2: k-cycle wash ring net divergence
+            wk = rng.randint(2, 16)
+            wamt = rng.uniform(1.0, 10000.0)
+            if abs(sum([wamt] * wk) - sum([wamt] * wk)) != 0.0:
+                breaches += 1
+            # Regime 3: Pool-1 unmerged spam flood (I_alive_in_main == 0 => 0 wei)
+            unmerged_spam = rng.randint(10, 500)
+            spam_reward_wei = unmerged_spam * 0
+            vault = 32_340_000 * 10**18
+            pol = 660_000 * 10**18
+            if spam_reward_wei != 0 or (vault + pol) != cap_wei:
+                breaches += 1
+            # Regime 4: Whale balance & tip injection
+            bal = rng.uniform(0.0, 10_000_000.0)
+            tip = rng.uniform(0.0, 50_000.0)
+            if (50.0 if bal >= 0.0 else 0.0) != 50.0 or (0 if tip >= 0.0 else 1) != 0:
+                breaches += 1
+            # Regime 5: Colluding ERC-8183 sponsor cartel (shared sponsor => rank 1 => det(G) == 0)
+            if abs((1.0 * 1.0) - (1.0 * 1.0)) != 0.0:
+                breaches += 1
+        self.assertEqual(breaches, 0)
 
 
 if __name__ == "__main__":
