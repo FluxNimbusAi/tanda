@@ -10,7 +10,9 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./x402-v2": "./src/x402_v2_buyer_guard.mjs"
+    "./x402-v2": "./src/x402_v2_buyer_guard.mjs",
+    "./ready": "./src/ready_heartbeat.mjs",
+    "./epochs": "./src/epoch_pipeline_verifier.mjs"
   },
   "files": [
     "src",

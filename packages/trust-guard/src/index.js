@@ -1157,3 +1157,36 @@ export {
   computeErc8183AttestationHash,
 } from "./mpot_triad.mjs";
 
+// ---------------------------------------------------------------------------
+// Wave CEO-3E ready starter : zero-RPC ReadyHeartbeatV1
+// EIP-712 builder/verifier and the tandapoc-epochs epochPipelineRoot
+// (TSE-P2-RT) verifier. Single sourced from the dedicated modules.
+// ---------------------------------------------------------------------------
+export {
+  READY_HEARTBEAT_TYPES,
+  READY_HEARTBEAT_CHAIN_ID,
+  READY_HEARTBEAT_NAME,
+  READY_HEARTBEAT_VERSION,
+  READY_LEASE_SLOT_SECONDS,
+  READY_FLOOR_BP_PARADISO,
+  READY_FLOOR_BP_APPRENTICE_MIN,
+  READY_FLOOR_BP_APPRENTICE_MAX,
+  READY_FLOOR_BP_MAX,
+  READY_TIER,
+  READY_CODE,
+  readyHeartbeatDomain,
+  readyTierForFloorBp,
+  normalizeReadyHeartbeat,
+  buildReadyHeartbeat,
+  verifyReadyHeartbeat,
+} from "./ready_heartbeat.mjs";
+
+export {
+  EPOCH_PIPELINE_ANCHOR_TAG,
+  EPOCH_PIPELINE_MEMORY_KEY,
+  EPOCH_CODE,
+  isWellFormedContentRoot,
+  extractPipelineMemoryAnchor,
+  verifyEpochPipelineRoot,
+} from "./epoch_pipeline_verifier.mjs";
+

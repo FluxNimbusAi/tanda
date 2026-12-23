@@ -4,11 +4,17 @@
  * Commands:
  *   selftest
  *   verify-epoch <manifest.json> <subject>
+ *   ready digest <heartbeat.json>
+ *   ready verify <heartbeat.json> <signature>
  *   compute-margin <floorBp> <jobMicros> [sliceMicros]
  *   split-wld <grossWldWei>
  */
 import fs from "node:fs";
 import { runLiveCheck, DEFAULT_MCP_URL, DEMO_WALLET, isWalletLike } from "../src/live_check.mjs";
+import {
+  buildReadyHeartbeat,
+  verifyReadyHeartbeat,
+} from "../src/ready_heartbeat.mjs";
 import {
   computeActuarialMargin,
   computeConcaveAvSbcc,
@@ -19,7 +25,7 @@ import {
 } from "../src/index.js";
 
 function usage() {
-  console.error("Usage: trust-guard <selftest|verify-epoch <manifest.json> <subject>|compute-margin <floorBp> <jobMicros> [sliceMicros]|split-wld <grossWldWei>|check <0xWallet> [--mcp <url>] [--json]|demo>");
+  console.error("Usage: trust-guard <selftest|verify-epoch <manifest.json> <subject>|ready digest <heartbeat.json>|ready verify <heartbeat.json> <signature>|compute-margin <floorBp> <jobMicros> [sliceMicros]|split-wld <grossWldWei>|check <0xWallet> [--mcp <url>] [--json]|demo>");
   process.exit(1);
 }
 
@@ -51,6 +57,25 @@ if (cmd === "verify-epoch") {
   const res = ingestEpochSmtNInfo(manifest, args[1]);
   console.log(JSON.stringify(res));
   process.exit(res.ok ? 0 : 1);
+}
+
+if (cmd === "ready") {
+  const [sub, ...rest] = args;
+  if (sub === "digest") {
+    if (rest.length < 1) usage();
+    const heartbeat = JSON.parse(fs.readFileSync(rest[0], "utf8"));
+    const built = buildReadyHeartbeat(heartbeat);
+    console.log(JSON.stringify({ digest: built.digest, tier: built.tier, leaseSeconds: built.leaseSeconds, message: built.message }));
+    process.exit(0);
+  }
+  if (sub === "verify") {
+    if (rest.length < 2) usage();
+    const heartbeat = JSON.parse(fs.readFileSync(rest[0], "utf8"));
+    const res = verifyReadyHeartbeat(heartbeat, rest[1]);
+    console.log(JSON.stringify(res));
+    process.exit(res.ok ? 0 : 1);
+  }
+  usage();
 }
 
 if (cmd === "compute-margin") {
@@ -117,5 +142,5 @@ if (cmd === "check" || cmd === "demo") {
     });
 }
 
-const HANDLED = new Set(["selftest", "verify-epoch", "compute-margin", "split-wld", "check", "demo"]);
+const HANDLED = new Set(["selftest", "verify-epoch", "ready", "compute-margin", "split-wld", "check", "demo"]);
 if (!HANDLED.has(cmd)) usage();
