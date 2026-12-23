@@ -20,6 +20,9 @@ interface IWorldIDVerifier {
 ///         zero proxy, zero quorum override, 7-day timelocked rotation, and
 ///         World ID PoH ZK recovery.
 /// @dev Staging specification strictly gated behind .40 [HUMAN_GATE].
+///      WLD recovery binds signalHash = uint256(keccak256(abi.encodePacked(newBeneficiary,
+///      worldIdRecoveryNonce))) to a monotonic nonce; stale-nonce or replayed recovery
+///      signals revert (CSO pre-deploy replay guard, card t_9d122204).
 contract TandaOriginIdeatorWldCovenant {
     address public constant FOUNDER_POH_OG = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
     address public constant WORLD_CHAIN_WLD = 0x2cFc85d8E48F8EAB294be644d9E25C3030863003;
@@ -50,8 +53,10 @@ contract TandaOriginIdeatorWldCovenant {
     uint256 public pendingActivationTime;
     uint256 public accruedOgIdeatorWld;
     uint256 public nextSplitNonce;
+    uint256 public worldIdRecoveryNonce;
 
     mapping(address => bool) public isHistoricalOrCurrentOgWallet;
+    mapping(bytes32 => bool) public usedRecoverySignals;
 
     event Locked(uint256 tokenId);
     event RailBWldFeeSplit(
@@ -78,6 +83,8 @@ contract TandaOriginIdeatorWldCovenant {
     error ErrTimelockPending();
     error ErrNothingToSweep();
     error ErrWorldIdUnset();
+    error ErrRecoveryNonceStale();
+    error ErrRecoverySignalReplay();
     error ErrTokenTransferFailed();
 
     constructor(address wldToken_, address worldId_, uint256 originPohNullifierHash_, uint256 externalNullifierHash_) {
@@ -185,21 +192,40 @@ contract TandaOriginIdeatorWldCovenant {
         emit OgBeneficiaryRotated(prev, next, false);
     }
 
+    /// @notice World ID PoH recovery of the OG beneficiary slot, replay-guarded.
+    /// @param newBeneficiary Fresh OG beneficiary bound into the verified signal.
+    /// @param expectedRecoveryNonce Must equal the current monotonic worldIdRecoveryNonce;
+    ///        the off-chain prover commits to this nonce in the proof's signal.
+    /// @param root World ID merkle root the proof is verified against.
+    /// @param proof World ID ZK proof over signalHash = uint256(keccak256(abi.encodePacked(
+    ///        newBeneficiary, expectedRecoveryNonce))).
     function recoverOgBeneficiaryWithWorldId(
         address newBeneficiary,
+        uint256 expectedRecoveryNonce,
         uint256 root,
         uint256[8] calldata proof
     ) external {
         if (worldId == address(0)) revert ErrWorldIdUnset();
         if (newBeneficiary == address(0)) revert ErrZeroAddress();
+        if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
+
+        bytes32 recoverySignal = keccak256(abi.encodePacked(newBeneficiary, expectedRecoveryNonce));
+        if (usedRecoverySignals[recoverySignal]) revert ErrRecoverySignalReplay();
+
         IWorldIDVerifier(worldId).verifyProof(
             root,
             1,
-            uint256(uint160(newBeneficiary)),
+            uint256(recoverySignal),
             originPohNullifierHash,
             externalNullifierHash,
             proof
         );
+
+        usedRecoverySignals[recoverySignal] = true;
+        unchecked {
+            worldIdRecoveryNonce = expectedRecoveryNonce + 1;
+        }
+
         address prev = ogWldBeneficiary;
         ogWldBeneficiary = newBeneficiary;
         pendingOgBeneficiary = address(0);

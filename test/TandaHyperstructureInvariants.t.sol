@@ -45,16 +45,21 @@ contract MockERC20Wld {
 contract MockWorldIDVerifier {
     uint256 public expectedNullifier;
     uint256 public expectedRoot;
+    uint256 public expectedSignal;
 
     constructor(uint256 expectedNullifier_, uint256 expectedRoot_) {
         expectedNullifier = expectedNullifier_;
         expectedRoot = expectedRoot_;
     }
 
+    function setExpectedSignal(uint256 expectedSignal_) external {
+        expectedSignal = expectedSignal_;
+    }
+
     function verifyProof(
         uint256 root,
         uint256 groupId,
-        uint256,
+        uint256 signalHash,
         uint256 nullifierHash,
         uint256,
         uint256[8] calldata
@@ -62,6 +67,7 @@ contract MockWorldIDVerifier {
         require(groupId == 1, "group");
         require(root == expectedRoot, "root");
         require(nullifierHash == expectedNullifier, "nullifier");
+        require(signalHash == expectedSignal, "signal");
     }
 }
 
@@ -226,7 +232,8 @@ contract TandaHyperstructureInvariants {
         require(cov.tandaAllocationOf(nextOg) == 0, "0 tanda");
 
         uint256[8] memory proof;
-        cov.recoverOgBeneficiaryWithWorldId(zkOg, VALID_ROOT, proof);
+        wid.setExpectedSignal(uint256(keccak256(abi.encodePacked(zkOg, uint256(0)))));
+        cov.recoverOgBeneficiaryWithWorldId(zkOg, 0, VALID_ROOT, proof);
         require(cov.ogWldBeneficiary() == zkOg, "zk rotated");
         require(cov.isForbiddenAttestationSigner(zkOg), "zk forbidden");
         require(cov.isForbiddenAttestationSigner(founder), "founder still forbidden");
@@ -251,6 +258,58 @@ contract TandaHyperstructureInvariants {
         require(cov.NODE_QUORUM_WLD_BPS() == 9500, "9500bps");
         require(cov.IDEATOR_OG_WLD_BPS() + cov.NODE_QUORUM_WLD_BPS() == 10000, "sum");
         require(cov.tandaAllocationOf(cov.FOUNDER_POH_OG()) == 0, "0 tanda");
+    }
+
+    /// @notice CSO pre-deploy replay guard regression (card t_9d122204):
+    /// (a) valid first recovery succeeds, (b) replaying the same proof/signal
+    /// reverts, (c) a fresh proof for the next recovery succeeds.
+    function test_INV_OG_05_WldRecoveryNonceBoundSignalReplayGuard() public {
+        address firstOg = vm.addr(PK_D);
+        address secondOg = vm.addr(PK_E);
+        address founder = cov.FOUNDER_POH_OG();
+
+        require(cov.worldIdRecoveryNonce() == 0, "nonce starts at 0");
+        require(cov.ogWldBeneficiary() == founder, "founder holds torch");
+
+        // (a) valid first recovery succeeds; signal is bound to (newBeneficiary, nonce=0)
+        uint256[8] memory proof;
+        bytes32 firstSignal = keccak256(abi.encodePacked(firstOg, uint256(0)));
+        wid.setExpectedSignal(uint256(firstSignal));
+        cov.recoverOgBeneficiaryWithWorldId(firstOg, 0, VALID_ROOT, proof);
+        require(cov.ogWldBeneficiary() == firstOg, "first recovery rotated");
+        require(cov.worldIdRecoveryNonce() == 1, "nonce advanced");
+        require(cov.usedRecoverySignals(firstSignal), "signal marked used");
+        require(cov.isForbiddenAttestationSigner(firstOg), "first Og forbidden");
+
+        // (b1) verbatim replay of the first recovery (stale nonce) must revert
+        (bool staleReplay,) = address(cov).call(
+            abi.encodeWithSelector(
+                cov.recoverOgBeneficiaryWithWorldId.selector,
+                firstOg, uint256(0), VALID_ROOT, proof
+            )
+        );
+        require(!staleReplay, "stale-nonce replay must revert");
+
+        // (b2) the same proof replayed under the fresh nonce must revert: the
+        // bound verifier signal no longer matches the proof's signal commitment
+        (bool signalReplay,) = address(cov).call(
+            abi.encodeWithSelector(
+                cov.recoverOgBeneficiaryWithWorldId.selector,
+                firstOg, uint256(1), VALID_ROOT, proof
+            )
+        );
+        require(!signalReplay, "replayed proof under fresh nonce must revert");
+        require(cov.ogWldBeneficiary() == firstOg, "beneficiary unchanged after replay");
+        require(cov.worldIdRecoveryNonce() == 1, "nonce unchanged after replay");
+
+        // (c) fresh proof for the next recovery succeeds at nonce=1
+        bytes32 secondSignal = keccak256(abi.encodePacked(secondOg, uint256(1)));
+        wid.setExpectedSignal(uint256(secondSignal));
+        cov.recoverOgBeneficiaryWithWorldId(secondOg, 1, VALID_ROOT, proof);
+        require(cov.ogWldBeneficiary() == secondOg, "second recovery rotated");
+        require(cov.worldIdRecoveryNonce() == 2, "nonce advanced twice");
+        require(cov.isForbiddenAttestationSigner(secondOg), "second Og forbidden");
+        require(cov.isForbiddenAttestationSigner(firstOg), "first Og still forbidden");
     }
 
     function testFuzz_RailBWldSplitConservation(uint8 tierSeed, uint96 extraAllowance) public {
