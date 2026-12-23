@@ -33,7 +33,7 @@ archived in `docs/DEPLOY_STATE.json`.
 
 ## Reporting a vulnerability
 
-Email **support@fluxnimbusai.com** with:
+Email **tandabill-support@agentmail.to** with:
 
 - the affected surface (contract function, router/factory path, indexer route,
   or engine routine) and exact reproduction coordinates

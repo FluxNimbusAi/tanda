@@ -62,7 +62,7 @@ Reward depth and honesty rather than superficial clicks:
 | 12 | `#50` | Weekly Kaizen triad: `oversight --all-repos` + `--kaizen-report` + `is-agentic` delta check | `vpg_users` + `CIC Guru` |
 
 ### Tier P1 — Next 10 (Stage After First `50` Organic Settled Circles)
-- `#14` World App Mini App Store keyword/screenshot refresh (`app_d3f03e8bce15b7c4580069bf4ea882c2`).
+- `#14` World App Mini App Store keyword/screenshot refresh (`app_e691f66620f3537878f639160a0e31f7`).
 - `#20`, `#22` Group-trip / roommate split micro-guides & physical meetup coaster packs.
 - `#21` Cross-border `B1–B5` Fair Comfort pre-split check prompt inside organizer flow.
 - `#26`, `#28`, `#29` Developer walkthroughs on `Permit2` bounds (`SC1–SC10`), `curl` MCP examples, and zero-API RPC architecture.

@@ -14,8 +14,8 @@
     "mcp_endpoint": "https://fluxnimbusai.com/mcp",
     "server_json_source": "https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json",
     "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
-    "support_email": "support@fluxnimbusai.com",
-    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "support_email": "tandabill-support@agentmail.to",
+    "world_miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
     "chain_id": 480,
     "protocol_fee_usd": "0.00",
     "settlement_tokens": [
@@ -134,7 +134,7 @@
     {
       "id": "world-miniapp-store",
       "priority": "P1_SCALE",
-      "target": "World App Mini App Store Metadata (app_d3f03e8bce15b7c4580069bf4ea882c2)",
+      "target": "World App Mini App Store Metadata (app_e691f66620f3537878f639160a0e31f7)",
       "channel_number": 14,
       "method": "World Developer Portal (update post-review only)",
       "keywords": [

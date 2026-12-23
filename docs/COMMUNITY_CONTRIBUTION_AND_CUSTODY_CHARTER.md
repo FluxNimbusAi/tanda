@@ -42,6 +42,6 @@ Contributions count only when backed by verifiable evidence and Swarm verificati
 
 > **Open Contributions, Guarded Core:** Anyone may propose improvements, submit evidence, and earn TandaHBS recognition plus public changelog credit. **FluxNimbusAi permanently owns and safeguards all core repositories, operational keys, production deployment tokens, signing keys, and merge approvals.**
 
-1. **Key & Code Airlock:** No contributor form, GitHub issue, PR comment, or email to `support@fluxnimbusai.com` may ever request keys, `.env*` secrets, merge bypasses, or elevated privileges. `scripts/contribution_tracker.py` enforces deterministic Gate-0 airlock screening (`KEY_CUSTODY_BOUNDARY_DENY` and `PROMPT_INJECTION_QUARANTINE`).
+1. **Key & Code Airlock:** No contributor form, GitHub issue, PR comment, or email to `tandabill-support@agentmail.to` may ever request keys, `.env*` secrets, merge bypasses, or elevated privileges. `scripts/contribution_tracker.py` enforces deterministic Gate-0 airlock screening (`KEY_CUSTODY_BOUNDARY_DENY` and `PROMPT_INJECTION_QUARANTINE`).
 2. **Two-Tier Adjudication:** Every code or ledger change requires `Executed-By != Adjudicated-By`, 64-hex `Receipt-SHA256` verification, and standard provenance checks (`provenance-gate`).
 3. **Calm Response SLA (`<= 24h`):** Legitimate non-quarantined submissions receive a clear, appreciative acknowledgment (`tanda-contributions/v1` draft response) citing concrete verification status, live Issue/PR tracking, and sovereign custody boundaries.
