@@ -11,9 +11,9 @@
  },
  "zero_fee_mvp": true,
  "fee_honesty_law": "contracts are fee-free MVP at main tip (FastTandaBillV2.sol L28); present-tense fee strings (12c/$5) are banned; River copy may be design-direction only until R7 ships",
- "miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+ "miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
  "retired_miniapp_ids": [
-  "app_e691f66620f3537878f639160a0e31f7",
+  "app_d3f03e8bce15b7c4580069bf4ea882c2",
   "app_037888545fd6af21d686a535524c0e11"
  ],
  "claim_fn": "claimSettlement()",
@@ -44,14 +44,18 @@
  "archive_exempt_prefixes": [
   "bridge/v2_bundle_20261205/",
   "bridge/v3_bundle_20261205/",
-  "bridge/v5_bundle_20261205/"
+  "bridge/v5_bundle_20261205/",
+  "bridge/v3_flagship_drop_20261206/",
+  "sandbox/tandabill-v3-flagship/"
  ],
  "archive_exempt_files": [
   "docs/TANDAHBS_VOCABULARY_LOCK.md",
   "docs/TANDA_RIVER_COPY_WATERMARK.md",
   "docs/VALUE_ADD_RESEARCH_2026-11-16.md",
   "docs/V2_MINIAPP_UX_POLISH_TICKET.md",
-  "docs/adr/ADR-0012-worldid-key-rotation-20261126.md"
+  "docs/STEP6_PORTAL_ONEPAGER_20261208.md",
+  "docs/adr/ADR-0012-worldid-key-rotation-20261126.md",
+  "docs/adr/ADR-0014-mainnet-deploy-package-20261127.md"
  ],
  "allowlist_law": "a banned-term hit is legal ONLY inside a sentence matching an allowlist pattern (law-describing/meta reference) or an explicit pre-lock archive path; bridge/v6_bundle_20261206/ is NEVER exempt",
  "required_where_present": {
@@ -66,6 +70,6 @@
   "bridge/v6_bundle_20261206",
   "scripts"
  ],
- "support_email": "support@fluxnimbusai.com",
- "support_email_law": "public canonical = support@fluxnimbusai.com; agentmail.to is internal intake pipe only"
+ "support_email": "tandabill-support@agentmail.to",
+ "support_email_law": "public security intake = tandabill-support@agentmail.to (live MX verified); support@fluxnimbusai.com retired pending MX setup"
 }

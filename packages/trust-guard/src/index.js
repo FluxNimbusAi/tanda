@@ -433,6 +433,15 @@ export const DEFAULT_ACTIVE_ISSUERS = Object.freeze([NIMBUS_ACTIVE_ISSUER]);
 /** Standby issuers held outside DEFAULT_ACTIVE_ISSUERS until explicit activation. */
 export const STANDBY_ISSUERS = Object.freeze([FLUX_STANDBY_ISSUER]);
 
+/** Ratified Epoch-1 production burn-and-replace attester (vault_1a09acffeb5d, 0 TANDA). */
+export const EPOCH1_ATTESTER_ISSUER = "0x9a59fD7274084429fA11EA5575C509a7682062B3";
+
+/** Production active issuer allowlist spanning TORCH #1 and ratified Epoch-1 attester. */
+export const PRODUCTION_ACTIVE_ISSUERS = Object.freeze([
+  NIMBUS_ACTIVE_ISSUER,
+  EPOCH1_ATTESTER_ISSUER,
+]);
+
 /** delegationDepth is an integer in 0..3. */
 export const MAX_DELEGATION_DEPTH = 3;
 
