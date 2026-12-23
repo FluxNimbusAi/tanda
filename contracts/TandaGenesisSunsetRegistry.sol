@@ -186,7 +186,12 @@ contract TandaGenesisSunsetRegistry {
     struct QuorumProof {
         address[] signers;
         bytes[] sigs;
+        bytes32[][] merkleProofs;
     }
+
+    uint256 public quorumRotationNonce;
+
+    error ErrInvalidQuorumMerkleProof();
 
     function rotateParadisoQuorumRoot(
         bytes32 newRoot,
@@ -198,37 +203,66 @@ contract TandaGenesisSunsetRegistry {
         if (newRoot == bytes32(0)) revert ErrInvalidRoot();
         if (newClusterCount < MIN_ACT1_CLUSTERS) revert ErrInsufficientClusters();
 
+        bytes32 prev = paradisoQuorumRoot;
+        uint256 currentNonce = quorumRotationNonce;
         bytes32 digest = keccak256(
             abi.encode(
                 "ROTATE_PARADISO_QUORUM",
-                paradisoQuorumRoot,
+                prev,
                 newRoot,
                 newClusterCount,
+                currentNonce,
                 block.chainid,
                 address(this)
             )
         );
-        _verifyUniqueQuorum(digest, oldQuorum, quorumThreshold(paradisoClusterCount));
-        _verifyUniqueQuorum(digest, newQuorum, quorumThreshold(newClusterCount));
+        _verifyUniqueQuorum(digest, oldQuorum, prev, quorumThreshold(paradisoClusterCount));
+        _verifyUniqueQuorum(digest, newQuorum, newRoot, quorumThreshold(newClusterCount));
 
-        bytes32 prev = paradisoQuorumRoot;
+        unchecked {
+            quorumRotationNonce = currentNonce + 1;
+        }
         paradisoQuorumRoot = newRoot;
         paradisoClusterCount = newClusterCount;
         emit ParadisoQuorumRootRotated(prev, newRoot, newClusterCount);
     }
 
+    function _verifyMerkleProof(
+        bytes32[] calldata proof,
+        bytes32 root,
+        bytes32 leaf
+    ) internal pure returns (bool) {
+        bytes32 computed = leaf;
+        for (uint256 i = 0; i < proof.length; ) {
+            bytes32 elem = proof[i];
+            if (computed <= elem) {
+                computed = keccak256(abi.encodePacked(computed, elem));
+            } else {
+                computed = keccak256(abi.encodePacked(elem, computed));
+            }
+            unchecked {
+                ++i;
+            }
+        }
+        return computed == root;
+    }
+
     function _verifyUniqueQuorum(
         bytes32 digest,
         QuorumProof calldata q,
+        bytes32 expectedRoot,
         uint256 required
     ) internal view {
         uint256 n = q.signers.length;
-        if (n < required || n != q.sigs.length) revert ErrQuorumNotMet();
+        if (n < required || n != q.sigs.length || n != q.merkleProofs.length) revert ErrQuorumNotMet();
         address prev = address(0);
         for (uint256 i = 0; i < n; ) {
             address s = q.signers[i];
             if (s <= prev) revert ErrDuplicateOrUnsortedSigner();
             if (isTombstoned[s]) revert ErrGenesisKeyTombstoned();
+            if (!_verifyMerkleProof(q.merkleProofs[i], expectedRoot, keccak256(abi.encodePacked(s)))) {
+                revert ErrInvalidQuorumMerkleProof();
+            }
             if (!_isValidSig(s, digest, q.sigs[i])) revert ErrInvalidSignature();
             prev = s;
             unchecked {

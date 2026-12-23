@@ -233,7 +233,7 @@ contract TandaHyperstructureInvariants {
         require(cov.tandaAllocationOf(nextOg) == 0, "0 tanda");
 
         uint256[8] memory proof;
-        wid.setExpectedSignal(uint256(keccak256(abi.encodePacked(zkOg, uint256(0)))));
+        wid.setExpectedSignal(cov.computeRecoverySignalHash(zkOg, 0));
         cov.recoverOgBeneficiaryWithWorldId(zkOg, 0, VALID_ROOT, proof);
         require(cov.ogWldBeneficiary() == zkOg, "zk rotated");
         require(cov.isForbiddenAttestationSigner(zkOg), "zk forbidden");
@@ -275,7 +275,7 @@ contract TandaHyperstructureInvariants {
         // (a) valid first recovery succeeds; signal is bound to (newBeneficiary, nonce=0)
         uint256[8] memory proof;
         bytes32 firstSignal = keccak256(abi.encodePacked(firstOg, uint256(0)));
-        wid.setExpectedSignal(uint256(firstSignal));
+        wid.setExpectedSignal(cov.computeRecoverySignalHash(firstOg, 0));
         cov.recoverOgBeneficiaryWithWorldId(firstOg, 0, VALID_ROOT, proof);
         require(cov.ogWldBeneficiary() == firstOg, "first recovery rotated");
         require(cov.worldIdRecoveryNonce() == 1, "nonce advanced");
@@ -304,8 +304,7 @@ contract TandaHyperstructureInvariants {
         require(cov.worldIdRecoveryNonce() == 1, "nonce unchanged after replay");
 
         // (c) fresh proof for the next recovery succeeds at nonce=1
-        bytes32 secondSignal = keccak256(abi.encodePacked(secondOg, uint256(1)));
-        wid.setExpectedSignal(uint256(secondSignal));
+        wid.setExpectedSignal(cov.computeRecoverySignalHash(secondOg, 1));
         cov.recoverOgBeneficiaryWithWorldId(secondOg, 1, VALID_ROOT, proof);
         require(cov.ogWldBeneficiary() == secondOg, "second recovery rotated");
         require(cov.worldIdRecoveryNonce() == 2, "nonce advanced twice");
@@ -376,31 +375,82 @@ contract TandaHyperstructureInvariants {
         require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps intact");
     }
 
+    function _hashPair(bytes32 a, bytes32 b) internal pure returns (bytes32) {
+        return a <= b ? keccak256(abi.encodePacked(a, b)) : keccak256(abi.encodePacked(b, a));
+    }
+
     function test_INV_SUNSET_07_DualHandshakeQuorumRotation() public {
         _etchGenesisMockSigners();
-        bytes32 oldRoot = keccak256("root-v1");
-        bytes32 newRoot = keccak256("root-v2");
-        reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, oldRoot, hex"", hex"");
-
-        bytes32 digest = keccak256(
-            abi.encode("ROTATE_PARADISO_QUORUM", oldRoot, newRoot, uint256(3), block.chainid, address(reg))
-        );
         uint256 pk0 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_A : PK_B;
         uint256 pk1 = vm.addr(PK_A) < vm.addr(PK_B) ? PK_B : PK_A;
+        address s0 = vm.addr(pk0);
+        address s1 = vm.addr(pk1);
+
+        bytes32 leaf0 = keccak256(abi.encodePacked(s0));
+        bytes32 leaf1 = keccak256(abi.encodePacked(s1));
+        bytes32 oldRoot = _hashPair(leaf0, leaf1);
+        bytes32 newRoot = oldRoot;
+
+        reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, oldRoot, hex"", hex"");
+        require(reg.quorumRotationNonce() == 0, "nonce0");
+
+        bytes32 digest = keccak256(
+            abi.encode("ROTATE_PARADISO_QUORUM", oldRoot, newRoot, uint256(3), uint256(0), block.chainid, address(reg))
+        );
 
         address[] memory signers = new address[](2);
         bytes[] memory sigs = new bytes[](2);
-        signers[0] = vm.addr(pk0);
-        signers[1] = vm.addr(pk1);
+        bytes32[][] memory merkleProofs = new bytes32[][](2);
+        signers[0] = s0;
+        signers[1] = s1;
         sigs[0] = _packSig(pk0, digest);
         sigs[1] = _packSig(pk1, digest);
+        merkleProofs[0] = new bytes32[](1);
+        merkleProofs[0][0] = leaf1;
+        merkleProofs[1] = new bytes32[](1);
+        merkleProofs[1][0] = leaf0;
 
         TandaGenesisSunsetRegistry.QuorumProof memory proof = TandaGenesisSunsetRegistry.QuorumProof({
             signers: signers,
-            sigs: sigs
+            sigs: sigs,
+            merkleProofs: merkleProofs
         });
         reg.rotateParadisoQuorumRoot(newRoot, 3, proof, proof);
         require(reg.paradisoQuorumRoot() == newRoot, "root rotated");
+        require(reg.quorumRotationNonce() == 1, "nonce1");
+
+        // Replaying the same rotation proof with stale nonce=0 must revert
+        (bool replayOk,) = address(reg).call(
+            abi.encodeWithSelector(reg.rotateParadisoQuorumRoot.selector, newRoot, uint256(3), proof, proof)
+        );
+        require(!replayOk, "stale quorum rotation must revert");
+
+        // Non-member EOA quorum with invalid Merkle proof must revert
+        bytes32 nextDigest = keccak256(
+            abi.encode("ROTATE_PARADISO_QUORUM", newRoot, keccak256("root-v3"), uint256(3), uint256(1), block.chainid, address(reg))
+        );
+        address[] memory badSigners = new address[](2);
+        bytes[] memory badSigs = new bytes[](2);
+        bytes32[][] memory badProofs = new bytes32[][](2);
+        uint256 bp0 = vm.addr(PK_C) < vm.addr(PK_D) ? PK_C : PK_D;
+        uint256 bp1 = vm.addr(PK_C) < vm.addr(PK_D) ? PK_D : PK_C;
+        badSigners[0] = vm.addr(bp0);
+        badSigners[1] = vm.addr(bp1);
+        badSigs[0] = _packSig(bp0, nextDigest);
+        badSigs[1] = _packSig(bp1, nextDigest);
+        badProofs[0] = new bytes32[](1);
+        badProofs[0][0] = leaf1;
+        badProofs[1] = new bytes32[](1);
+        badProofs[1][0] = leaf0;
+        TandaGenesisSunsetRegistry.QuorumProof memory badProof = TandaGenesisSunsetRegistry.QuorumProof({
+            signers: badSigners,
+            sigs: badSigs,
+            merkleProofs: badProofs
+        });
+        (bool forgedOk,) = address(reg).call(
+            abi.encodeWithSelector(reg.rotateParadisoQuorumRoot.selector, keccak256("root-v3"), uint256(3), badProof, proof)
+        );
+        require(!forgedOk, "non-member quorum must revert");
     }
 
     function _assertNoRoleOrUpgradeSelector(address target) internal {
@@ -457,5 +507,36 @@ contract TandaHyperstructureInvariants {
             new TandaOriginIdeatorWldCovenant(address(0), address(wid), OG_NULLIFIER, EXT_NULLIFIER);
         require(canonCov.wldToken() == canonCov.WORLD_CHAIN_WLD(), "chain480 binds canonical WLD");
         vm.chainId(31337);
+    }
+
+    function test_INV_OG_07_Bn254SignalFieldBoundTaskNonceAndPrincipalSeparation() public {
+        uint256 snarkScalarField = 21888242871839275222246405745257275088548364400416034343698204186575808495617;
+        uint256 shifted = cov.computeRecoverySignalHash(address(type(uint160).max), type(uint256).max);
+        require(shifted < snarkScalarField, "signal must fit BN254 scalar field");
+
+        address payer = vm.addr(PK_A);
+        address node = vm.addr(PK_B);
+        bytes32 nonce = keccak256("task-nonce-replay-test");
+        wld.mint(payer, 4e15);
+        vm.prank(payer);
+        wld.approve(address(cov), 4e15);
+        vm.prank(payer);
+        cov.settleRailBWldPull(1, 2e15, node, nonce);
+        vm.prank(payer);
+        (bool replayTask,) = address(cov).call(
+            abi.encodeWithSelector(cov.settleRailBWldPull.selector, uint8(1), uint256(2e15), node, nonce)
+        );
+        require(!replayTask, "replayed x402TaskNonce must revert");
+
+        address founder = cov.FOUNDER_POH_OG();
+        address[3] memory principals = [cov.NIMBUS_ACTIVE(), cov.FLUX_STANDBY(), cov.MASTER_WALLET()];
+        for (uint256 i = 0; i < 3; i++) {
+            require(cov.isForbiddenOgCandidate(principals[i]), "principal forbidden");
+            vm.prank(founder);
+            (bool propOk,) = address(cov).call(
+                abi.encodeWithSelector(cov.proposeOgBeneficiary.selector, principals[i])
+            );
+            require(!propOk, "must reject principal beneficiary proposal");
+        }
     }
 }

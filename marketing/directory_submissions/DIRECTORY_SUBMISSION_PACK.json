@@ -40,7 +40,7 @@
       "method": "Standalone CLI (owner GitHub auth)",
       "command": "cd fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish",
       "payload_file": "fluxnimbusai-web/server.json",
-      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau — Free 6-chain wallet trust oracle and non-custodial USDC/WLD escrow advisor for AI agents."
+      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 6-chain wallet trust oracle and non-custodial USDC/WLD escrow advisor for AI agents."
     },
     {
       "id": "awesome-mcp-servers",
