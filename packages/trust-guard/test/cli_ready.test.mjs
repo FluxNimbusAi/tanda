@@ -1,5 +1,5 @@
 /**
- * CLI 'ready' starter subcommand tests (Wave CEO-3E, card t_9d122222).
+ * CLI 'ready' starter subcommand tests (Wave CEO-3E).
  *
  * Drives the real package binary (bin/cli.mjs) as a subprocess so the
  * dispatcher wiring, usage text, and exit codes are covered end to end.

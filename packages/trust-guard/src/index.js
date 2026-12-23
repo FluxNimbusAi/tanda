@@ -1158,7 +1158,7 @@ export {
 } from "./mpot_triad.mjs";
 
 // ---------------------------------------------------------------------------
-// Wave CEO-3E ready starter (card t_9d122222): zero-RPC ReadyHeartbeatV1
+// Wave CEO-3E ready starter : zero-RPC ReadyHeartbeatV1
 // EIP-712 builder/verifier and the tandapoc-epochs epochPipelineRoot
 // (TSE-P2-RT) verifier. Single sourced from the dedicated modules.
 // ---------------------------------------------------------------------------

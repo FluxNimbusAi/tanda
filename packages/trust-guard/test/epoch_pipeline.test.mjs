@@ -1,6 +1,6 @@
 /**
  * tandapoc-epochs.json epochPipelineRoot (TSE-P2-RT) verifier tests
- * (Wave CEO-3E, card t_9d122222).
+ * (Wave CEO-3E).
  *
  * The repo ships no epochs fixture inside packages/trust-guard, so these
  * tests define the manifest contract locally: a well-formed content root

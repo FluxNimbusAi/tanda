@@ -1,6 +1,6 @@
 /**
  * ReadyHeartbeatV1 zero-RPC EIP-712 builder/verifier tests
- * (Wave CEO-3E, card t_9d122222).
+ * (Wave CEO-3E).
  *
  * Scope contract: the ready heartbeat lane is off-chain only. These tests
  * drive the builder/verifier round trip, the 15-minute lease slot rule,

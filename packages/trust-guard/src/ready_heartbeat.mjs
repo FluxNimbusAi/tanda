@@ -1,7 +1,7 @@
 // Law S0 clean: zero Unicode dashes, zero private constants.
 /**
  * ReadyHeartbeatV1: zero-RPC EIP-712 builder and verifier for the
- * off-chain agent readiness heartbeat (Wave CEO-3E, card t_9d122222).
+ * off-chain agent readiness heartbeat (Wave CEO-3E).
  *
  * Zero-RPC contract: every function in this module is pure local
  * computation. No provider, no fetch, no chain reads, zero L2 gas.
