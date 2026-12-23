@@ -25,6 +25,9 @@ interface IWorldIDVerifier {
 ///      signals revert (CSO pre-deploy replay guard, card t_9d122204).
 contract TandaOriginIdeatorWldCovenant {
     address public constant FOUNDER_POH_OG = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
+    address public constant NIMBUS_ACTIVE = 0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1;
+    address public constant FLUX_STANDBY = 0x3339c511143da4c1654d6a5210A1BBACFa10e1f3;
+    address public constant MASTER_WALLET = 0x881D8EF5174CC57393120a9B798462F96d107975;
     address public constant WORLD_CHAIN_WLD = 0x2cFc85d8E48F8EAB294be644d9E25C3030863003;
     address public constant WORLD_CHAIN_USDC = 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1;
 
@@ -58,6 +61,7 @@ contract TandaOriginIdeatorWldCovenant {
 
     mapping(address => bool) public isHistoricalOrCurrentOgWallet;
     mapping(bytes32 => bool) public usedRecoverySignals;
+    mapping(bytes32 => bool) public consumedX402TaskNonces;
 
     event Locked(uint256 tokenId);
     event RailBWldFeeSplit(
@@ -78,6 +82,8 @@ contract TandaOriginIdeatorWldCovenant {
     error ErrInvalidGrossAmount();
     error ErrZeroAddress();
     error ErrZeroNonce();
+    error ErrTaskNonceReplayed();
+    error ErrForbiddenPrincipalBeneficiary();
     error ErrSoulboundTorchLocked();
     error ErrNotOgBeneficiary();
     error ErrNotPendingBeneficiary();
@@ -147,6 +153,15 @@ contract TandaOriginIdeatorWldCovenant {
         return isHistoricalOrCurrentOgWallet[wallet];
     }
 
+    function isForbiddenOgCandidate(address candidate) public pure returns (bool) {
+        return candidate == NIMBUS_ACTIVE || candidate == FLUX_STANDBY || candidate == MASTER_WALLET;
+    }
+
+    /// @notice Semaphore/World ID ByteHasher.hashToField (>> 8) keeps signal strictly < SNARK_SCALAR_FIELD.
+    function computeRecoverySignalHash(address newBeneficiary, uint256 recoveryNonce) public pure returns (uint256) {
+        return uint256(keccak256(abi.encodePacked(newBeneficiary, recoveryNonce))) >> 8;
+    }
+
     function settleRailBWldPull(
         uint8 tier,
         uint256 expectedGrossWei,
@@ -157,6 +172,8 @@ contract TandaOriginIdeatorWldCovenant {
         if (grossWei != expectedGrossWei) revert ErrInvalidGrossAmount();
         if (nodeRecipient == address(0)) revert ErrZeroAddress();
         if (x402TaskNonce == bytes32(0)) revert ErrZeroNonce();
+        if (consumedX402TaskNonces[x402TaskNonce]) revert ErrTaskNonceReplayed();
+        consumedX402TaskNonces[x402TaskNonce] = true;
 
         uint256 ogWei = (grossWei * IDEATOR_OG_WLD_BPS) / BPS_DENOMINATOR;
         uint256 nodeWei = grossWei - ogWei;
@@ -184,6 +201,7 @@ contract TandaOriginIdeatorWldCovenant {
     function proposeOgBeneficiary(address nextBeneficiary) external {
         if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
         if (nextBeneficiary == address(0)) revert ErrZeroAddress();
+        if (isForbiddenOgCandidate(nextBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
         pendingOgBeneficiary = nextBeneficiary;
         pendingActivationTime = block.timestamp + TIMELOCK_DELAY_SECONDS;
         emit OgBeneficiaryProposed(ogWldBeneficiary, nextBeneficiary, pendingActivationTime);
@@ -201,13 +219,7 @@ contract TandaOriginIdeatorWldCovenant {
         emit OgBeneficiaryRotated(prev, next, false);
     }
 
-    /// @notice World ID PoH recovery of the OG beneficiary slot, replay-guarded.
-    /// @param newBeneficiary Fresh OG beneficiary bound into the verified signal.
-    /// @param expectedRecoveryNonce Must equal the current monotonic worldIdRecoveryNonce;
-    ///        the off-chain prover commits to this nonce in the proof's signal.
-    /// @param root World ID merkle root the proof is verified against.
-    /// @param proof World ID ZK proof over signalHash = uint256(keccak256(abi.encodePacked(
-    ///        newBeneficiary, expectedRecoveryNonce))).
+    /// @notice World ID PoH recovery of the OG beneficiary slot, replay-guarded and BN254-field-bounded.
     function recoverOgBeneficiaryWithWorldId(
         address newBeneficiary,
         uint256 expectedRecoveryNonce,
@@ -216,6 +228,7 @@ contract TandaOriginIdeatorWldCovenant {
     ) external {
         if (worldId == address(0)) revert ErrWorldIdUnset();
         if (newBeneficiary == address(0)) revert ErrZeroAddress();
+        if (isForbiddenOgCandidate(newBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
         if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
 
         bytes32 recoverySignal = keccak256(abi.encodePacked(newBeneficiary, expectedRecoveryNonce));
@@ -224,7 +237,7 @@ contract TandaOriginIdeatorWldCovenant {
         IWorldIDVerifier(worldId).verifyProof(
             root,
             1,
-            uint256(recoverySignal),
+            uint256(recoverySignal) >> 8,
             originPohNullifierHash,
             externalNullifierHash,
             proof
