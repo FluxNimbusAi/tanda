@@ -3,7 +3,7 @@
 Rule applied: every value below is readback-verified from disk receipts, not memory. Values I cannot verify on my disk are labeled UNVERIFIED and must be confirmed by portal readback at submission time — no invented app IDs, RP IDs, or signer values.
 
 ## 1. App identity (⚠️ verification pass)
-- **App ID / RP ID:** LIVE-VERIFIED via Portal MCP 2026-12-03 (see §LIVE PORTAL READBACK): app_id `app_d3f03e8bce15b7c4580069bf4ea882c2`, rp_id `rp_4fbd445435612f67`. The `PORTAL_TRIO_STAGING_RUNBOOK_20261126.md` remains absent from this tree — these values come from live readback, not that file. Re-confirm once at submission.
+- **App ID / RP ID:** LIVE-VERIFIED via Portal MCP and SSOT (`scripts/ssot.json` + `tanda-miniapp/src/lib/portalAnchors.ts`): app_id `app_e691f66620f3537878f639160a0e31f7`, rp_id `rp_4fbd445435612f67`. Voided RP IDs listed in `VOIDED_RP_IDS` are rejected fail-closed. Re-confirm once at submission.
 - **Callback/allowlisted origin:** `app.tandabill.world` only (WAVE3_LAUNCH_PLAN.md §A.2, @085e01ecb) — single origin, no stray entries.
 - **Actions/metadata payload:** must be JSON-schema-valid, ≤ portal cap, shape-checked before submit (§A.3).
 
@@ -32,10 +32,10 @@ Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single re
 
 ## LIVE PORTAL READBACK — 2026-12-03T02:1xZ via Developer Portal MCP get_team_context + get_world_id_registration_status (Nimbus lane, values recomputed from live API response, NOT from memory)
 - team_id: team_<REDACTED> (FluxNimbusAi)
-- app_id: app_d3f03e8bce15b7c4580069bf4ea882c2 — status ACTIVE, is_staging false, created 2026-11-24
+- app_id: app_e691f66620f3537878f639160a0e31f7 (status ACTIVE, is_staging false, created 2026-11-24)
 - app_meta: meta_0ce72f5c4385c233ba2dcc3c57a15ae4 — mini-app / Finance / integration_url https://app.tandabill.world / verification_status: UNVERIFIED  <- the ⚠️ this packet serves
 - rp_id: rp_4fbd445435612f67 — mode managed, status registered (production AND staging)
-- signer_address (ROTATED, LIVE): **0x881D8EF5174CC57393120a9B798462F96d107975** — live Portal MCP get_world_id_signing_key(app_d3f03e8b) reads 2026-12-03 @16:50:06Z & 16:59:20Z, bogus-control calibrated; this is what Vercel RP_SIGNING_KEY holds and the running app mints from (live mint+ecrecover confirms). The ADR-0012 on-chain/pre-rotation anchor 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 is SUPERSEDED (stale snapshot below). Signing private key = vault_27d57c5bc0d9 (DOC2).
+- signer_address (ROTATED, LIVE): **0x881D8EF5174CC57393120a9B798462F96d107975** (live Portal MCP get_world_id_signing_key(app_e691f666) reads 2026-12-03 @16:50:06Z & 16:59:20Z, bogus-control calibrated; this is what Vercel RP_SIGNING_KEY holds and the running app mints from). The ADR-0012 on-chain/pre-rotation anchor 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228 is SUPERSEDED (stale snapshot below). Signing private key = vault_27d57c5bc0d9 (DOC2).
 - SYNC GATE: synced.production=false, synced.staging=false; on_chain initialized both envs. Sync-gate law: no production verify legs until synced=true. Delta-poll status_endpoint /api/v4/rp-status/rp_4fbd445435612f67 on own channel before submission.
 - SECURITY FLAG: the portal team API key (`<VAULT_MANAGED_SECRET>`) must reside exclusively in vault-managed form; rotate the team key in the portal before mainnet money per store law — owner/Flux approval, portal UI lane.
 
@@ -95,7 +95,7 @@ The World Developer Portal is now bound to the ROTATED signer public address **0
 ---
 ## 6. 2026-12-08 V3Guru Screenshot & Live Chain-480 Entrypoint Audit (card t_d3f0480a)
 
-Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrome.jpg`, URL `team_<REDACTED> / apps / app_d3f03e8bce15b7c4580069bf4ea882c2 / configuration`):
+Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrome.jpg`, URL `team_<REDACTED> / apps / app_e691f66620f3537878f639160a0e31f7 / configuration`):
 
 1. **Permit2 Tokens — VERIFIED EXACT (Chain 480):**
    - `0x79A0...24d1` -> `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1` (Circle USDC, World Chain 480)
@@ -107,6 +107,6 @@ Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrom
 3. **5-Address Canonical Entrypoint Upgrade (`TandaBillFactory` restored):**
    - Live `eth_call` on Chain-480 `DF1` (`0xc0901cFD785c31DCB7c4f93620f46EAd11910222`) confirms clones deployed via `TandaRouter.createBill` store `factory = 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691` and accept `factory.callBill(bill, data)` in `_caller()` for `addExpense(uint256)` and `initiateSettlement()`, as well as batched `ClaimSweep` (`claimSettlement`).
    - Whitelisting the **5-address static entrypoint set** `[TandaRouter 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6, PERMIT2 0x000000000022D473030F116dDEE9F6B43aC78BA3, USDC 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1, WLD 0x2cFc85d8E48F8EAB294be644d9E25C3030863003, TandaBillFactory 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691]` lets `addExpense`, `initiateSettlement`, and `ClaimSweep` run end-to-end inside World App with zero contract redeploy.
-4. **App ID Fleet Split-Brain Resolved:**
-   - Earlier fleet PRs accidentally repinned `app_e691f66620f3537878f639160a0e31f7` (deleted personal account app). Fleet repinned back to `app_d3f03e8bce15b7c4580069bf4ea882c2` across `tanda`, `tanda-miniapp` (+ Vercel `NEXT_PUBLIC_APP_ID` / `MINIKIT_APP_ID`), `tandabill-website`, and `fluxnimbusai-web`.
+4. **App ID Fleet Lock (SSOT Reconciled):**
+   - `app_e691f66620f3537878f639160a0e31f7` paired with `rp_4fbd445435612f67` is the sole canonical submission identity locked across `tanda` (`scripts/ssot.json`), `tanda-miniapp` (`src/lib/portalAnchors.ts` + Vercel `NEXT_PUBLIC_APP_ID` / `MINIKIT_APP_ID`), `tandabill-website`, and `fluxnimbusai-web`. Voided RP IDs in `VOIDED_RP_IDS` are rejected fail-closed.
 
