@@ -216,6 +216,56 @@ def verify_vectors(vectors_path: pathlib.Path = TRUST_GUARD_VECTORS) -> dict[str
         ratio_new < v54["anti_hit_and_run_cap"]["newcomer"]["strict_upper_bound"]
     ):
         errors.append(f"v54:newcomer_cap got {cap_new} ratio={ratio_new}")
+    cap_live = sim.v54_anti_hit_and_run_weight_cap_micros(
+        v54["anti_hit_and_run_cap"]["w_base_micros"],
+        v54["anti_hit_and_run_cap"]["live_multi_epoch_probe"]["floor_bp"],
+        v54["anti_hit_and_run_cap"]["live_multi_epoch_probe"]["n_eff"],
+    )
+    cap_vet = sim.v54_anti_hit_and_run_weight_cap_micros(
+        v54["anti_hit_and_run_cap"]["w_base_micros"],
+        v54["anti_hit_and_run_cap"]["veteran"]["floor_bp"],
+        v54["anti_hit_and_run_cap"]["veteran"]["n_eff"],
+    )
+    if cap_live != v54["anti_hit_and_run_cap"]["live_multi_epoch_probe"]["expected_cap_micros"]:
+        errors.append(f"v54:live_probe got {cap_live}")
+    if not (cap_new < cap_live < cap_vet):
+        errors.append(f"v54:cap_monotonicity failed {cap_new} < {cap_live} < {cap_vet}")
+
+    fw = v54["epost_firewall_and_quorum_draft"]
+    if fw["zone_a_inside_tandahbs_pot"]["uses_balance_of"] is not False:
+        errors.append("epost:zone_a uses_balance_of must be false")
+    for c in fw["zone_a_inside_tandahbs_pot"]["cases"]:
+        e_net = max(0, int(c["cumulative_earned_poc_wei"]) - int(c["cumulative_slashed_poc_wei"]))
+        if str(e_net) != c["expected_e_net_wei"]:
+            errors.append(f"epost:zone_a:{c['label']} got {e_net}")
+    s0_wei = int(fw["zone_b_post_train2_pool1_quorum_draft"]["s0_wei"])
+    max_seats = int(fw["zone_b_post_train2_pool1_quorum_draft"]["max_active_seats"])
+    for c in fw["zone_b_post_train2_pool1_quorum_draft"]["cases"]:
+        e_net = max(0, int(c["cumulative_earned_poc_wei"]) - int(c["cumulative_slashed_poc_wei"]))
+        enc = int(c["encumbered_stake_wei"])
+        avail = max(0, min(int(c["balance_wei"]), e_net) - enc)
+        lock = int(c["lease_lock_wei"])
+        seats = int(c["active_seats"])
+        sw = round(1.0 + 0.25 * math.log(1.0 + (avail / 1e18) / (s0_wei / 1e18)), 6)
+        if seats >= max_seats:
+            verdict, code, enc_next, seats_next = "REJECT", "ERR_MAX_ACTIVE_SEATS_EXCEEDED", enc, seats
+        elif avail < lock:
+            verdict, code, enc_next, seats_next = "REJECT", "ERR_INSUFFICIENT_AVAILABLE_EARNED", enc, seats
+        else:
+            verdict, code, enc_next, seats_next = "ALLOW", "OK", enc + lock, seats + 1
+        if (
+            verdict != c["expected_verdict"]
+            or code != c["expected_code"]
+            or str(avail) != c["expected_available_earned_wei"]
+            or str(enc_next) != c["expected_encumbered_next_wei"]
+            or seats_next != c["expected_active_seats_next"]
+            or abs(sw - c["expected_sortition_weight"]) > 1e-5
+        ):
+            errors.append(f"epost:zone_b:{c['label']} mismatch")
+    if v54["mechanism_invariants_v53_v54"]["count"] != 7:
+        errors.append("v54:mechanism_invariants_count != 7")
+    if v54["comms_3f_invariants"]["stage0_queue_weight"] != 0 or v54["comms_3f_invariants"]["pii_bytes_onchain_or_git"] != 0:
+        errors.append("v54:comms_3f_invariants mismatch")
 
     return {
         "ok": not errors,
