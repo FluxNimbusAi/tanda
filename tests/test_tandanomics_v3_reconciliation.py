@@ -455,7 +455,16 @@ class TestTandaNomicsV53BackpressureQuorumPool3(unittest.TestCase):
         for wallet in strict["gated_wallets"]:
             self.assertEqual(strict["allocations_tanda"][wallet], 0.0)
         self.assertGreater(strict["allocations_tanda"][active["wallet"]], 0.0)
-        self.assertAlmostEqual(strict["apbr_t_pct"], 100.0 * 7000.0 / 9000.0, places=12)
+        self.assertEqual(strict["apbr_t_pct"], 100.0)
+        self.assertEqual(strict["active_poc_share_t_pct"], 100.0)
+        self.assertAlmostEqual(strict["idle_usdc_ratio_pct"], 100.0 * 7000.0 / 9000.0, places=12)
+        default_gate = compute_pool3_active_contribution_gate(
+            [{"wallet": "53default00000000000000000000001", "balance_usdc": 500.0}],
+            budget_tanda=100.0,
+        )
+        self.assertTrue(default_gate["require_active_poc"])
+        self.assertEqual(default_gate["allocations_tanda"]["53default00000000000000000000001"], 0.0)
+        self.assertEqual(default_gate["apbr_t_pct"], 100.0)
         canary = compute_pool3_active_contribution_gate(
             [{"wallet": CANARY_HBAS[0], "balance_usdc": 999.0, "active_poc_count": 5}],
             require_active_poc=True,

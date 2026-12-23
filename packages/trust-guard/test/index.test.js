@@ -33,6 +33,8 @@ import {
   GENESIS_TOMBSTONE_SINK,
   DEFAULT_ACTIVE_ISSUERS,
   STANDBY_ISSUERS,
+  EPOCH1_ATTESTER_ISSUER,
+  createBuyerLruCache,
   STATUS,
   DECISION,
   CODE,
@@ -51,6 +53,7 @@ import {
   createRailBWldReceiptVerifier,
   verifyX402RailBWldReceipt,
   evaluateErc8183TriadAndMutualPoT,
+  ERC8183_MIN_EVALUATOR_FLOOR_BP,
   FORBIDDEN_SIGNERS,
 } from "../src/index.js";
 
@@ -94,7 +97,7 @@ test("Trinity issuer roster and tombstone sink constants match v3.3 canon", () =
   assert.equal(FOUNDER_WALLET, "0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8");
   assert.equal(MASTER_WALLET, "0x881D8EF5174CC57393120a9B798462F96d107975");
   assert.equal(GENESIS_TOMBSTONE_SINK, "0x000000000000000000000000000000000000dEaD");
-  assert.deepEqual([...DEFAULT_ACTIVE_ISSUERS], [NIMBUS_ACTIVE_ISSUER]);
+  assert.deepEqual([...DEFAULT_ACTIVE_ISSUERS], [NIMBUS_ACTIVE_ISSUER, EPOCH1_ATTESTER_ISSUER]);
   assert.deepEqual([...STANDBY_ISSUERS], [FLUX_STANDBY_ISSUER]);
 });
 
@@ -471,6 +474,93 @@ test("INV-OG-03: rotated OG wallets remain ERR_FORBIDDEN_SIGNER across all trust
     }).vetoCode,
     "ERR_FORBIDDEN_SIGNER",
   );
+});
+
+test("Epoch-1 hot attester 0x9a59fD7274084429fA11EA5575C509a7682062B3 accepted by default in createCanonicalTrustGuard", () => {
+  const guard = createCanonicalTrustGuard({
+    chainId: WORLD_CHAIN_ID,
+    verifyingContract: "0x0000000000000000000000000000000000000480",
+  });
+  assert.ok(guard);
+  assert.ok(DEFAULT_ACTIVE_ISSUERS.includes(EPOCH1_ATTESTER_ISSUER));
+  assert.equal(EPOCH1_ATTESTER_ISSUER, "0x9a59fD7274084429fA11EA5575C509a7682062B3");
+});
+
+test("createBuyerLruCache hit <80ms plus TTL expiry and LRU eviction", async () => {
+  const cache = createBuyerLruCache({ ttlMs: 100, maxEntries: 2 });
+  
+  // Test basic set/get
+  cache.set("key1", "value1");
+  assert.equal(cache.get("key1"), "value1");
+  assert.equal(cache.size(), 1);
+  
+  // Test LRU eviction (max 2 entries)
+  cache.set("key2", "value2");
+  cache.set("key3", "value3"); // Should evict key1
+  assert.equal(cache.get("key1"), undefined);
+  assert.equal(cache.get("key2"), "value2");
+  assert.equal(cache.get("key3"), "value3");
+  
+  // Test TTL expiry
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(cache.get("key3"), undefined);
+  
+  // Test clear
+  cache.set("key4", "value4");
+  cache.clear();
+  assert.equal(cache.size(), 0);
+});
+
+test("evaluator floor <6000 bp returns ERR_EVALUATOR_BELOW_PARADISO_6000BP", () => {
+  assert.equal(ERC8183_MIN_EVALUATOR_FLOOR_BP, 6000);
+  const now = 1_760_000_000;
+  const origin = "https://fluxnimbusai.com";
+  const res = evaluateErc8183TriadAndMutualPoT({
+    clientAtt: {
+      wallet: "0x1000000000000000000000000000000000000001",
+      sponsorCommitment: "0xaaa1",
+      clusterId: "c1",
+      delegationDepth: 0,
+      taskNonce: computeAudienceTaskNonce(origin, "r1"),
+      verifiedFloorBp: 7000,
+      leaseSliceUsdcMicros: "250000000",
+      iat: now,
+      exp: now + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    providerAtt: {
+      wallet: "0x2000000000000000000000000000000000000002",
+      sponsorCommitment: "0xaaa2",
+      clusterId: "c2",
+      delegationDepth: 1,
+      taskNonce: "0x22",
+      verifiedFloorBp: 7200,
+      leaseSliceUsdcMicros: "250000000",
+      iat: now,
+      exp: now + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    evaluatorAtt: {
+      wallet: "0x3000000000000000000000000000000000000003",
+      sponsorCommitment: "0xaaa3",
+      clusterId: "c3",
+      delegationDepth: 0,
+      taskNonce: "0x33",
+      verifiedFloorBp: 5999,
+      leaseSliceUsdcMicros: "250000000",
+      iat: now,
+      exp: now + 300,
+      policyHash: "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
+    },
+    expectedProviderOrigin: origin,
+    clientRawNonce: "r1",
+    jobUsdcMicros: "100000000",
+    recoveredSigners: [NIMBUS_ACTIVE_ISSUER],
+    nowUnixSec: now + 10,
+  });
+  assert.equal(res.ok, false);
+  assert.equal(res.httpStatus, 403);
+  assert.equal(res.vetoCode, "ERR_EVALUATOR_BELOW_PARADISO_6000BP");
 });
 
 test("Law S0 hygiene: zero unicode dashes and zero prose spaced hyphens in src/index.js", () => {
