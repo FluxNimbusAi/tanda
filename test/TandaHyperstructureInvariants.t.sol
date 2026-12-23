@@ -10,6 +10,7 @@ interface Vm {
     function prank(address msgSender) external;
     function warp(uint256 newTimestamp) external;
     function etch(address target, bytes calldata newRuntimeBytecode) external;
+    function chainId(uint256 newChainId) external;
 }
 
 contract MockERC20Wld {
@@ -400,5 +401,61 @@ contract TandaHyperstructureInvariants {
         });
         reg.rotateParadisoQuorumRoot(newRoot, 3, proof, proof);
         require(reg.paradisoQuorumRoot() == newRoot, "root rotated");
+    }
+
+    function _assertNoRoleOrUpgradeSelector(address target) internal {
+        (bool r1,) = target.call(abi.encodeWithSignature("DEFAULT_ADMIN_ROLE()"));
+        require(!r1, "no default admin role");
+        (bool r2,) = target.call(abi.encodeWithSignature("grantRole(bytes32,address)", bytes32(0), msg.sender));
+        require(!r2, "no grantRole");
+        (bool r3,) = target.call(abi.encodeWithSignature("upgradeTo(address)", address(0xdead)));
+        require(!r3, "no upgradeTo");
+    }
+
+    function test_INV_SUNSET_08_Stage0NoAdminRegrantAndLiveness() public {
+        _etchGenesisMockSigners();
+        bytes32 d1 = reg.executeAct1JulietSunset(keccak256("policy"), 3, 13, keccak256("root1"), hex"", hex"");
+        vm.warp(block.timestamp + 91 days);
+        reg.executeAct2RomeoFinalSunset(d1, 7, 26, hex"", hex"");
+        require(reg.currentCheckpoint() == 3 && reg.activeGenesisSeats() == 0, "stage0");
+
+        _assertNoRoleOrUpgradeSelector(address(reg));
+        _assertNoRoleOrUpgradeSelector(address(cov));
+
+        // Verify Rail B settlement remains live at Stage 0 with zero onlyPrincipal dependency.
+        address payer = vm.addr(PK_A);
+        wld.mint(payer, 2e15);
+        vm.prank(payer);
+        wld.approve(address(cov), 2e15);
+        vm.prank(payer);
+        cov.settleRailBWldPull(1, 2e15, vm.addr(PK_B), keccak256("stage0-live"));
+        require(cov.accruedOgIdeatorWld() == 1e14, "stage0 og accrual");
+    }
+
+    function test_INV_OG_06_Chain480HardcodesWldOnlyAndRejectsUsdcOrTanda() public {
+        require(cov.isAcceptedToken(address(wld)), "wld accepted");
+        require(!cov.isAcceptedToken(cov.WORLD_CHAIN_USDC()), "usdc rejected");
+
+        bool revertedUsdc = false;
+        try new TandaOriginIdeatorWldCovenant(cov.WORLD_CHAIN_USDC(), address(wid), OG_NULLIFIER, EXT_NULLIFIER) {
+            revertedUsdc = false;
+        } catch {
+            revertedUsdc = true;
+        }
+        require(revertedUsdc, "constructor must reject USDC");
+
+        vm.chainId(480);
+        bool revertedAlt = false;
+        try new TandaOriginIdeatorWldCovenant(address(wld), address(wid), OG_NULLIFIER, EXT_NULLIFIER) {
+            revertedAlt = false;
+        } catch {
+            revertedAlt = true;
+        }
+        require(revertedAlt, "chain480 must reject non-WLD");
+
+        TandaOriginIdeatorWldCovenant canonCov =
+            new TandaOriginIdeatorWldCovenant(address(0), address(wid), OG_NULLIFIER, EXT_NULLIFIER);
+        require(canonCov.wldToken() == canonCov.WORLD_CHAIN_WLD(), "chain480 binds canonical WLD");
+        vm.chainId(31337);
     }
 }

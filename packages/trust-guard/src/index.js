@@ -1143,3 +1143,17 @@ export function ingestEpochSmtNInfo(manifest, subject, extraExcluded = []) {
     return { ok: false, n_info: 0, reason: "invalid_proof" };
   }
 }
+
+export {
+  X402_V2_HEADERS,
+  DEPRECATED_X402_V1_HEADERS,
+  encodeX402V2Header,
+  decodeX402V2PaymentRequired,
+  guardX402V2BeforePaymentSignature,
+} from "./x402_v2_buyer_guard.mjs";
+
+export {
+  ERC8183_SUPPORTED_CHAIN_IDS,
+  computeErc8183AttestationHash,
+} from "./mpot_triad.mjs";
+

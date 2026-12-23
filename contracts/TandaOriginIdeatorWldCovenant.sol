@@ -26,6 +26,7 @@ interface IWorldIDVerifier {
 contract TandaOriginIdeatorWldCovenant {
     address public constant FOUNDER_POH_OG = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
     address public constant WORLD_CHAIN_WLD = 0x2cFc85d8E48F8EAB294be644d9E25C3030863003;
+    address public constant WORLD_CHAIN_USDC = 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1;
 
     uint256 public constant ORIGIN_IDEATOR_TORCH_ID = 0;
     uint256 public constant IDEATOR_OG_WLD_BPS = 500;
@@ -86,15 +87,23 @@ contract TandaOriginIdeatorWldCovenant {
     error ErrRecoveryNonceStale();
     error ErrRecoverySignalReplay();
     error ErrTokenTransferFailed();
+    error ErrForbiddenNonWldToken();
 
     constructor(address wldToken_, address worldId_, uint256 originPohNullifierHash_, uint256 externalNullifierHash_) {
-        wldToken = wldToken_ == address(0) ? WORLD_CHAIN_WLD : wldToken_;
+        address resolvedWld = wldToken_ == address(0) ? WORLD_CHAIN_WLD : wldToken_;
+        if (resolvedWld == WORLD_CHAIN_USDC) revert ErrForbiddenNonWldToken();
+        if (block.chainid == 480 && resolvedWld != WORLD_CHAIN_WLD) revert ErrForbiddenNonWldToken();
+        wldToken = resolvedWld;
         worldId = worldId_;
         originPohNullifierHash = originPohNullifierHash_;
         externalNullifierHash = externalNullifierHash_;
         ogWldBeneficiary = FOUNDER_POH_OG;
         isHistoricalOrCurrentOgWallet[FOUNDER_POH_OG] = true;
         emit Locked(ORIGIN_IDEATOR_TORCH_ID);
+    }
+
+    function isAcceptedToken(address token) external view returns (bool) {
+        return token == wldToken && token != WORLD_CHAIN_USDC;
     }
 
     function owner() external pure returns (address) {

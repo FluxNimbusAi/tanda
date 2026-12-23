@@ -1,5 +1,6 @@
 // Law S0 clean: zero Unicode dashes, zero private constants.
 import { createHash } from "node:crypto";
+import { TypedDataEncoder } from "ethers";
 
 export const ZERO_SIGNER = "0x0000000000000000000000000000000000000000";
 export const MASTER_SIGNER = "0x881d8ef5174cc57393120a9b798462f96d107975";
@@ -134,6 +135,68 @@ export function evaluateErc8183TriadAndMutualPoT({
     ),
     requiredClientMarginMicros: margin.requiredMarginMicros,
     policyHash: clientAtt.policyHash
+  };
+}
+
+export const ERC8183_SUPPORTED_CHAIN_IDS = Object.freeze([480, 8453]);
+
+export const ERC8183_EVALUATION_TYPES = Object.freeze({
+  Erc8183JobEvaluation: [
+    { name: "jobId", type: "bytes32" },
+    { name: "clientWallet", type: "address" },
+    { name: "providerWallet", type: "address" },
+    { name: "evaluatorWallet", type: "address" },
+    { name: "approved", type: "bool" },
+    { name: "vetoCodeHash", type: "bytes32" },
+    { name: "taskNonce", type: "bytes32" },
+    { name: "bilateralMarginMicros", type: "uint256" },
+  ],
+});
+
+function toBytes32Hex(val) {
+  const s = String(val || "").trim();
+  if (/^0x[0-9a-fA-F]{64}$/.test(s)) return s.toLowerCase();
+  return "0x" + createHash("sha256").update(s, "utf8").digest("hex");
+}
+
+export function computeErc8183AttestationHash({
+  jobId,
+  chainId = 480,
+  clientWallet,
+  providerWallet,
+  evaluatorWallet,
+  approved,
+  vetoCode = "NONE",
+  taskNonce,
+  bilateralMarginMicros = "0",
+}) {
+  const cid = Number(chainId);
+  if (!ERC8183_SUPPORTED_CHAIN_IDS.includes(cid)) {
+    throw new RangeError("mpot_triad: chainId must be 480 (World Chain) or 8453 (Base)");
+  }
+  const domain = {
+    name: "TandaHBSErc8183Evaluator",
+    version: "1",
+    chainId: cid,
+  };
+  const message = {
+    jobId: toBytes32Hex(jobId),
+    clientWallet: String(clientWallet || ZERO_SIGNER).toLowerCase(),
+    providerWallet: String(providerWallet || ZERO_SIGNER).toLowerCase(),
+    evaluatorWallet: String(evaluatorWallet || ZERO_SIGNER).toLowerCase(),
+    approved: Boolean(approved),
+    vetoCodeHash: toBytes32Hex(vetoCode || "NONE"),
+    taskNonce: toBytes32Hex(taskNonce || "0"),
+    bilateralMarginMicros: BigInt(Math.max(0, Math.floor(Number(bilateralMarginMicros) || 0))).toString(),
+  };
+  const attestationHash = TypedDataEncoder.hash(domain, ERC8183_EVALUATION_TYPES, message);
+  return {
+    chainId: cid,
+    domain,
+    primaryType: "Erc8183JobEvaluation",
+    message,
+    attestationHash,
+    settlementAction: message.approved ? "complete(jobId,attestationHash)" : "reject(jobId,reason)",
   };
 }
 
