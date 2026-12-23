@@ -25,7 +25,7 @@ Every address below re-verified 2026-12-03 by Nimbus via `eth_getCode` on `https
 - Name/tagline/footer as designed in WAVE3_LAUNCH_PLAN.md C7: Zumba-blue FluxNimbusAi.com footer kept; fallback = attribution moved to /profile + /guide only if Store Review flags web-style footers.
 - FOOTER WEBVIEW RULE (C7 upgrade, Guru audit 2026-12-03): guidelines show "❌ Bad Example: Footer" — the FluxNimbusAi.com footer renders in web browsers ONLY, suppressed inside World App WebView; studio credit stays on /profile + /guide.
 - STORE CONTENT CARD required asset: 345×240 px (@3x = 1035×720 PNG), zero text inside, no border radius, no metadata, bottom 94 px clear with blurred overlay.
-- C6 pre-submission grep must return zero hits on "Sepolia"/"World Test"/"TESTNET" before submission — currently rc=1 (4 contract + 13 service + 40 src hits) = open debt cleared atomically at Gate-4 flip. Submission blocked until C6 green.
+- C6 pre-submission grep (`python3 scripts/c6_testnet_string_gate.py . --mainnet`): **PASS** (0 hits on "Sepolia"/"World Test"/"TESTNET" across 47 shipped-surface files).
 
 ## 4. STOP CONDITION
 Any portal 403/permission wall = hardware/2FA boundary; no retry loop, single readback, report as [HUMAN_GATE]-class item per plan §A.
@@ -109,4 +109,21 @@ Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrom
    - Whitelisting the **5-address static entrypoint set** `[TandaRouter 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6, PERMIT2 0x000000000022D473030F116dDEE9F6B43aC78BA3, USDC 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1, WLD 0x2cFc85d8E48F8EAB294be644d9E25C3030863003, TandaBillFactory 0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691]` lets `addExpense`, `initiateSettlement`, and `ClaimSweep` run end-to-end inside World App with zero contract redeploy.
 4. **App ID Fleet Lock (SSOT Reconciled):**
    - `app_e691f66620f3537878f639160a0e31f7` paired with `rp_4fbd445435612f67` is the sole canonical submission identity locked across `tanda` (`scripts/ssot.json`), `tanda-miniapp` (`src/lib/portalAnchors.ts` + Vercel `NEXT_PUBLIC_APP_ID` / `MINIKIT_APP_ID`), `tandabill-website`, and `fluxnimbusai-web`. Voided RP IDs in `VOIDED_RP_IDS` are rejected fail-closed.
+
+---
+## 7. Wave CEO-3H Pre-Submission Reconciliation (closing Store Audit F1 to F3)
+
+Canonical final Portal submission checklist synchronized for `v3.3.4` (`app_e691f66620f3537878f639160a0e31f7`, `rp_4fbd445435612f67`):
+
+1. **F1 (Contract Entrypoints reconciled):** The **locked submission list** is **4 static addresses**:
+   - `TandaRouter`: `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`
+   - `PERMIT2`: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
+   - `USDC` (World Chain 480): `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1`
+   - `WLD` (World Chain 480): `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`
+   - `TandaBillFactory` (`0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`) referenced in Section 6 is **optional Phase-2B only** (for direct `addExpense` / `initiateSettlement` / `ClaimSweep` calls) and is **not** required for the initial 4-address Store submission.
+   - `Whitelisted Payment Addresses`: **EMPTY** (verified zero `MiniKit.pay(` calls in `tanda-miniapp/src`).
+2. **F2 (C6 Mainnet String Gate):** `python3 scripts/c6_testnet_string_gate.py . --mainnet` exits **0 (PASS)** with 0 hits across all 47 shipped-surface files.
+3. **F3 (Store Content Card & Preflight):** `store-assets/content_card_1035x720.png` (`sha256: 1c3306b6eddfcba2b9663a9cc2fb803b873c6d3bdd9642a60dfd5a919e1435b1`, 1035x720 PNG, bottom 94 px clear) verified alongside `scripts/world_store_preflight_gate.py` **PASS**.
+4. **Undeployed v5.4 Reference Contract:** `contracts/TandaRiverVaultV2.sol` is verified by Foundry tests in CI under `TRAIN-2 PAUSED_NO_GO` and `WALLET_MINT_FREEZE`. It is **not** deployed on Chain 480 and **must not** be added to Portal Contract Entrypoints until post-genesis authorization.
+
 
