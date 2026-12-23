@@ -427,14 +427,12 @@ export const FLUX_STANDBY_ISSUER = "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3";
 /** Theorem T5 irreversible Genesis Key Tombstone sink address. */
 export const GENESIS_TOMBSTONE_SINK = "0x000000000000000000000000000000000000dEaD";
 
-/** Default active issuer allowlist (Nimbus active only; Flux stays standby). */
-export const DEFAULT_ACTIVE_ISSUERS = Object.freeze([NIMBUS_ACTIVE_ISSUER]);
-
-/** Standby issuers held outside DEFAULT_ACTIVE_ISSUERS until explicit activation. */
-export const STANDBY_ISSUERS = Object.freeze([FLUX_STANDBY_ISSUER]);
-
 /** Ratified Epoch-1 production burn-and-replace attester (vault_1a09acffeb5d, 0 TANDA). */
 export const EPOCH1_ATTESTER_ISSUER = "0x9a59fD7274084429fA11EA5575C509a7682062B3";
+
+/** Default active issuer allowlist (Nimbus + Epoch-1 attester; Flux stays standby). */
+export const DEFAULT_ACTIVE_ISSUERS = Object.freeze([NIMBUS_ACTIVE_ISSUER, EPOCH1_ATTESTER_ISSUER]);
+export const STANDBY_ISSUERS = Object.freeze([FLUX_STANDBY_ISSUER]);
 
 /** Production active issuer allowlist spanning TORCH #1 and ratified Epoch-1 attester. */
 export const PRODUCTION_ACTIVE_ISSUERS = Object.freeze([
@@ -1230,3 +1228,47 @@ export {
   verifyBootstrapDyadCycle,
   verifyPotPocV54Vectors,
 } from "./pot_poc_v54_math.mjs";
+
+/**
+ * Buyer LRU cache for x402 fast verification path (<80ms hot checks).
+ * Keyed by buyer|wallet|taskNonce|signature with TTL expiry and LRU eviction.
+ */
+export function createBuyerLruCache({ ttlMs = 60_000, maxEntries = 512 } = {}) {
+  const cache = new Map();
+  
+  return {
+    get(key) {
+      const entry = cache.get(key);
+      if (!entry) return undefined;
+      
+      // Check TTL expiry
+      if (Date.now() - entry.timestamp > ttlMs) {
+        cache.delete(key);
+        return undefined;
+      }
+      
+      // Move to end for LRU ordering
+      cache.delete(key);
+      cache.set(key, entry);
+      return entry.value;
+    },
+    
+    set(key, value) {
+      // Evict oldest if at capacity
+      if (cache.size >= maxEntries && !cache.has(key)) {
+        const firstKey = cache.keys().next().value;
+        cache.delete(firstKey);
+      }
+      
+      cache.set(key, { value, timestamp: Date.now() });
+    },
+    
+    size() {
+      return cache.size;
+    },
+    
+    clear() {
+      cache.clear();
+    }
+  };
+}

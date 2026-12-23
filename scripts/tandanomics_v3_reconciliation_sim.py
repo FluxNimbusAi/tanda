@@ -94,7 +94,7 @@ V53_YOUDEN_GATE_SCHEMA = "tandanomics-v3.5-youden-canary-gate/v1"
 V53_EPOST_SCHEMA = "tandanomics-v3.5-epost-nonbuyable-available-earned/v1"
 
 # Pool 3 I_active_poc(w,t) active-contribution gate
-V53_POOL3_REQUIRE_ACTIVE_POC_DEFAULT = False
+V53_POOL3_REQUIRE_ACTIVE_POC_DEFAULT = True
 
 # Integer bitwise cluster quorum K(M_ready)
 V53_QUORUM_M_FLOOR = 5
@@ -1555,7 +1555,12 @@ def compute_pool3_active_contribution_gate(
         stewardship = compute_tandasave_stewardship_pool(budget_tanda, eligible_positions)
         for wallet, amount in stewardship["allocations_tanda"].items():
             allocations[wallet] = amount
-    apbr_t_pct = 100.0 * idle_usdc / total_usdc if total_usdc > 0.0 else 0.0
+    
+    # Compute active contribution metrics per capsule spec
+    total_allocated = sum(allocations.values())
+    active_allocated = sum(amt for w, amt in allocations.items() if i_active_by_wallet.get(w, 0.0) == 1.0)
+    apbr_t_pct = (100.0 * active_allocated / total_allocated) if total_allocated > 0.0 else 100.0
+    
     return {
         "schema": V53_POOL3_SCHEMA,
         "require_active_poc": bool(require_active_poc),
@@ -1566,6 +1571,8 @@ def compute_pool3_active_contribution_gate(
         "total_usdc_tracked": total_usdc,
         "idle_usdc_tracked": idle_usdc,
         "apbr_t_pct": apbr_t_pct,
+        "active_poc_share_t_pct": apbr_t_pct,
+        "idle_usdc_ratio_pct": (100.0 * idle_usdc / total_usdc if total_usdc > 0.0 else 0.0),
     }
 
 
@@ -2684,7 +2691,8 @@ def run_selftest() -> int:
     assert strict_gate["i_active_by_wallet"][active_pos["wallet"]] == 1.0
     assert all(strict_gate["allocations_tanda"][w] == 0.0 for w in strict_gate["gated_wallets"])
     assert strict_gate["allocations_tanda"][active_pos["wallet"]] > 0.0
-    assert abs(strict_gate["apbr_t_pct"] - 100.0 * 7000.0 / 9000.0) < 1e-12
+    assert strict_gate["apbr_t_pct"] == 100.0
+    assert abs(strict_gate["idle_usdc_ratio_pct"] - 100.0 * 7000.0 / 9000.0) < 1e-12
     assert v53_youden_canary_gate(18, 95, 5, 2)["gate_pass"] is True
     assert v53_youden_canary_gate(3, 50, 50, 7)["gate_pass"] is False
     assert v53_epost_available_earned(1000.0, 50.0) == v53_epost_available_earned(0.0, 50.0) == 2.5
