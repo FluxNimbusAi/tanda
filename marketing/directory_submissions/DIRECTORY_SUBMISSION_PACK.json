@@ -105,7 +105,7 @@
         "website": "https://tandabill.world",
         "app": "https://app.tandabill.world/learn",
         "github": "https://github.com/FluxNimbusAi/tanda",
-        "support": "support@fluxnimbusai.com"
+        "support": "tandabill-support@agentmail.to"
       }
     },
     {
@@ -115,7 +115,7 @@
       "channel_number": 32,
       "method": "Owner-gated ecosystem listing (post 60-day mainnet maturity disclosure)",
       "chain": "World Chain (480)",
-      "audit_disclosure": "Nov/Dec 2026 mainnet deployment; zero third-party external smart-contract audit yet — Foundry + Worldscan/Blockscout source-verified contracts.",
+      "audit_disclosure": "Nov/Dec 2026 mainnet deployment; zero third-party external smart-contract audit yet. Foundry + Worldscan/Blockscout source-verified contracts.",
       "contracts_to_track": [
         "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
         "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
@@ -154,6 +154,18 @@
         "id"
       ],
       "entry_url": "https://app.tandabill.world/learn"
+    }
+  ],
+  "deprecated_channels_do_not_submit": [
+    {
+      "id": "smithery-proxy",
+      "status": "shut_down_2026_10_31",
+      "reason": "Connection-management proxy shut down October 31, 2026; use Official MCP Registry (mcp-publisher) which auto-syncs hourly into Glama (claimed by root glama.json)."
+    },
+    {
+      "id": "pulsemcp",
+      "status": "submissions_paused_2026_12",
+      "reason": "New submissions paused as of December 2026; prioritize Official MCP Registry, Glama, and punkpeye/awesome-mcp-servers."
     }
   ]
 }

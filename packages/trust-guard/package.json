@@ -9,7 +9,8 @@
     "trust-guard": "./bin/cli.mjs"
   },
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./x402-v2": "./src/x402_v2_buyer_guard.mjs"
   },
   "files": [
     "src",
