@@ -1188,5 +1188,11 @@ export {
   isWellFormedContentRoot,
   extractPipelineMemoryAnchor,
   verifyEpochPipelineRoot,
+  CO_MINING_BURN_KEYS,
+  COMINING_MIN_H_CLAIM_EPOCHS,
+  COMINING_MIN_RECOVERY_HOLD_DAYS,
+  COMINING_CODE,
+  verifyCoMiningManifest,
+  verifyDormantSweepPolicy,
 } from "./epoch_pipeline_verifier.mjs";
 

@@ -110,3 +110,132 @@ export function verifyEpochPipelineRoot(manifest) {
     reason: `epochPipelineRoot is a well-formed content root bound to the ${EPOCH_PIPELINE_ANCHOR_TAG} ${EPOCH_PIPELINE_MEMORY_KEY} anchor`,
   };
 }
+
+// Wave CEO-3G (v3.4 / v5.4): additive co_mining manifest and O(1) dormant sweep
+// policy verifiers. Pure local zero-RPC checks; preserves v3.3 backwards compatibility.
+export const CO_MINING_BURN_KEYS = Object.freeze([
+  "hbs_damping_burn",
+  "genesis_zero_pin_burn",
+  "aging_subdust_burn",
+  "dormant_expiry_burn",
+]);
+
+export const COMINING_MIN_H_CLAIM_EPOCHS = 26;
+export const COMINING_MIN_RECOVERY_HOLD_DAYS = 90;
+
+export const COMINING_CODE = Object.freeze({
+  OK: "COMINING_OK",
+  BLOCK_MISSING: "ERR_COMINING_MISSING",
+  FIELD_INVALID: "ERR_COMINING_FIELD_INVALID",
+  ROOT_INVALID: "ERR_COMINING_HERITAGE_ROOT_INVALID",
+  BURN_COUNTER_INVALID: "ERR_COMINING_BURN_COUNTER_INVALID",
+  POLICY_INVALID: "ERR_DORMANT_POLICY_INVALID",
+});
+
+function isDecimalWeiString(v) {
+  return typeof v === "string" && /^\d+$/.test(v);
+}
+
+/**
+ * Verify the additive v3.4 co_mining section on tandapoc-epochs.json.
+ * Fails closed if co_mining is absent or violates schema constraints.
+ */
+export function verifyCoMiningManifest(manifest) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    return { ok: false, code: EPOCH_CODE.MANIFEST_MALFORMED, reason: "epochs manifest must be an object" };
+  }
+  const cm = manifest.co_mining;
+  if (!cm || typeof cm !== "object" || Array.isArray(cm)) {
+    return { ok: false, code: COMINING_CODE.BLOCK_MISSING, reason: "co_mining block is missing" };
+  }
+  for (const arrKey of ["frontier_leaves", "heritage_leaves", "h_claims"]) {
+    if (!Array.isArray(cm[arrKey])) {
+      return {
+        ok: false,
+        code: COMINING_CODE.FIELD_INVALID,
+        reason: `co_mining.${arrKey} must be an array`,
+      };
+    }
+  }
+  if (!isWellFormedContentRoot(cm.active_heritage_root)) {
+    return {
+      ok: false,
+      code: COMINING_CODE.ROOT_INVALID,
+      reason: "co_mining.active_heritage_root must be a well-formed 0x digest or CID",
+    };
+  }
+  if (!isDecimalWeiString(cm.shadow_attributed_wei)) {
+    return {
+      ok: false,
+      code: COMINING_CODE.FIELD_INVALID,
+      reason: "co_mining.shadow_attributed_wei must be a decimal wei string",
+    };
+  }
+  const burns = cm.burn_counters_wei;
+  if (!burns || typeof burns !== "object" || Array.isArray(burns)) {
+    return {
+      ok: false,
+      code: COMINING_CODE.BURN_COUNTER_INVALID,
+      reason: "co_mining.burn_counters_wei must be an object",
+    };
+  }
+  for (const key of CO_MINING_BURN_KEYS) {
+    if (!isDecimalWeiString(burns[key])) {
+      return {
+        ok: false,
+        code: COMINING_CODE.BURN_COUNTER_INVALID,
+        reason: `co_mining.burn_counters_wei.${key} must be a decimal wei string`,
+      };
+    }
+  }
+  return {
+    ok: true,
+    code: COMINING_CODE.OK,
+    activeHeritageRoot: String(cm.active_heritage_root).trim(),
+    shadowAttributedWei: cm.shadow_attributed_wei,
+    reason: "co_mining block passed v3.4 additive manifest validation",
+  };
+}
+
+/**
+ * Verify O(1) dormant epoch sweep policy parameters:
+ * H_claim >= 26 healthy Chain-480 epochs, recoveryHoldDays >= 90,
+ * and fail-closed in_recovery=HOLD semantics.
+ */
+export function verifyDormantSweepPolicy(policy) {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) {
+    return { ok: false, code: COMINING_CODE.POLICY_INVALID, reason: "policy must be an object" };
+  }
+  const hClaim = policy.hClaimEpochs ?? policy.h_claim_epochs;
+  const recoveryDays = policy.recoveryHoldDays ?? policy.recovery_hold_days;
+  const inRecoveryAction = policy.inRecoveryAction ?? policy.in_recovery_action;
+  if (!Number.isInteger(hClaim) || hClaim < COMINING_MIN_H_CLAIM_EPOCHS) {
+    return {
+      ok: false,
+      code: COMINING_CODE.POLICY_INVALID,
+      reason: `hClaimEpochs must be an integer >= ${COMINING_MIN_H_CLAIM_EPOCHS}`,
+    };
+  }
+  if (!Number.isInteger(recoveryDays) || recoveryDays < COMINING_MIN_RECOVERY_HOLD_DAYS) {
+    return {
+      ok: false,
+      code: COMINING_CODE.POLICY_INVALID,
+      reason: `recoveryHoldDays must be an integer >= ${COMINING_MIN_RECOVERY_HOLD_DAYS}`,
+    };
+  }
+  if (inRecoveryAction !== "HOLD") {
+    return {
+      ok: false,
+      code: COMINING_CODE.POLICY_INVALID,
+      reason: "inRecoveryAction must be HOLD (fail-closed)",
+    };
+  }
+  return {
+    ok: true,
+    code: COMINING_CODE.OK,
+    hClaimEpochs: hClaim,
+    recoveryHoldDays: recoveryDays,
+    inRecoveryAction: "HOLD",
+    reason: "dormant sweep policy satisfies H_claim >= 26 and +90d HOLD invariants",
+  };
+}

@@ -1936,6 +1936,332 @@ def v53_epost_balance_derivative(
     return (hi - lo) / (2.0 * h)
 
 
+# ---------------------------------------------------------------------------
+# Wave CEO-3F / CEO-3G (v5.4): Pure uint256 0-wei-drift 6-bucket conservation,
+# Pool-1 95/5 Generational Co-Mining, HBS-only recall burn, anti-hit-and-run
+# ceiling, 15%/3% canonical AST ancestor citation, O(1) dormant sweep, and
+# continuous quorum ramp (2 -> 3..4 -> 5+).
+# ---------------------------------------------------------------------------
+V54_GENESIS_CAP_WEI = 33_000_000 * 10**18
+V54_RIVER_GENESIS_WEI = 32_340_000 * 10**18
+V54_POL_GENESIS_WEI = 660_000 * 10**18
+V54_HERITAGE_DECAY_NUM = 9867
+V54_HERITAGE_DECAY_DEN = 10_000
+V54_HERITAGE_SAT_K_MICROS = 150 * 10**6
+V54_SUBDUST_FLOOR_WEI = 10**16
+V54_ANCESTOR_1HOP_BPS = 1500
+V54_ANCESTOR_2HOP_BPS = 300
+V54_DORMANT_H_CLAIM_EPOCHS = 26
+V54_EPOCH_SECONDS = 7 * 86400
+V54_RECOVERY_HOLD_SECONDS = 90 * 86400
+V54_RECALLED_FAULT_ETA_BPS = frozenset({7500, 5000, 2500, 0})
+V54_SIX_ASSET_BUCKETS = (
+    "vault",
+    "pol_unseeded",
+    "claim_queue",
+    "fp_reserve",
+    "circulating",
+    "burned",
+)
+V54_ZERO_PINNED_ADDRESSES = frozenset({
+    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",  # Flux TORCH #2
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",  # Nimbus TORCH #1
+    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",  # Founder OG TORCH #0
+    "0xfbf30eb4998048d17321fb916366469bc6308acc",  # ValorCorp_01
+})
+
+
+def v54_allocate_uint256_largest_remainder(
+    budget_wei: int,
+    weights_micros: dict[str, int],
+) -> dict[str, int]:
+    """Allocate integer budget_wei across keys with exact 0-wei drift.
+
+    Uses pure Python arbitrary-precision integers (safe well past 2**256)
+    with deterministic largest-remainder tie-breaking by lexicographic key.
+    """
+    if budget_wei < 0:
+        raise ValueError("budget_wei must be >= 0")
+    if not weights_micros:
+        return {}
+    cleaned: dict[str, int] = {}
+    for k, v in weights_micros.items():
+        if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+            raise ValueError(f"weight for {k} must be a non-negative int")
+        cleaned[k] = v
+    total_w = sum(cleaned.values())
+    if budget_wei == 0 or total_w == 0:
+        return {k: 0 for k in sorted(cleaned)}
+    alloc: dict[str, int] = {}
+    rems: list[tuple[int, str]] = []
+    used = 0
+    for k in sorted(cleaned):
+        num = budget_wei * cleaned[k]
+        q, r = divmod(num, total_w)
+        alloc[k] = q
+        used += q
+        rems.append((-r, k))
+    rem_wei = budget_wei - used
+    rems.sort()
+    for i in range(rem_wei):
+        _, k = rems[i]
+        alloc[k] += 1
+    assert sum(alloc.values()) == budget_wei
+    return alloc
+
+
+def v54_quorum_mode(m_ext: int, m_total: int) -> dict[str, Any]:
+    """Continuous quorum ramp from N=2 Bootstrap Dyad to bitwise K(M_ready)."""
+    if m_ext < 0 or m_total < 0 or m_ext > m_total:
+        raise ValueError("invalid m_ext / m_total counts")
+    if m_ext == 0:
+        return {
+            "mode": "BOOTSTRAP_DYAD_OPPOSING_BRAIN",
+            "k_quorum": 2,
+            "supermajority": 2,
+            "standby_seats": 0,
+            "compass_min": 2,
+        }
+    if m_total in (3, 4):
+        return {
+            "mode": "HYBRID_COMPASS_TRIAD",
+            "k_quorum": 3,
+            "supermajority": 2,
+            "standby_seats": max(0, m_total - 3),
+            "compass_min": 1,
+        }
+    k = cluster_quorum_k(m_total)
+    return {
+        "mode": "FULL_BITWISE_QUORUM",
+        "k_quorum": k,
+        "supermajority": cluster_supermajority_votes(k),
+        "standby_seats": k + 2,
+        "compass_min": 0,
+    }
+
+
+def v54_anti_hit_and_run_weight_cap_micros(
+    w_base_micros: int,
+    floor_bp: int,
+    n_eff: int,
+) -> int:
+    """Monotonic single-task 95%-pool ceiling (<1.7% at 6000 bp, n_eff=1)."""
+    if w_base_micros < 0:
+        raise ValueError("w_base_micros must be >= 0")
+    if floor_bp < 0 or floor_bp > 10_000:
+        raise ValueError("floor_bp must be in [0, 10000]")
+    if n_eff < 0:
+        raise ValueError("n_eff must be >= 0")
+    if n_eff == 0:
+        return 0
+    floor_ratio = max(0, floor_bp - 6000) / 4000.0
+    factor = ((floor_ratio ** 1.6) + 0.15) * (n_eff / float(n_eff + 8))
+    return int(round(w_base_micros * factor))
+
+
+def v54_requires_4epoch_stream(weight_micros: int, w_base_micros: int) -> bool:
+    """Stream payouts above 0.25 * W_base over 4 healthy eta_t-gated epochs."""
+    if weight_micros < 0 or w_base_micros < 0:
+        raise ValueError("weights must be >= 0")
+    return weight_micros > (w_base_micros // 4)
+
+
+def v54_ancestor_citation_split_micros(
+    artifact_weight_micros: int,
+    ancestor_1hop: str | None,
+    ancestor_2hop: str | None,
+    author_sponsor: str,
+    ancestor_1hop_sponsor: str | None,
+    ancestor_2hop_sponsor: str | None,
+    delta_mdl: float,
+    isomorphic_noop: bool = False,
+) -> dict[str, int]:
+    """Carve 15% 1-hop / 3% 2-hop AST ancestor residual inside heritage weight.
+
+    Enforces zero lineage transfer on Delta_MDL <= 0, comment/rename-only
+    isomorphic refactors, or same-sponsor self-citations.
+    """
+    if artifact_weight_micros < 0:
+        raise ValueError("artifact_weight_micros must be >= 0")
+    if delta_mdl <= 0.0 or isomorphic_noop or artifact_weight_micros == 0:
+        return {"author": artifact_weight_micros, "hop1": 0, "hop2": 0}
+    hop1 = 0
+    hop2 = 0
+    norm_author = author_sponsor.strip().lower()
+    if ancestor_1hop and ancestor_1hop_sponsor and ancestor_1hop_sponsor.strip().lower() != norm_author:
+        hop1 = (artifact_weight_micros * V54_ANCESTOR_1HOP_BPS) // 10_000
+    if ancestor_2hop and ancestor_2hop_sponsor and ancestor_2hop_sponsor.strip().lower() != norm_author:
+        hop2 = (artifact_weight_micros * V54_ANCESTOR_2HOP_BPS) // 10_000
+    return {"author": artifact_weight_micros - hop1 - hop2, "hop1": hop1, "hop2": hop2}
+
+
+def v54_pool1_comining_epoch_wei(
+    e_p1_wei: int,
+    frontier_weights_micros: dict[str, int],
+    heritage_weights_micros: dict[str, int],
+    *,
+    eta_by_wallet_bps: dict[str, int] | None = None,
+    active_gen_age_by_wallet: dict[str, int] | None = None,
+    zero_pinned_wallets: frozenset[str] = V54_ZERO_PINNED_ADDRESSES,
+    prior_buckets_wei: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Execute one Pool-1 95/5 Generational Co-Mining epoch in pure uint256 wei.
+
+    Maintains exact 6-bucket conservation == 33,000,000 * 10**18 wei with 0 drift.
+    """
+    if e_p1_wei < 0:
+        raise ValueError("e_p1_wei must be >= 0")
+    if prior_buckets_wei is None:
+        buckets = {
+            "vault": V54_RIVER_GENESIS_WEI,
+            "pol_unseeded": V54_POL_GENESIS_WEI,
+            "claim_queue": 0,
+            "fp_reserve": 0,
+            "circulating": 0,
+            "burned": 0,
+        }
+    else:
+        buckets = {k: int(prior_buckets_wei[k]) for k in V54_SIX_ASSET_BUCKETS}
+    if sum(buckets.values()) != V54_GENESIS_CAP_WEI:
+        raise ValueError("prior_buckets_wei does not conserve 33M genesis cap")
+    if e_p1_wei > buckets["vault"]:
+        raise ValueError("e_p1_wei exceeds available vault balance")
+
+    e_act_wei = (95 * e_p1_wei) // 100
+    e_leg_wei = e_p1_wei - e_act_wei
+
+    # Apply heritage decay delta = 9867 / 10000 and asymptotic valve S_leg.
+    decayed_heritage = {
+        k.lower(): (int(v) * V54_HERITAGE_DECAY_NUM) // V54_HERITAGE_DECAY_DEN
+        for k, v in heritage_weights_micros.items()
+    }
+    w_leg_total = sum(decayed_heritage.values())
+    released_leg_wei = (
+        (e_leg_wei * w_leg_total) // (w_leg_total + V54_HERITAGE_SAT_K_MICROS)
+        if w_leg_total > 0
+        else 0
+    )
+    retained_leg_vault_wei = e_leg_wei - released_leg_wei
+
+    frontier_norm = {k.lower(): int(v) for k, v in frontier_weights_micros.items()}
+    frontier_alloc = v54_allocate_uint256_largest_remainder(e_act_wei, frontier_norm)
+    heritage_alloc = v54_allocate_uint256_largest_remainder(released_leg_wei, decayed_heritage)
+
+    # Combine gross allocations keeping zero-pinned addresses in denominators.
+    gross_by_wallet: dict[str, int] = {}
+    for src in (frontier_alloc, heritage_alloc):
+        for w, amt in src.items():
+            gross_by_wallet[w] = gross_by_wallet.get(w, 0) + amt
+
+    # Unreleased frontier budget stays sealed in vault if frontier weights are empty.
+    released_act_wei = sum(frontier_alloc.values())
+    retained_act_vault_wei = e_act_wei - released_act_wei
+    total_released_wei = released_act_wei + released_leg_wei
+
+    zero_pin_norm = {w.lower() for w in zero_pinned_wallets}
+    eta_norm = {k.lower(): int(v) for k, v in (eta_by_wallet_bps or {}).items()}
+    age_norm = {k.lower(): int(v) for k, v in (active_gen_age_by_wallet or {}).items()}
+
+    claimable_wei: dict[str, int] = {}
+    shadow_attributed_wei: dict[str, int] = {}
+    burn_counters_wei = {
+        "hbs_damping_burn": 0,
+        "genesis_zero_pin_burn": 0,
+        "aging_subdust_burn": 0,
+        "dormant_expiry_burn": 0,
+    }
+
+    for w in sorted(gross_by_wallet):
+        gross = gross_by_wallet[w]
+        if w in zero_pin_norm:
+            shadow_attributed_wei[w] = gross
+            claimable_wei[w] = 0
+            burn_counters_wei["genesis_zero_pin_burn"] += gross
+            continue
+        eta_bps = eta_norm.get(w, 10_000)
+        if eta_bps < 0 or eta_bps > 10_000:
+            raise ValueError(f"eta_bps out of [0, 10000] for {w}")
+        net = (gross * eta_bps) // 10_000
+        if eta_bps < 10_000 and gross > 0:
+            damping_burn = max(1, gross - net)
+            if damping_burn > gross:
+                damping_burn = gross
+            net = gross - damping_burn
+            burn_counters_wei["hbs_damping_burn"] += damping_burn
+        if 0 < net < V54_SUBDUST_FLOOR_WEI and age_norm.get(w, 0) > V54_DORMANT_H_CLAIM_EPOCHS:
+            burn_counters_wei["aging_subdust_burn"] += net
+            claimable_wei[w] = 0
+        else:
+            claimable_wei[w] = net
+
+    total_claimable = sum(claimable_wei.values())
+    total_burned = sum(burn_counters_wei.values())
+    assert total_claimable + total_burned == total_released_wei
+
+    buckets["vault"] -= total_released_wei
+    buckets["claim_queue"] += total_claimable
+    buckets["burned"] += total_burned
+
+    drift_wei = sum(buckets.values()) - V54_GENESIS_CAP_WEI
+    assert drift_wei == 0
+
+    return {
+        "e_p1_wei": e_p1_wei,
+        "e_act_wei": e_act_wei,
+        "e_leg_wei": e_leg_wei,
+        "released_act_wei": released_act_wei,
+        "released_leg_wei": released_leg_wei,
+        "retained_vault_wei": retained_act_vault_wei + retained_leg_vault_wei,
+        "claimable_wei": claimable_wei,
+        "shadow_attributed_wei": shadow_attributed_wei,
+        "burn_counters_wei": burn_counters_wei,
+        "buckets_wei": buckets,
+        "drift_wei": drift_wei,
+    }
+
+
+def v54_dormant_epoch_sweep_wei(
+    epoch_net_minted_wei: int,
+    total_claimed_wei: int,
+    elapsed_healthy_epochs: int,
+    cumulative_paused_sec: int = 0,
+    in_recovery: bool = False,
+) -> dict[str, Any]:
+    """O(1) dormant epoch sweep with pause extension and +90d recovery HOLD."""
+    if epoch_net_minted_wei < 0 or total_claimed_wei < 0:
+        raise ValueError("epoch wei amounts must be >= 0")
+    if total_claimed_wei > epoch_net_minted_wei:
+        raise ValueError("total_claimed_wei cannot exceed epoch_net_minted_wei")
+    if elapsed_healthy_epochs < 0 or cumulative_paused_sec < 0:
+        raise ValueError("elapsed epochs and paused seconds must be >= 0")
+    paused_epochs = cumulative_paused_sec // V54_EPOCH_SECONDS
+    required_epochs = V54_DORMANT_H_CLAIM_EPOCHS + paused_epochs
+    if in_recovery:
+        return {
+            "status": "HOLD",
+            "reason": "world_id_recovery_freeze_90d",
+            "dormant_expiry_burn": 0,
+            "required_epochs": required_epochs,
+            "recovery_hold_seconds": V54_RECOVERY_HOLD_SECONDS,
+        }
+    if elapsed_healthy_epochs < required_epochs:
+        return {
+            "status": "HOLD",
+            "reason": "within_claim_window",
+            "dormant_expiry_burn": 0,
+            "required_epochs": required_epochs,
+            "recovery_hold_seconds": 0,
+        }
+    swept = epoch_net_minted_wei - total_claimed_wei
+    return {
+        "status": "SWEPT",
+        "reason": "expired_after_h_claim",
+        "dormant_expiry_burn": swept,
+        "required_epochs": required_epochs,
+        "recovery_hold_seconds": 0,
+    }
+
+
 def run_selftest() -> int:
     # 1. Supply split & Hard exclusions (FounderExcluded + Canary HBAs)
     assert TOTAL_GENESIS_TANDA == RIVER_VAULT_CEILING_TANDA + POL_VAULT_CAP_TANDA
@@ -2387,7 +2713,54 @@ def run_selftest() -> int:
     for b in range(6):
         assert abs(bp_w[b] - V53_BACKPRESSURE_W0[b]) < 1e-6, f"stage {b} did not contract back to w_0"
 
-    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 17/17 PASS")
+    # 18. v5.4 pure uint256 0-wei-drift 95/5 co-mining, Genesis burn, HBS recall,
+    #     anti-hit-and-run cap, AST ancestor citation, O(1) dormant sweep, quorum ramp
+    big_budget = 33_000_000 * 10**18
+    lr_alloc = v54_allocate_uint256_largest_remainder(
+        big_budget + 1,
+        {"a": 1, "b": 1, "c": 1},
+    )
+    assert sum(lr_alloc.values()) == big_budget + 1
+    assert lr_alloc["a"] >= lr_alloc["c"]
+    flux_addr = "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3"
+    nimbus_addr = "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1"
+    ext_a = "0x100000000000000000000000000000000000000a"
+    ext_b = "0x200000000000000000000000000000000000000b"
+    ext_c = "0x300000000000000000000000000000000000000c"
+    ep54 = v54_pool1_comining_epoch_wei(
+        10_000 * 10**18,
+        frontier_weights_micros={flux_addr: 1000, nimbus_addr: 1000, ext_a: 2000, ext_b: 2000},
+        heritage_weights_micros={ext_c: 50 * 10**6, flux_addr: 50 * 10**6},
+        eta_by_wallet_bps={ext_b: 7500},
+        active_gen_age_by_wallet={ext_c: 30},
+    )
+    assert ep54["drift_wei"] == 0
+    assert sum(ep54["buckets_wei"].values()) == V54_GENESIS_CAP_WEI
+    assert ep54["claimable_wei"][flux_addr] == 0 and ep54["claimable_wei"][nimbus_addr] == 0
+    assert ep54["shadow_attributed_wei"][flux_addr] > 0
+    assert ep54["burn_counters_wei"]["genesis_zero_pin_burn"] == (
+        ep54["shadow_attributed_wei"][flux_addr] + ep54["shadow_attributed_wei"][nimbus_addr]
+    )
+    assert ep54["burn_counters_wei"]["hbs_damping_burn"] > 0
+    assert ep54["buckets_wei"]["vault"] + ep54["buckets_wei"]["pol_unseeded"] + ep54["buckets_wei"]["claim_queue"] + ep54["buckets_wei"]["fp_reserve"] + ep54["buckets_wei"]["circulating"] + ep54["buckets_wei"]["burned"] == V54_GENESIS_CAP_WEI
+    cap_fresh = v54_anti_hit_and_run_weight_cap_micros(1_000_000, 6000, 1)
+    assert cap_fresh < 17_000  # < 1.7% max capture at fresh 6000 bp, n_eff=1
+    assert v54_requires_4epoch_stream(250_001, 1_000_000) is True
+    assert v54_requires_4epoch_stream(250_000, 1_000_000) is False
+    cit_ok = v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s_author", "s_1", "s_2", 1.5)
+    assert cit_ok == {"author": 8200, "hop1": 1500, "hop2": 300}
+    assert v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s_author", "s_author", "s_2", 1.5)["hop1"] == 0
+    assert v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s_author", "s_1", "s_2", 0.0)["hop1"] == 0
+    assert v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s_author", "s_1", "s_2", 2.0, isomorphic_noop=True)["hop1"] == 0
+    assert v54_dormant_epoch_sweep_wei(1000, 200, 30, in_recovery=True)["status"] == "HOLD"
+    assert v54_dormant_epoch_sweep_wei(1000, 200, 25)["status"] == "HOLD"
+    sw = v54_dormant_epoch_sweep_wei(1000, 200, 26)
+    assert sw["status"] == "SWEPT" and sw["dormant_expiry_burn"] == 800
+    assert v54_quorum_mode(0, 2)["mode"] == "BOOTSTRAP_DYAD_OPPOSING_BRAIN"
+    assert v54_quorum_mode(1, 3)["mode"] == "HYBRID_COMPASS_TRIAD"
+    assert v54_quorum_mode(5, 5)["mode"] == "FULL_BITWISE_QUORUM"
+
+    print("TANDANOMICS_V3_RECONCILIATION SELF-TEST: 18/18 PASS")
     return 0
 
 
