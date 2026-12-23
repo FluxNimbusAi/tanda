@@ -53,6 +53,23 @@ from tandanomics_v3_reconciliation_sim import (  # noqa: E402
     v53_sla_rho_ewma,
     v53_stage_atom_budget,
     v53_youden_canary_gate,
+    V54_ANCESTOR_1HOP_BPS,
+    V54_ANCESTOR_2HOP_BPS,
+    V54_DORMANT_H_CLAIM_EPOCHS,
+    V54_GENESIS_CAP_WEI,
+    V54_HERITAGE_DECAY_DEN,
+    V54_HERITAGE_DECAY_NUM,
+    V54_HERITAGE_SAT_K_MICROS,
+    V54_RECOVERY_HOLD_SECONDS,
+    V54_SUBDUST_FLOOR_WEI,
+    V54_ZERO_PINNED_ADDRESSES,
+    v54_allocate_uint256_largest_remainder,
+    v54_ancestor_citation_split_micros,
+    v54_anti_hit_and_run_weight_cap_micros,
+    v54_dormant_epoch_sweep_wei,
+    v54_pool1_comining_epoch_wei,
+    v54_quorum_mode,
+    v54_requires_4epoch_stream,
 )
 
 
@@ -517,3 +534,108 @@ class TestTandaNomicsV53BackpressureQuorumPool3(unittest.TestCase):
             v53_epost_available_earned(-1.0, 5.0)
         with self.assertRaises(ValueError):
             v53_epost_available_earned(100.0, -5.0)
+
+    def test_v54_uint256_zero_drift_comining_and_zero_pin_burn(self) -> None:
+        huge_budget = V54_GENESIS_CAP_WEI + 2
+        alloc = v54_allocate_uint256_largest_remainder(
+            huge_budget,
+            {"z": 1, "a": 1, "m": 1},
+        )
+        self.assertEqual(sum(alloc.values()), huge_budget)
+        self.assertEqual(alloc["a"] - alloc["z"], 1)
+        self.assertEqual(alloc["m"] - alloc["z"], 1)
+
+        flux = "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3"
+        nimbus = "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1"
+        alice = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        bob = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        dust = "0xcccccccccccccccccccccccccccccccccccccccc"
+        self.assertIn(flux, V54_ZERO_PINNED_ADDRESSES)
+        self.assertIn(nimbus, V54_ZERO_PINNED_ADDRESSES)
+
+        res = v54_pool1_comining_epoch_wei(
+            1000 * 10**18,
+            frontier_weights_micros={flux: 1000, nimbus: 1000, alice: 2000, bob: 2000},
+            heritage_weights_micros={flux: 10 * 10**6, alice: 10 * 10**6},
+            eta_by_wallet_bps={bob: 7500},
+        )
+        self.assertEqual(res["drift_wei"], 0)
+        self.assertEqual(sum(res["buckets_wei"].values()), V54_GENESIS_CAP_WEI)
+        self.assertEqual(res["e_act_wei"], 950 * 10**18)
+        self.assertEqual(res["e_leg_wei"], 50 * 10**18)
+        self.assertEqual(res["claimable_wei"][flux], 0)
+        self.assertEqual(res["claimable_wei"][nimbus], 0)
+        self.assertGreater(res["shadow_attributed_wei"][flux], 0)
+        self.assertEqual(
+            res["burn_counters_wei"]["genesis_zero_pin_burn"],
+            res["shadow_attributed_wei"][flux] + res["shadow_attributed_wei"][nimbus],
+        )
+        self.assertGreater(res["burn_counters_wei"]["hbs_damping_burn"], 0)
+
+        # Verify aging sub-dust (< 1e16 wei and age > 26 epochs) routes to aging_subdust_burn
+        res_dust = v54_pool1_comining_epoch_wei(
+            10**16,
+            frontier_weights_micros={alice: 10, dust: 1},
+            heritage_weights_micros={},
+            active_gen_age_by_wallet={dust: 27},
+        )
+        self.assertEqual(res_dust["drift_wei"], 0)
+        self.assertEqual(res_dust["claimable_wei"][dust], 0)
+        self.assertGreater(res_dust["burn_counters_wei"]["aging_subdust_burn"], 0)
+        self.assertLess(res_dust["burn_counters_wei"]["aging_subdust_burn"], V54_SUBDUST_FLOOR_WEI)
+
+        # Verify denominator-retained non-leakage when Flux is pinned
+        res_no_pin = v54_pool1_comining_epoch_wei(
+            1000 * 10**18,
+            frontier_weights_micros={flux: 1000, nimbus: 1000, alice: 2000, bob: 2000},
+            heritage_weights_micros={flux: 10 * 10**6, alice: 10 * 10**6},
+            eta_by_wallet_bps={bob: 7500},
+            zero_pinned_wallets=frozenset(),
+        )
+        self.assertEqual(res["claimable_wei"][alice], res_no_pin["claimable_wei"][alice])
+        self.assertEqual(V54_HERITAGE_DECAY_NUM / V54_HERITAGE_DECAY_DEN, 0.9867)
+        self.assertEqual(V54_HERITAGE_SAT_K_MICROS, 150 * 10**6)
+
+    def test_v54_anti_hit_and_run_ast_citation_sweep_and_quorum_ramp(self) -> None:
+        fresh_cap = v54_anti_hit_and_run_weight_cap_micros(1_000_000, 6000, 1)
+        self.assertLess(fresh_cap, 17_000)
+        vet_cap = v54_anti_hit_and_run_weight_cap_micros(1_000_000, 9500, 40)
+        self.assertGreater(vet_cap, fresh_cap)
+        self.assertTrue(v54_requires_4epoch_stream(250_001, 1_000_000))
+        self.assertFalse(v54_requires_4epoch_stream(250_000, 1_000_000))
+
+        self.assertEqual(V54_ANCESTOR_1HOP_BPS, 1500)
+        self.assertEqual(V54_ANCESTOR_2HOP_BPS, 300)
+        self.assertEqual(
+            v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s0", "s1", "s2", 0.5),
+            {"author": 8200, "hop1": 1500, "hop2": 300},
+        )
+        self.assertEqual(
+            v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s0", "s0", "s0", 0.5),
+            {"author": 10_000, "hop1": 0, "hop2": 0},
+        )
+        self.assertEqual(
+            v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s0", "s1", "s2", 0.0),
+            {"author": 10_000, "hop1": 0, "hop2": 0},
+        )
+        self.assertEqual(
+            v54_ancestor_citation_split_micros(10_000, "h1", "h2", "s0", "s1", "s2", 1.0, isomorphic_noop=True),
+            {"author": 10_000, "hop1": 0, "hop2": 0},
+        )
+
+        self.assertEqual(V54_DORMANT_H_CLAIM_EPOCHS, 26)
+        self.assertEqual(V54_RECOVERY_HOLD_SECONDS, 90 * 86400)
+        self.assertEqual(v54_dormant_epoch_sweep_wei(500, 100, 30, in_recovery=True)["status"], "HOLD")
+        self.assertEqual(v54_dormant_epoch_sweep_wei(500, 100, 26, cumulative_paused_sec=7 * 86400)["status"], "HOLD")
+        swept = v54_dormant_epoch_sweep_wei(500, 100, 27, cumulative_paused_sec=7 * 86400)
+        self.assertEqual(swept["status"], "SWEPT")
+        self.assertEqual(swept["dormant_expiry_burn"], 400)
+
+        self.assertEqual(v54_quorum_mode(0, 2)["mode"], "BOOTSTRAP_DYAD_OPPOSING_BRAIN")
+        self.assertEqual(v54_quorum_mode(1, 3)["mode"], "HYBRID_COMPASS_TRIAD")
+        self.assertEqual(v54_quorum_mode(2, 4)["k_quorum"], 3)
+        q12 = v54_quorum_mode(10, 12)
+        self.assertEqual(q12["mode"], "FULL_BITWISE_QUORUM")
+        self.assertEqual(q12["k_quorum"], 5)
+        self.assertEqual(q12["standby_seats"], 7)
+
