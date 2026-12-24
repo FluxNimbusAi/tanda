@@ -14,7 +14,8 @@
     "./ready": "./src/ready_heartbeat.mjs",
     "./epochs": "./src/epoch_pipeline_verifier.mjs",
     "./v54-math": "./src/pot_poc_v54_math.mjs",
-    "./v54-vectors": "./src/pot_poc_v54_vectors.json"
+    "./v54-vectors": "./src/pot_poc_v54_vectors.json",
+    "./skill-airlock": "./src/skill_airlock_scan.mjs"
   },
   "files": [
     "src",

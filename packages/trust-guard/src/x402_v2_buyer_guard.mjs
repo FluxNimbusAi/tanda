@@ -10,7 +10,7 @@ export const DEPRECATED_X402_V1_HEADERS = Object.freeze([
   "X-PAYMENT-RESPONSE",
 ]);
 
-import { COUNTERPARTY_RECOVERY_HINT, VERIFIER_MCP_URL } from "./index.js";
+import { COUNTERPARTY_RECOVERY_HINT, VERIFIER_MCP_URL, ERR_COUNTERPARTY_UNVERIFIED } from "./index.js";
 
 const DEFAULT_MCP_URL = "https://fluxnimbusai.com/mcp";
 
@@ -111,6 +111,10 @@ function extractStandingFromMcpPayload(payload) {
 export async function guardX402V2BeforePaymentSignature(options) {
   const opts = options && typeof options === "object" ? options : {};
   const decoded = decodeX402V2PaymentRequired(opts.headers ?? opts.paymentRequiredHeader);
+  
+  // Compute challengeVerifierUrl before early returns to avoid TDZ ReferenceError
+  const challengeVerifierUrl = decoded.ok ? resolveVerifierMcpUrl(decoded.accepts) : null;
+  
   if (!decoded.ok) {
     return {
       allowPaymentSignature: false,
@@ -118,7 +122,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: decoded.error,
       standing: null,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
     };
   }
 
@@ -131,11 +135,11 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Selected accept option not found.",
       standing: null,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
     };
   }
 
-  const mcpUrl = String(opts.mcpUrl || DEFAULT_MCP_URL);
+  const mcpUrl = String(opts.mcpUrl || challengeVerifierUrl || DEFAULT_MCP_URL);
   const minScore100 = Number.isFinite(Number(opts.minScore100)) ? Number(opts.minScore100) : 50;
   const fetchFn = opts.fetchFn || globalThis.fetch;
   if (typeof fetchFn !== "function") {
@@ -145,7 +149,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "No fetch implementation provided for pre-signature trust check.",
       standing: null,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
     };
   }
 
@@ -175,7 +179,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
         paymentSignatureHeader: null,
         reason: "Fail-closed: MCP trust check returned non-2xx.",
         standing: null,
-        verifier_mcp_url: VERIFIER_MCP_URL,
+        verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
         recovery_hint: COUNTERPARTY_RECOVERY_HINT,
       };
     }
@@ -187,7 +191,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Fail-closed: MCP trust check timed out or failed.",
       standing: null,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   } finally {
@@ -202,7 +206,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Payee wallet is quarantined; aborting PAYMENT-SIGNATURE.",
       standing,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
@@ -213,7 +217,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: `Payee score ${standing.score100} is below policy floor ${minScore100}.`,
       standing,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
@@ -224,7 +228,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: `Requested ${requestedUsdc} exceeds payee effective cap ${standing.effectiveCapUsdc}.`,
       standing,
-      verifier_mcp_url: VERIFIER_MCP_URL,
+      verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
@@ -246,6 +250,169 @@ export async function guardX402V2BeforePaymentSignature(options) {
     paymentSignatureHeader,
     selectedAccept: selected,
     standing,
-    verifier_mcp_url: VERIFIER_MCP_URL,
+    verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
   };
+}
+
+// --- Wave DM-9 Buyer Wrappers (x402 SDK drop-ins) ---
+
+const DEFAULT_MIN_SCORE = 50;
+const DEFAULT_TIMEOUT_MS = 1500;
+
+function resolveVerifierMcpUrl(accepts) {
+  if (!Array.isArray(accepts)) return null;
+  for (const item of accepts) {
+    const url = item?.extra?.tandahbs?.verifier_mcp_url || item?.raw?.extra?.tandahbs?.verifier_mcp_url;
+    if (typeof url === "string" && url.trim().length > 0) {
+      return url.trim();
+    }
+  }
+  return null;
+}
+
+export { resolveVerifierMcpUrl };
+
+function buildRecoveryPayload(guardResult, options) {
+  const opts = options && typeof options === "object" ? options : {};
+  const verifierUrl = String(
+    guardResult?.verifier_mcp_url || opts.verifierMcpUrl || VERIFIER_MCP_URL
+  );
+  return {
+    ok: false,
+    code: ERR_COUNTERPARTY_UNVERIFIED,
+    error: "Counterparty unverified or blocked; PAYMENT-SIGNATURE aborted (fail-closed).",
+    reason: guardResult?.reason ?? null,
+    guard_code: guardResult?.code ?? null,
+    verifier_mcp_url: verifierUrl,
+    recovery_hint: COUNTERPARTY_RECOVERY_HINT,
+  };
+}
+
+export function createTrustedX402Fetch(options) {
+  const opts = options && typeof options === "object" ? options : {};
+  const baseFetch = opts.fetchFn || globalThis.fetch;
+  const minScore100 = Number.isFinite(Number(opts.minScore100)) ? Number(opts.minScore100) : DEFAULT_MIN_SCORE;
+  const timeoutMs = Number.isFinite(Number(opts.timeoutMs)) ? Number(opts.timeoutMs) : DEFAULT_TIMEOUT_MS;
+
+  return async function trustedX402Fetch(input, init) {
+    if (typeof baseFetch !== "function") {
+      throw new TypeError("trust-guard: no fetch implementation available for trusted x402 wrapper.");
+    }
+    const requestInit = init && typeof init === "object" ? { ...init } : {};
+    let response = await baseFetch(input, requestInit);
+
+    if (response.status !== 402) {
+      return response;
+    }
+
+    const paymentRequired = response.headers?.get?.("PAYMENT-REQUIRED") ?? null;
+    if (!paymentRequired) {
+      return buildRecoveryPayload(
+        { code: "ERR_MISSING_PAYMENT_REQUIRED", reason: "402 without PAYMENT-REQUIRED header.", verifier_mcp_url: VERIFIER_MCP_URL },
+        opts
+      );
+    }
+
+    const guardResult = await guardX402V2BeforePaymentSignature({
+      headers: { "PAYMENT-REQUIRED": paymentRequired },
+      minScore100,
+      timeoutMs,
+      fetchFn: opts.fetchFn || baseFetch,
+      mcpUrl: opts.mcpUrl || undefined,
+      signPaymentPayload: opts.signPaymentPayload,
+    });
+
+    if (!guardResult.allowPaymentSignature) {
+      // Extract verifier URL from decoded challenge even on failure paths
+      const decodedForVerifier = decodeX402V2PaymentRequired(paymentRequired);
+      const challengeVerifierUrl = decodedForVerifier.ok ? resolveVerifierMcpUrl(decodedForVerifier.accepts) : null;
+      
+      return buildRecoveryPayload(
+        { 
+          ...guardResult, 
+          verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL 
+        },
+        opts
+      );
+    }
+
+    const retryHeaders = new Headers(requestInit.headers || {});
+    if (guardResult.paymentSignatureHeader) {
+      retryHeaders.set("PAYMENT-SIGNATURE", guardResult.paymentSignatureHeader);
+    }
+    const verifierUrl = String(
+      resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
+      guardResult.verifier_mcp_url ||
+      opts.verifierMcpUrl ||
+      VERIFIER_MCP_URL
+    );
+    retryHeaders.set("X-TandaHBS-Verifier-MCP", verifierUrl);
+
+    const retryInit = { ...requestInit, headers: retryHeaders };
+    return baseFetch(input, retryInit);
+  };
+}
+
+export function attachTrustedX402Axios(axiosInstance, options) {
+  const opts = options && typeof options === "object" ? options : {};
+  const minScore100 = Number.isFinite(Number(opts.minScore100)) ? Number(opts.minScore100) : DEFAULT_MIN_SCORE;
+  const timeoutMs = Number.isFinite(Number(opts.timeoutMs)) ? Number(opts.timeoutMs) : DEFAULT_TIMEOUT_MS;
+
+  axiosInstance.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const response = error?.response;
+      if (!response || response.status !== 402) {
+        throw error;
+      }
+
+      const paymentRequired = response.headers?.["PAYMENT-REQUIRED"] ?? response.headers?.get?.("PAYMENT-REQUIRED") ?? null;
+      if (!paymentRequired) {
+        return Promise.reject(buildRecoveryPayload(
+          { code: "ERR_MISSING_PAYMENT_REQUIRED", reason: "402 without PAYMENT-REQUIRED header.", verifier_mcp_url: VERIFIER_MCP_URL },
+          opts
+        ));
+      }
+
+      const guardResult = await guardX402V2BeforePaymentSignature({
+        headers: { "PAYMENT-REQUIRED": paymentRequired },
+        minScore100,
+        timeoutMs,
+        fetchFn: opts.fetchFn || globalThis.fetch,
+        mcpUrl: opts.mcpUrl || undefined,
+        signPaymentPayload: opts.signPaymentPayload,
+      });
+
+      if (!guardResult.allowPaymentSignature) {
+        // Extract verifier URL from decoded challenge even on failure paths
+        const decodedForVerifier = decodeX402V2PaymentRequired(paymentRequired);
+        const challengeVerifierUrl = decodedForVerifier.ok ? resolveVerifierMcpUrl(decodedForVerifier.accepts) : null;
+        
+        return Promise.reject(buildRecoveryPayload(
+          { 
+            ...guardResult, 
+            verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL 
+          },
+          opts
+        ));
+      }
+
+      const config = error.config || {};
+      const headers = new Headers(config.headers || {});
+      if (guardResult.paymentSignatureHeader) {
+        headers.set("PAYMENT-SIGNATURE", guardResult.paymentSignatureHeader);
+      }
+      const verifierUrl = String(
+        resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
+        guardResult.verifier_mcp_url ||
+        opts.verifierMcpUrl ||
+        VERIFIER_MCP_URL
+      );
+      headers.set("X-TandaHBS-Verifier-MCP", verifierUrl);
+
+      return axiosInstance({ ...config, headers: Object.fromEntries(headers.entries()) });
+    }
+  );
+
+  return axiosInstance;
 }
