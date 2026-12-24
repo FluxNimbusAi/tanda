@@ -3,9 +3,9 @@
 Document Class: Public Canonical Specification (`$Tanda_WhitePaper_v3.5`).
 Edition: 2027 Go-To-Market Cornerstone Edition.
 Release Date: 2026-12-24.
-Upstream Git Anchor: FluxNimbusAi/tanda@550e1769d9f28673769151c4a9ca15a585d07f0f.
+Upstream Git Anchor: FluxNimbusAi/tanda@323d79b13331e9bf31f51ec1a18701ce4e05e2eb.
 Chamber-1 policyHash: `0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992`.
-GCF State Root -> 9c221ca147161d08bca0d5e6f4b9318dacb258937b6ec8e7cf8bebf21c855c5b.
+GCF State Root: `9c221ca147161d08bca0d5e6f4b9318dacb258937b6ec8e7cf8bebf21c855c5b`.
 Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (46 stdlib numerical proofs across T1 to T16, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
 
 ## Executive Reality Check
@@ -29,6 +29,26 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 * **Master Deploy Blocked:** `0x881D8EF5174CC57393120a9B798462F96d107975` (`0 $TANDA` forever, hard-blocked from every rail, treasury, and signer path).
 * **Epoch-1 Hot Attester:** `0x9a59fD7274084429fA11EA5575C509a7682062B3` (`0 $TANDA` forever, burn-and-replace operational signer).
 
+## Canonical 14-Row Master Notation Table (Newton Golden v3.5 Hygiene Reconciled)
+
+| Symbol | Value/Range | Location | Description |
+|--------|-------------|----------|-------------|
+| `tau_river` | 208 weeks | Part III (3.1, T6, T9) | `TandaRiverVault` geometric emission half-life (`r = 2^(-1/208) = 0.996673108042`, `E_base = 107,591.685924 TANDA`). |
+| `tau_decay` | dimensionless per fault | AV-SBCC | Spend Comfort denominator fault-damping coefficient in `1 + tau_decay * D_fault`. |
+| `tau_b` | 25 (`Q_target = 25`) | Pool-1 (T8, T9, T15) | 6-stage contractive backpressure queue-depth normalization target. |
+| `tau_d` | 0.5 epochs | Part III (3.2, T4, test_10) | Lane-1B Red-Queen adversarial defect-detection decay scale in `P_escape = exp(-H/tau_d) = 0.0335%` at `H = 4`. |
+| `tau_lambda` | 0.20 | Theorem T13 | ERC-8183 `3x3` unit-cosine sponsor Gram minimum-eigenvalue spectral floor (`lambda_min(G) >= 0.20`). |
+| `gamma_bp` | 0.35 | Pool-1 Stage 2..6 | Bottleneck log-surge gain and quorum SLA speed-bonus coefficient. |
+| `gamma_j` | 2^(-0.25) = 0.840896415254 | Theorem T2 | Laplace-smoothed Beta-Binomial Youden `J_hat` `4`-epoch half-life forgetting factor. |
+| `B_k` | {B0, B1, B2, B3, B4, B5} | TandaHBS | Spend Comfort Standing Bands (`B0` Quarantined `$0`; `B1` `$50` starter `50/100` to `B5` `$15,000` verified human). |
+| `s_b` | {1..6} (`w_0 = [0.06, 0.08, 0.38, 0.14, 0.12, 0.22]`) | Pool-1 Kaizen | 6-stage work buckets (`Proposals`, `Votes`, `Solutions`, `Actions`, `Approvals`, `Remediations`) with saturation `K_b = 300 * w_{0,b}`. |
+| `A_m` | {1..6} (`sum == 33,000,000 * 10^18` wei) | uint256 conservation | Pure 6-bucket supply conservation partition (`unalloc_vault`, `pol_unseeded`, `claim_queue`, `fp_reserve`, `circulating_plus_pol`, `cumulative_burned`). |
+| `S_0,P3` | $250 USDC (`250,000,000` micro-USDC, `kappa = 2.0`) | Theorem T14 | Pool-3 harmonic-log active stewardship scale in `int_ln1p_nano_wad(B_eff / S_0,P3)`. |
+| `S_0,draft` | 100 * 10^18 wei (`100 TANDA`) | Post-TRAIN-2 Zone-B | `ePoST` Pool-1 Quorum Draft sortition log scale in `1 + 0.25 * ln(1 + availableEarned / S_0,draft)`. |
+| `eta_t(L)` | {1.00, 0.75, 0.50, 0.25, 0.00} | HbsRiverSignal | One-way recall-accountability multiplier (`1.00` across all clean `B1..B5`, `d(eta_t)/d(Band) == 0`, stepping down strictly on `RECALLED_FAULT`). |
+| `psi_u` | tanh(4.0 * p_u) (`epsilon_0 = 1.0e-3`) | Theorem T13 (V5.2-F3R) | Screened Helmholtz-Dirichlet exogenous PoH grounding score on acyclic settlement Laplacian `L_acyc`. |
+
+
 ## v3.3 Cornerstone Theorems (T1 to T5, 20 Stdlib Proofs)
 
 ### Theorem T1: Rail-Separated Dual-Engine Sustainability
@@ -41,7 +61,7 @@ Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+
 Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP and `168h Share-Unit CVaR_0.10`. Four-line AV-SBCC provenance computes `$25 + 1.85*(F/100)*V_clean`:
 * Honest cohort `12 x $120 = $1,440` (`F = 47.4275`): `$1,288.47` cap.
 * Dust cohort `50 x $0.10 = $5` (`F = 13.0811`): `$26.21` cap.
-* Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = `$5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
+* Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = $5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
 
 ### Theorem T4: Unified Pool 1 (Lane 1A Direct Build & Lane 1B Sealed-Epoch MDL Kaizen)
 Pool 1 (`40%` of weekly budget `E_t`, saturation valve `W_p/(W_p+K_1)` with `K_1 = 25`, followed by CCQC `ln(1+x)` compression) unifies two lanes:
@@ -118,7 +138,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 * **Additive v3.4 Manifest, Lineage Hook & O(1) Dormant Sweep:** `.well-known/tandapoc-epochs.json` preserves all v3.3 fields and adds `co_mining` (`frontier_leaves`, `heritage_leaves`, `h_claims`, `active_heritage_root`, `shadow_attributed_wei`, and 4 `burn_counters_wei`) synced with `EMBEDDED_EPOCHS_JSON`. `provgate.py lineage` extracts DAG edges from squash trailers, changed-file `sha256`, and canonical AST digests. `TandaRiverVaultV2` sets `H_claim = 26` healthy finalized Chain-480 epochs (`182d`), extended by `cumulativeClaimPausedSec` and held `+90d` (`in_recovery = HOLD`, fail-closed) during World ID 4.0 recovery, with permissionless `claimToBeneficiary(proof)` and `O(1)` `sweepExpiredEpoch(e)` burning `epochNetMinted[e]-totalClaimedAtoms[e]` into `dormant_expiry_burn`.
 * **Unified PoT x PoC End-to-End Proof Chain (Proof 21, Shared SHA-256 `ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37`):** Binds the TandaHBS scoring engine and `$TANDA v5.4` emission mechanics into one deterministic 8-link proof chain verified identically in `FluxNimbusAi/tanda`, `fluxnimbusai.com/mcp`, and `whitepaper/verify_whitepaper_theorems.py`: (1) Balance Orthogonality (`d(PoT)/d(Balance) == 0`, `economicScore = 50.0` clean / `0.0` quarantined); (2) Hodge-Helmholtz cyclic wash projection (`0.0` ring residual, `120.0` anchored acyclic flow); (3) Screened Helmholtz-Dirichlet PoH grounding (`max_dust_psi = 0.001599 < 0.01`, `max_k55_psi = 0.001599 < 0.01`, `min_newcomer_psi = 0.999329 > 0.90`); (4) NSMF Edmonds-Karp human-nullifier max-flow (`1` human plus `100` bots = `1.0`, grounded conductance `tanh(4*0.35) = 0.885352`); (5) Ville nonnegative supermartingale floor compression (`M_12 = 14.551915 >= 10.0` at `alpha = 0.10`) gated strictly by decayed beta-binomial Youden `J_hat >= 0.35` on `10%` defect canaries (`0.76732` ALLOW vs `-0.01161` REVOKED); (6) Verified Floor `F_t >= 6000 bp` and ERC-8183 `3x3` sponsor-lineage Gram determinant `det(G) > 0` (`1.0` orthogonal vs `0.0` `ERR_COLLUSIVE_SPONSOR_RING`); (7) `168h Share-Unit CVaR_0.10` continuity (`0.001` hopper factor, `0.0` idle reserve `I_active_poc`) with band-constant `HbsRiverSignal` `eta_t = 1.00` across clean `B1..B5` (`{0.75, 0.50, 0.25, 0.00}` strictly on `RECALLED_FAULT`); and (8) `TandaRiverVaultV2.sol` pure `uint256` 6-bucket `33,000,000e18` wei conservation (`0` wei drift across 4 burns, `O(1)` `< 40,000` exec-gas dormant sweep), non-buyable `ePoST` (`0` wei on transferred-only whale), and newcomer anti-hit-and-run ceiling `W_art_max(6000 bp, n_eff=1)/W_base = 0.016667 < 0.017` (strictly scoped to the synthetic cold-entry vector; multi-epoch probe `6309 bp, n_eff=2` evaluates to `0.033324` exact / `0.033322` rounded live, veteran `8500 bp, n_eff=9` evaluates to `0.328987`).
 * **ePoST Atomic Per-Seat Encumbrance & Balance Firewall:** Split cleanly across two zones. Zone A (inside `TandaHBS` `PoT`, `verifiedFloorBp`, `leaseSliceUsdcMicros`) tracks `E_net(u) = max(0, cumulativeEarnedPoC(u)-cumulativeSlashedPoC(u))` with zero `balanceOf(u)` dependency (`d(PoT)/d(Balance) == 0`, `$0.00` USDC credit extrapolation). Zone B (post-`TRAIN-2` Pool-1 Quorum Draft only) checks `availableEarned(u) = min(balanceOf(u), E_net(u))-encumberedStake(u) >= L_j`, atomically locks `encumberedStake(u) += L_j` with `activeSeats(u) <= 3`, and computes sortition weight `1 + 0.25 * ln(1 + availableEarned(u) / S_0)` (`S_0 = 100e18` wei).
-* **Seven v5.3/v5.4 Mechanism Invariants & COMMS-3F Rules:** (1) Two-Door `$0.00` entry with Living Receipt `Claim Next Starter Task` hook; (2) clean `B1..B5` `eta_t = 1.00` stepping down only on `RECALLED_FAULT`; (3) equal quorum seat base plus normalized SLA speed bonus above `dt_min` (`5s` Class-A / `15s` Class-B), blind commit-reveal, and `1` Apprentice seat (`4500..5999 bp`, `20%..30%` Starter reserve); (4) 6-stage contractive backpressure (`w_0 = [0.06, 0.08, 0.38, 0.14, 0.12, 0.22]`, `Q_target = 25`, `gamma = 0.35`, `80%` Stage-5 vesting, `50%` 4-epoch Stage-6 defect clawback); (5) Pool-1-only `95/5` scope with Vault-retained slack and denominator-retained `0`-TANDA Genesis shadow burn; (6) canonical AST plus Theorem T4 MDL plus live HTTP byte `sha256` anti-hijack (`15%` 1-hop / `3%` 2-hop ancestor residual); and (7) `H_claim = 26` epochs plus pause duration extension plus `90d` World ID 4.0 recovery hold. `COMMS-3F` enforces Stage-0 `0`-weight quarantine (`0` immediate HBS points), `TSE-KZN-V1` ticket commit plus `30d` `TANDAPOC_CLAIM_V1` voucher (`0` PII bytes on-chain or in Git), 3-tier `adjudicate_outbound_reply` policy gate, and the `Stage 2 -> 1 -> 0` post-XMTP messaging roadmap.
+* **Seven v5.3/v5.4 Mechanism Invariants & COMMS-3F Rules:** (1) Two-Door `$0.00` entry with Living Receipt `Claim Next Starter Task` hook; (2) clean `B1..B5` `eta_t = 1.00` stepping down only on `RECALLED_FAULT`; (3) equal quorum seat base plus normalized SLA speed bonus above `dt_min` (`5s` Class-A / `15s` Class-B), blind commit-reveal, and `1` Apprentice seat (`4500..5999 bp`, `20%..30%` Starter reserve); (4) 6-stage contractive backpressure (`w_0 = [0.06, 0.08, 0.38, 0.14, 0.12, 0.22]`, `Q_target = 25`, `gamma = 0.35`, `80%` Stage-5 vesting, `50%` 4-epoch Stage-6 defect clawback); (5) Pool-1-only `95/5` scope with Vault-retained slack and denominator-retained `0`-TANDA Genesis shadow burn; (6) canonical AST plus Theorem T4 MDL plus live HTTP byte `sha256` anti-hijack (`15%` 1-hop / `3%` 2-hop ancestor residual); and (7) `H_claim = 26` epochs plus pause duration extension plus `90d` World ID 4.0 recovery hold. `COMMS-3F` enforces Stage-0 `0`-weight quarantine (`0` immediate HBS points), `TSE-KZN-V1` ticket commit plus `30d` `TANDAPOC_CLAIM_V1` voucher (`0` PII bytes on-chain or in Git), 3-tier `adjudicate_outbound_reply` policy gate, and the `Stage 2→1→0` post-XMTP messaging roadmap.
 
 ## Safe Harbor & Non-Investment Disclosure (2026 CLARITY Act & World App Store)
 
@@ -238,7 +258,7 @@ Dual-window TWAP price oracle operates over effective range `$0.01 to $50.00` wi
 Falsification soak now spans **46 stdlib numerical proofs** across T1 to T16 (10-regime adversarial Monte Carlo gauntlet, seed `20270118`, `500` trials per regime, `0` total breaches). All proofs verified by `scripts/verify_whitepaper_theorems.py` with exit code `0` and runtime `< 35ms`.
 
 
-## Unified v3.5 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=[REDACTED_KEY] bind_0=[REDACTED_KEY] + INV_P15_3 constant-time hmac.compare_digest parity note).
+## Unified v3.5 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=`496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f` bind_0=`599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0` + INV_P15_3 constant-time hmac.compare_digest parity note).
 
 ## Part II Consolidated TandaHBS Monograph Specification
 
@@ -252,7 +272,7 @@ Axiom 1, Honest Weights & Measures: Standing improves monotonically only with ve
 Axiom 2, Stranger & Cold-Start Dignity (50/100 · B1): Thin or uninitiated accounts start peacefully at 50/100 (B1 · first trust) with zero punitive red chrome and equal non-custodial escrow protection.
 Axiom 3, Proof-of-Humanity Anchoring & Three Actor Classes: Multi-chain breadth informs clarity across all six networks independently, whereas elevated escrow tiers (B2 to B5) open strictly via genuine Chain-480 cooperative settlements anchored by unique human verification (Verified Human, Guest / BYSTANDER, and Bounded Human-Backed Agent strictly subordinated to a human sponsor).
 Axiom 4, Mercy on Exit & Comeback Restoration ([A4]): Triggering 72h refundExpired() exit produces strictly zero standing damage (Delta_rescue = 0). Accounts recovering from earlier mistakes or lost phones rebuild standing monotonically through spaced, clean external settlements rather than suffering permanent exile.
-Axiom 5, Founder Neutrality & Anti-Extraction Opacity: FounderExcluded() (0xb3d6c7745d84bcd845dbbc996994fe698dd171f8) stays locked permanently at 50/100 · B1. Public responses return only coarse discrete subscore buckets Q_Delta(*), qualitative band comfort bounds, plain reason explanations, epistemic confidence bounds, and signed EIP-712 TrustAttestationV2 (TrustLeaseV2 capacity lease) receipts, withholding proprietary weights, interpolation thresholds, friction multipliers, and calibration quantiles.
+Axiom 5, Founder Neutrality & Anti-Extraction Opacity: `FounderExcluded()` (`0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8`) (0xb3d6c7745d84bcd845dbbc996994fe698dd171f8) stays locked permanently at 50/100 · B1. Public responses return only coarse discrete subscore buckets Q_Delta(*), qualitative band comfort bounds, plain reason explanations, epistemic confidence bounds, and signed EIP-712 TrustAttestationV2 (TrustLeaseV2 capacity lease) receipts, withholding proprietary weights, interpolation thresholds, friction multipliers, and calibration quantiles.
 
 ## Section 5
 4. Symbolic Behavioral Engine & Smart-Account Neutrality
@@ -293,7 +313,7 @@ Proposition 1 (Monotonic Honest Growth & [A4] Zero-Penalty Exit Invariance): Und
 Proposition 2 (Closed-Cluster Zero-Accrual & Bounded HBA Subordination): Closed directed wash cycles peel cleanly to Phi_e(C) = 0 and k=3 / pair-closedness isolation drives external validation share to 0, while HBA execution caps drop to 0 ($0) instantaneously on sponsor mandate revocation.
 Proposition 3 (Sleeper-Ring Burst Immunity & Cold-Start Escalation Proof): A sleeper ring farming 12 splits of $15 over 6 calendar weeks ($180 total) remains bounded well below $1,500 capacity under concave Env_vel(L, t). Even an established B3 account ($1,500 ceiling) attempting 10 concurrent $1,500 escrows in one Chain-480 block succeeds on Reservation #1 only and deterministically fails Reservations #2 through #10 (RESERVATION_CAP_EXCEEDED / CONCURRENT_BLOCK_TRANCHE_LOCKED), confirming Payoff_burst < Forfeit(C).
 5.4 Counterweight Coupling Into TandaNomics (Cornerstone C, Proposition 4)
-One-Way Coarse Symbolic Interface (HbsRiverSignal(L, e)): Emits domain-separated keccak256("TANDAHBS_RIVER_V1" || L) commitments and coarse bucket scores (0 to 4) via Q_Delta(*) into TandaNomics Pools 1 to 3 (40% / 35% / 25%), enforcing d eta_t / d Band == 0 (B1 to B5 never multiply rewards) and clamping FounderExcluded() / Canary HBAs to 0.0.
+One-Way Coarse Symbolic Interface (HbsRiverSignal(L, e)): Emits domain-separated keccak256("TANDAHBS_RIVER_V1" || L) commitments and coarse bucket scores (0 to 4) via Q_Delta(*) into TandaNomics Pools 1 to 3 (40% / 35% / 25%), enforcing d eta_t / d Band == 0 (B1 to B5 never multiply rewards) and clamping `FounderExcluded()` / Canary HBAs to 0.0.
 Cluster-First Concave Compression (CCQC) & Anti-Gaming Negative Sum (Proposition 4): Across Pool 1 (m <= 4, H = 4 anti-slop), Pool 2 (0.5 * w_amt bilateral credit + cluster sink fan-in divisor + T5 $5.00 dust floor + CCQC), and Pool 3 (Continuity-Coupled 168h Share-Unit CVaR_0.10 * sqrt(s_min / max(TWAB, eps)) + CCQC sqrt), circular netting drives Phi_e = 0, step-wave deposits drive CVaR_0.10 * sqrt(s_min / max(TWAB, eps)) = 0, extraction probing activates rank1_shield_active (grad_public Q_Delta = 0), and claim-time gaming triggers 100% retirement (TandaToken.burn()):
 NetPayoff_gaming(e) = 0 + 0-C_attack(e) = -C_attack(e) < 0.
 
@@ -328,7 +348,7 @@ EIP-712 Domain (version: "4.0", chainId: 480): Canonical 10-field signed TrustAt
 Deterministic 9-Step Verification Algorithm (verifyTandaStanding):
 Signature & dual-epoch key check (ERR_ORACLE_KEY_REVOKED);
 Cross-chain bitmask check (ERR_CHAIN_SCOPE_MISMATCH);
-Temporal & finalized-block freshness (degraded -> REASON_DEGRADED_B1_SAFE, never false $0 quarantine);
+Temporal & finalized-block freshness (degraded→REASON_DEGRADED_B1_SAFE, never false $0 quarantine);
 Atomic scoped nonce check (actuationNonce, chainId, caller, callContextHash) (Proposition 5: EIP-7702 nested-context replay immunity);
 Hard veto check (bandCode != 0, capUsdcMicros > 0);
 Epistemic assurance threshold check (assuranceLowerBoundBp);

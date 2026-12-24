@@ -2214,6 +2214,21 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(t12["cooldown_rotation_s"], 3600)
         self.assertEqual(t12["rate_limit_rotations_168h"], 1)
 
+        # Non-redaction check: verify golden whitepaper has no REDACTED_KEY and proper dom_0/bind_0
+        import os
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        golden_path = os.path.join(repo_root, "docs", "TANDA_WHITEPAPER_2027_GOLDEN.md")
+        if os.path.exists(golden_path):
+            with open(golden_path, 'r', encoding='utf-8') as gf:
+                golden_txt = gf.read()
+            self.assertNotIn("REDACTED_KEY", golden_txt, "Golden whitepaper must not contain REDACTED_KEY")
+            import re
+            dom_matches = re.findall(r'dom_0=`([0-9a-f]{64})`', golden_txt)
+            bind_matches = re.findall(r'bind_0=`([0-9a-f]{64})`', golden_txt)
+            self.assertGreater(len(dom_matches), 0, "Must find dom_0=0x... pattern in golden whitepaper")
+            self.assertGreater(len(bind_matches), 0, "Must find bind_0=0x... pattern in golden whitepaper")
+        
+
     def test_37_occ_part15_non_custodial_and_aggregate_anti_evasion(self):
         """OCC Part 15: Non-custodial escrow + pool3_harmonic_nano verification across 104 epochs."""
         # Verify pool3_harmonic_nano returns 0 for zero work (Active_PoC_Share_t == 100.0%)
