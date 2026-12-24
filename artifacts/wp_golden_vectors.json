@@ -1,9 +1,9 @@
 {
-  "version": "3.3",
+  "version": "3.4",
   "edition": "2027 Go-To-Market Cornerstone Edition",
-  "card": "KTP_WP2027_V33_GTM_TwinWave.12_13_FullClosure",
-  "wave": "WAVE_WP2027_V33_GTM",
-  "generated_utc": "2026-12-21T21:50:00Z",
+  "card": "WAVE_DM5_NEWTON_V34_REMEDIATION",
+  "wave": "WAVE_DM5_NEWTON_V34",
+  "generated_utc": "2026-12-24T09:00:00Z",
   "golden_source": "docs/TANDA_WHITEPAPER_2027_GOLDEN.md",
   "chamber1_policy_hash": "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992",
   "gcf_state_root": "61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679",
@@ -472,8 +472,8 @@
       "node_tag": "TSE-P1-N0",
       "leaf_preimage_bytes": 97,
       "key_bit_order": "lsb_first",
-      "empty_root_depth_256": "[REDACTED_KEY]",
-      "epoch1_sample_root": "[REDACTED_KEY]",
+      "empty_root_depth_256": "0xd6ef9892e0ead2fcb7d403bd0a17e2394d7fa9a81a1d776055942836bd48cc80",
+      "epoch1_sample_root": "0x627161af539c190475c307f5ca16aa801bee4e31086bff84253819adef382a81",
       "conservation_drift_wei": 0,
       "sovereign_trinity_wei_forever": 0,
       "pii_bytes_onchain": 0,
@@ -510,12 +510,12 @@
       "keccak256_digests": {
         "empty": "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
         "abc": "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45",
-        "dom_0": "496f0e951ff2f7cd68a357c0f2dc9df686a0d4a85eaa5d356f5c70a3807d3c11b",
-        "bind_0": "1bcf2360a689c5981b91237d3eb5136e47988136eda5d356f5c70a3807d3c11b",
-        "bind_nft_sale": "0297eb61602b157348ef6c283dc6a290e36c0486891e29c24fc8e68782754512",
-        "bind_key_swap": "f97a650f2fc226ec4d5c66bb540903757326b96af24eb8a226942c27dc83c8d9",
-        "dom_1": "1cf874f32314b303901f4fa12e56c94993482fdffe2281237cc7366a3767fa1b",
-        "bind_uri_swap": "64c92dc9cb37dfc05025a74e4ea684a6742bc7d5749f1ca9d3040a2ff5708a05"
+        "dom_0": "496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f",
+        "dom_1": "07aec2cdc4750a8bc130f40042b3013a90a27609a3e90a6ae9bcc92c4d40629d",
+        "bind_0": "599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0",
+        "bind_nft_sale": "d2bd8036d42bba4a62ca4974f50e368fa5b17fce41ba77d646962252f9c08a17",
+        "bind_key_swap": "01c118fa79fef230d6345f38efe7ad4098f8e51be5e6e82afe5f060fa6f24499",
+        "bind_uri_swap": "d37cdb3fbfa75c14ead84bb10d7bdf9b37b30aa630bf34d8cfe1b4739c42650c"
       },
       "identity_binding_fields": [
         "owner",
@@ -536,6 +536,44 @@
       "planar_gram_det_bound": 1e-09,
       "cooldown_rotation_s": 3600,
       "rate_limit_rotations_168h": 1
+    },
+    "T13": {
+      "epsilon_0": 0.001,
+      "beta_peer": 0.01,
+      "min_gram_eigenvalue": 0.2,
+      "min_gram_det": 0.104,
+      "max_kappa_2": 13.0,
+      "self_gas_psi": 0.0
+    },
+    "T14": {
+      "s0_usd": 250,
+      "kappa": 2.0,
+      "k_p3": 10.0,
+      "whale_500k_max_share_pct": 0.6,
+      "solo_epoch_max_release_pct": 1.0
+    },
+    "T15": {
+      "k1_units": 300,
+      "stage6_snipe_max_tanda_per_1000": 3.3,
+      "cold_newcomer_micros": 16667,
+      "ast_sigma_bps_min": 6000,
+      "pioneer_alive_bps": 10000,
+      "wrapper_novel_bps": 0
+    },
+    "T16": {
+      "p_eff_floor_usd": 0.01,
+      "p_eff_ceil_usd": 50.0,
+      "usdc_zap_bps": 9500,
+      "wld_zap_bps": 500,
+      "usdc_to_torch0": 0,
+      "ctslp_window_s": 300,
+      "claim_v2_preimage_bytes": 83,
+      "leaf_97b_bytes": 97,
+      "pol_vault_104_wei": "660000000000000000000000",
+      "claim_v2": "8a704a541f8976e2cc75c7d34342115ab546501b9d3ec815a626cc8698928c14",
+      "poc_claim_v2_typehash": "2266bdf959eb7f48726d62b1a788262d7305ec981a31c33ce79e0fec627c51a6",
+      "leaf_97b_hash": "aecd54ff1f92bca82f00e359fca1dda614a20bfff5c82379366d4de807b605cd",
+      "empty_root_z256": "ca35b60c4cbb11bc17b902989f14c51d764dfb865e9ade93d57df3def62a1e05"
     }
   },
   "pot_poc_v54_chain": {
@@ -781,7 +819,7 @@
     "phase2_train2_status": "PAUSED_NO_GO",
     "objective_gates": [
       "G1_EXTERNAL_AUDIT_0_CRIT_HIGH",
-      "G2_FALSIFICATION_SOAK_34_PROOFS_4_EPOCHS",
+      "G2_FALSIFICATION_SOAK_46_PROOFS_4_EPOCHS",
       "G3_A2A_741_780_WLD_BREAKEVEN_M_EXT_5",
       "G4_POST_2027_01_18_GENIUS_ACT_LEGAL_SIGN_OFF",
       "G5_FOUNDER_D3B0M3N_HUMAN_GATE"

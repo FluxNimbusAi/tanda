@@ -19,3 +19,10 @@
 *.woff2 binary
 *.mp4 binary
 *.pdf binary
+
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.sol text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf

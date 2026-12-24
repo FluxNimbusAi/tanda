@@ -269,13 +269,63 @@ export function computeEpostAvailableEarnedWei(
   return capped > encumbered ? capped - encumbered : 0n;
 }
 
+export function intLn1pNanoWad(xNano) {
+  if (xNano <= 0n) return 0n;
+
+  const wad = 10n ** 18n;
+  const ln2_wad = 693147180559945309n;
+
+  // Newton B.4: u_wad = (1e9 + xNano) * 1e9
+  let u_wad = (1000000000n + BigInt(xNano)) * 1000000000n;
+
+  // Find k by shifting until u_wad >> k < 2*wad
+  let k = 0n;
+  while ((u_wad >> k) >= 2n * wad) {
+    k += 1n;
+  }
+
+  // Get the reduced value (represents a value in [0, 2))
+  const m_wad = k > 0n ? (u_wad + ((1n << k) >> 1n)) >> k : u_wad;
+
+  // For ln(1+x), use identity: ln(1+x) = 2*atanh(x/(2+x))
+  // where z = x/(2+x) ensures |z| < 1/2 for convergence
+  const z = ((m_wad - wad) * wad) / (m_wad + wad);
+
+  // Compute atanh series with 10 terms (denominators 3 to 21, step 2)
+  let term = z;
+  let acc = term;
+  const z2 = (z * z) / wad;
+
+  for (let denom = 3n; denom <= 21n; denom += 2n) {
+    term = (term * z2) / wad;
+    acc += term / denom;
+  }
+
+  // Compute final result: (k*ln2_wad + 2*acc + 500000000n) / 1000000000n
+  return (k * ln2_wad + 2n * acc + 500000000n) / 1000000000n;
+}
+
 export function computeEpostSortitionWeight(
   availableEarnedWei,
   s0Wei = V54_EPOST_SORTITION_S0_WEI,
 ) {
-  const avail = Number(BigInt(availableEarnedWei)) / 1e18;
-  const s0 = Number(BigInt(s0Wei)) / 1e18;
-  return Number((1.0 + 0.25 * Math.log(1.0 + Math.max(0, avail) / s0)).toFixed(6));
+  const avail = BigInt(availableEarnedWei);
+  const s0 = BigInt(s0Wei);
+
+  if (avail <= 0n || s0 <= 0n) return 1.0;
+
+  // Compute xNano = (availableEarnedWei * 1e9) / s0Wei using BigInt arithmetic
+  const xNano = (avail * 1000000000n) / s0;
+
+  // Compute ln(1 + xNano) in nano-WAD format
+  const lnNano = intLn1pNanoWad(xNano);
+
+  // Compute weight: 1.0 + 0.25 * ln(1 + xNano/s0)
+  // In nano-WAD: weightNano = 1e9 + (25 * lnNano) / 100
+  const weightNano = 1000000000n + (25n * lnNano) / 100n;
+
+  // Convert to Number with 6 decimal places
+  return Number(weightNano) / 1e9;
 }
 
 export function draftEpostQuorumSeat({
@@ -376,6 +426,7 @@ export function simulatePool1CoMiningEpochWei({
   etaByWalletBps = {},
   zeroPinnedWallets = Object.values(DYAD_ZERO_PINNED_PRINCIPALS),
   priorBucketsWei = null,
+  ageEpochs = 0,
 }) {
   const eP1 = BigInt(eP1Wei);
   const pinned = new Set(zeroPinnedWallets.map((a) => String(a).toLowerCase()));
@@ -406,13 +457,36 @@ export function simulatePool1CoMiningEpochWei({
     wLegTotal > 0n ? (eLeg * wLegTotal) / (wLegTotal + V54_HERITAGE_SAT_K_MICROS) : 0n;
   const retainedVault = eLeg - releasedLeg;
 
-  const frontAlloc = allocateUint256LargestRemainder(eAct, frontierWeightsMicros);
+  // P2-2: Build lowercased merged map of frontierWeightsMicros BEFORE allocation
+  const mergedFrontier = {};
+  for (const [k, v] of Object.entries(frontierWeightsMicros)) {
+    const low = k.toLowerCase();
+    mergedFrontier[low] = (mergedFrontier[low] ?? 0n) + BigInt(v);
+  }
+
+  // P2-1: Handle empty or zero-sum frontier weights
+  let frontAlloc;
+  let frontierSum = 0n;
+  for (const w of Object.values(mergedFrontier)) {
+    frontierSum += w;
+  }
+
+  if (Object.keys(mergedFrontier).length === 0 || frontierSum === 0n) {
+    // Route eAct into retainedVault to maintain drift_wei === "0"
+    frontAlloc = {};
+    const unallocatedAct = eAct;
+    buckets.vault = buckets.vault - eP1 + retainedVault + unallocatedAct;
+  } else {
+    frontAlloc = allocateUint256LargestRemainder(eAct, mergedFrontier);
+  }
+
   const legAlloc = allocateUint256LargestRemainder(releasedLeg, decayedHeritage);
 
   const claimableWei = {};
   let genesisZeroPinBurn = 0n;
   let hbsDampingBurn = 0n;
   let claimQueueAdd = 0n;
+  let agingSubdustBurn = 0n; // P2-3: Track aging subdust burn
 
   const allKeys = Array.from(
     new Set([...Object.keys(frontAlloc), ...Object.keys(legAlloc)]),
@@ -429,12 +503,22 @@ export function simulatePool1CoMiningEpochWei({
     const net = (gross * etaBps) / 10000n;
     const damp = gross - net;
     hbsDampingBurn += damp;
-    claimableWei[low] = net;
-    claimQueueAdd += net;
+
+    // P2-3: Route to aging subdust burn if ageEpochs > 26 and net < 10^16
+    if (ageEpochs > 26 && net < 10n ** 16n) {
+      agingSubdustBurn += net;
+    } else {
+      claimableWei[low] = net;
+      claimQueueAdd += net;
+    }
   }
 
-  const totalBurned = genesisZeroPinBurn + hbsDampingBurn;
-  buckets.vault = buckets.vault - eP1 + retainedVault;
+  const totalBurned = genesisZeroPinBurn + hbsDampingBurn + agingSubdustBurn;
+  if (Object.keys(mergedFrontier).length === 0 || frontierSum === 0n) {
+    // Already updated buckets.vault in P2-1 block
+  } else {
+    buckets.vault = buckets.vault - eP1 + retainedVault;
+  }
   buckets.claim_queue += claimQueueAdd;
   buckets.burned += totalBurned;
 
@@ -453,7 +537,7 @@ export function simulatePool1CoMiningEpochWei({
     burn_counters_wei: {
       hbs_damping_burn: hbsDampingBurn.toString(),
       genesis_zero_pin_burn: genesisZeroPinBurn.toString(),
-      aging_subdust_burn: "0",
+      aging_subdust_burn: agingSubdustBurn.toString(), // P2-3: Expose aging subdust burn counter
       dormant_expiry_burn: "0",
     },
     buckets_wei: Object.fromEntries(
@@ -726,5 +810,123 @@ export function verifyPotPocV54Vectors(vectors = POT_POC_V54_VECTORS) {
     vectors_sha256: POT_POC_V54_VECTORS_SHA256,
     links_verified: 8,
     errors,
+  };
+}
+
+// V3.4 Gram spectrum and sponsor independence evaluation
+export const V34_MIN_GRAM_EIGENVALUE = 0.20;
+
+export function computeGramSpectrum3x3(vectors) {
+  // Closed-form Viete trigonometric 3x3 eigenvalue computation
+  // Returns {lambda_min, lambda_mid, lambda_max, det, kappa}
+  if (!vectors || !Array.isArray(vectors) || vectors.length !== 3) {
+    return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
+  }
+
+  // Compute Gram matrix G = V^T * V where V is 3xN (vectors are rows)
+  const n = vectors.length;
+  const dim = vectors[0]?.length ?? 0;
+  if (dim === 0) {
+    return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
+  }
+
+  // Build Gram matrix
+  const G = Array.from({ length: dim }, () => Array(dim).fill(0));
+  for (let i = 0; i < dim; i++) {
+    for (let j = 0; j < dim; j++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) {
+        sum += vectors[k][i] * vectors[k][j];
+      }
+      G[i][j] = sum;
+    }
+  }
+
+  // Compute characteristic polynomial coefficients using Viete's formulas
+  // For 3x3 matrix: det(G - λI) = 0 => λ^3 - tr(G)λ^2 + s2λ - det(G) = 0
+  const trace = G[0][0] + G[1][1] + G[2][2];
+
+  // Sum of principal 2x2 minors
+  const s2 = (G[0][0] * G[1][1] - G[0][1] * G[1][0]) +
+             (G[0][0] * G[2][2] - G[0][2] * G[2][0]) +
+             (G[1][1] * G[2][2] - G[1][2] * G[2][1]);
+
+  // Determinant of Gram matrix
+  const det = G[0][0] * (G[1][1] * G[2][2] - G[1][2] * G[2][1]) -
+              G[0][1] * (G[1][0] * G[2][2] - G[1][2] * G[2][0]) +
+              G[0][2] * (G[1][0] * G[2][1] - G[1][1] * G[2][0]);
+
+  // Check for zero or non-finite values
+  if (!Number.isFinite(trace) || !Number.isFinite(s2) || !Number.isFinite(det)) {
+    return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
+  }
+
+  // Use trigonometric method for cubic roots
+  // depressed cubic: t^3 + pt + q = 0 where λ = t + trace/3
+  const p = s2 - trace * trace / 3;
+  const q = 2 * trace * trace * trace / 27 - trace * s2 / 3 + det;
+
+  // Discriminant
+  const discriminant = q * q / 4 + p * p * p / 27;
+
+  let lambda_min, lambda_mid, lambda_max;
+
+  if (discriminant > 0) {
+    // One real root, two complex conjugate roots
+    // For Gram matrix (positive semi-definite), all eigenvalues should be real
+    // This case shouldn't occur for valid Gram matrices, but handle gracefully
+    const sqrtDisc = Math.sqrt(discriminant);
+    const u = Math.cbrt(-q / 2 + sqrtDisc);
+    const v = Math.cbrt(-q / 2 - sqrtDisc);
+    lambda_max = u + v + trace / 3;
+    lambda_mid = lambda_min = -(u + v) / 2 + trace / 3; // Complex roots, use real part
+  } else {
+    // Three real roots using trigonometric method
+    const phi = Math.acos(Math.max(-1, Math.min(1, (3 * q) / (2 * p) * Math.sqrt(-3 / p))));
+    const r = Math.sqrt(-p / 3);
+
+    lambda_max = 2 * r * Math.cos(phi / 3) + trace / 3;
+    lambda_mid = 2 * r * Math.cos((phi + 2 * Math.PI) / 3) + trace / 3;
+    lambda_min = 2 * r * Math.cos((phi + 4 * Math.PI) / 3) + trace / 3;
+  }
+
+  // Sort eigenvalues
+  const lambdas = [lambda_min, lambda_mid, lambda_max].sort((a, b) => a - b);
+  lambda_min = lambdas[0];
+  lambda_mid = lambdas[1];
+  lambda_max = lambdas[2];
+
+  // Condition number kappa = lambda_max / lambda_min (if lambda_min > 0)
+  const kappa = lambda_min > 0 ? lambda_max / lambda_min : Infinity;
+
+  return { lambda_min, lambda_mid, lambda_max, det, kappa };
+}
+
+export function evaluateGramSponsorIndependenceV34({
+  vectors,
+  evaluatorFloorBp,
+  minEvaluatorFloorBp = 6000,
+  minEigenvalue = V34_MIN_GRAM_EIGENVALUE,
+}) {
+  const spectrum = computeGramSpectrum3x3(vectors);
+
+  // Check if minimum eigenvalue meets threshold
+  const eigenvalueOk = spectrum.lambda_min >= minEigenvalue;
+
+  // Check if evaluator floor basis points meets threshold
+  const floorBpOk = evaluatorFloorBp >= minEvaluatorFloorBp;
+
+  // Vetoed if either condition fails
+  const vetoed = !eigenvalueOk || !floorBpOk;
+
+  return {
+    ok: !vetoed,
+    vetoed,
+    spectrum,
+    eigenvalue_ok: eigenvalueOk,
+    floor_bp_ok: floorBpOk,
+    reason: vetoed
+      ? (!eigenvalueOk ? "lambda_min below threshold" : "evaluator_floor_bps below threshold")
+      : "passed",
   };
 }
