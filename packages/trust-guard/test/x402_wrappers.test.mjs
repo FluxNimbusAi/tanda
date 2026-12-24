@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createTrustedX402Fetch, attachTrustedX402Axios } from "../src/x402_v2_buyer_guard.mjs";
 import { encodeX402V2Header, decodeX402V2PaymentRequired, resolveVerifierMcpUrl } from "../src/x402_v2_buyer_guard.mjs";
 import { guardX402V2BeforePaymentSignature } from "../src/x402_v2_buyer_guard.mjs";
+import { buildDualChainX402Challenge, SUPPORTED_X402_COMMERCIAL_ASSETS, X402_COMMERCIAL_TIERS_MICRO_USDC, DEFAULT_TWAP_WLD_USD_MICROS } from "../src/x402_v2_buyer_guard.mjs";
 
 const PAYEE = "0x1111111111111111111111111111111111111111";
 const VERIFIER_URL = "https://custom-verifier.example.com/mcp";
@@ -197,4 +198,206 @@ test("attachTrustedX402Axios blocks unverified and forwards header on approved",
   assert.equal(interceptorCalled, true);
   // Verify the retry header was set correctly in approved path
   assert.equal(retryHeaderSent, VERIFIER_URL);
+});
+
+// Dual-chain x402 tests (Wave GTM-2)
+test("buildDualChainX402Challenge creates three accepts options for Base USDC, World USDC, and World WLD", () => {
+  const challenge = buildDualChainX402Challenge({
+    tier: "SUB_LEASE",
+    resourceUrl: "https://api.example.com/resource",
+    payTo: PAYEE,
+  });
+
+  assert.equal(challenge.x402Version, 2);
+  assert.equal(challenge.accepts.length, 3);
+
+  // Check Base USDC (8453)
+  const baseUsdc = challenge.accepts[0];
+  assert.equal(baseUsdc.network, "eip155:8453");
+  assert.equal(baseUsdc.asset, SUPPORTED_X402_COMMERCIAL_ASSETS.BASE_USDC.address);
+  assert.equal(baseUsdc.amount, String(X402_COMMERCIAL_TIERS_MICRO_USDC.SUB_LEASE));
+
+  // Check World USDC (480)
+  const worldUsdc = challenge.accepts[1];
+  assert.equal(worldUsdc.network, "eip155:480");
+  assert.equal(worldUsdc.asset, SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_USDC.address);
+  assert.equal(worldUsdc.amount, String(X402_COMMERCIAL_TIERS_MICRO_USDC.SUB_LEASE));
+
+  // Check World WLD (480) - TWAP conversion
+  const worldWld = challenge.accepts[2];
+  assert.equal(worldWld.network, "eip155:480");
+  assert.equal(worldWld.asset, SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address);
+  
+  // Verify WLD amount calculation: (usdMicros * 10^18) / twapWldUsdMicros with ceiling
+  const usdMicros = X402_COMMERCIAL_TIERS_MICRO_USDC.SUB_LEASE;
+  const twap = DEFAULT_TWAP_WLD_USD_MICROS;
+  const expectedWldWei = (BigInt(usdMicros) * 10n**18n + BigInt(twap) - 1n) / BigInt(twap);
+  assert.equal(worldWld.amount, expectedWldWei.toString());
+
+  // Verify extra.tandahbs fields
+  for (const accept of challenge.accepts) {
+    assert.ok(accept.extra?.tandahbs?.verifier_mcp_url);
+    assert.equal(accept.extra.tandahbs.usd_micros_equivalent, String(usdMicros));
+    assert.ok(accept.extra.tandahbs.session_channel);
+    assert.equal(accept.extra.tandahbs.session_channel.scheme, "CTSLP_300S_SESSION_LEASE");
+  }
+});
+
+test("guardX402V2BeforePaymentSignature handles WLD wei normalization correctly", async () => {
+  // Build a challenge with WLD payment option
+  const challenge = buildDualChainX402Challenge({
+    tier: "SUB_LEASE",
+    resourceUrl: "https://api.example.com/resource",
+    payTo: PAYEE,
+  });
+
+  // Encode it as a header
+  const headerB64 = encodeX402V2Header(challenge);
+
+  // Mock fetch to return verified standing with high cap
+  const mockFetch = async (url, init) => {
+    if (url.includes("mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 90 }, band: { effective_cap_usdc: 100 } } }
+      });
+    }
+    return mockFetchResponse(402, { "PAYMENT-REQUIRED": headerB64 });
+  };
+
+  // Test with WLD asset selected (acceptIndex 2)
+  const result = await guardX402V2BeforePaymentSignature({
+    headers: { "PAYMENT-REQUIRED": headerB64 },
+    acceptIndex: 2, // Select WLD option
+    fetchFn: mockFetch,
+    minScore100: 50,
+  });
+
+  assert.equal(result.allowPaymentSignature, true);
+  assert.equal(result.selectedAccept.network, "eip155:480");
+  assert.equal(result.selectedAccept.asset, SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address);
+});
+
+test("guardX402V2BeforePaymentSignature supports preferredNetwork selection", async () => {
+  const challenge = buildDualChainX402Challenge({
+    tier: "TRIAD",
+    resourceUrl: "https://api.example.com/resource",
+    payTo: PAYEE,
+  });
+
+  const headerB64 = encodeX402V2Header(challenge);
+
+  const mockFetch = async (url, init) => {
+    if (url.includes("mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 85 }, band: { effective_cap_usdc: 50 } } }
+      });
+    }
+    return mockFetchResponse(402, { "PAYMENT-REQUIRED": headerB64 });
+  };
+
+  // Select Base USDC via preferredNetwork
+  const result = await guardX402V2BeforePaymentSignature({
+    headers: { "PAYMENT-REQUIRED": headerB64 },
+    preferredNetwork: "eip155:8453",
+    fetchFn: mockFetch,
+  });
+
+  assert.equal(result.allowPaymentSignature, true);
+  assert.equal(result.selectedAccept.network, "eip155:8453");
+});
+
+test("guardX402V2BeforePaymentSignature supports preferredAsset selection", async () => {
+  const challenge = buildDualChainX402Challenge({
+    tier: "MICRO_POSTAGE",
+    resourceUrl: "https://api.example.com/resource",
+    payTo: PAYEE,
+  });
+
+  const headerB64 = encodeX402V2Header(challenge);
+
+  const mockFetch = async (url, init) => {
+    if (url.includes("mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 80 }, band: { effective_cap_usdc: 30 } } }
+      });
+    }
+    return mockFetchResponse(402, { "PAYMENT-REQUIRED": headerB64 });
+  };
+
+  // Select World WLD via preferredAsset
+  const result = await guardX402V2BeforePaymentSignature({
+    headers: { "PAYMENT-REQUIRED": headerB64 },
+    preferredAsset: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address,
+    fetchFn: mockFetch,
+  });
+
+  assert.equal(result.allowPaymentSignature, true);
+  assert.equal(result.selectedAccept.asset, SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address);
+});
+
+test("session_channel orthogonality is preserved in dual-chain challenges", () => {
+  const challenge = buildDualChainX402Challenge({
+    tier: "PACK_1K",
+    resourceUrl: "https://api.example.com/resource",
+    payTo: PAYEE,
+    sessionLeaseSeconds: 600,
+  });
+
+  for (const accept of challenge.accepts) {
+    const channel = accept.extra?.tandahbs?.session_channel;
+    assert.ok(channel);
+    assert.equal(channel.scheme, "CTSLP_300S_SESSION_LEASE");
+    assert.equal(channel.window_seconds, 600);
+    assert.ok(channel.orthogonality.includes("d(PoT)/d(Spend)==0"));
+    assert.ok(channel.orthogonality.includes("d(PoC)/d(Spend)==0"));
+  }
+});
+
+test("WLD amount 0.002 (2e15 wei) does not trip $50 cap when normalized", async () => {
+  // 0.002 WLD = 2e15 wei
+  const wldWei = BigInt("2000000000000000"); // 2 * 10^15
+  const twap = BigInt(DEFAULT_TWAP_WLD_USD_MICROS); // $1.50/WLD
+  
+  // Convert to USD micros: (wldWei * twap) / 10^18
+  const usdMicros = Number((wldWei * twap) / 10n**18n);
+  
+  // Should be approximately $0.003 (3000 micros), well under $50 cap
+  assert.ok(usdMicros < 50_000_000, `Expected USD micros ${usdMicros} to be under $50 cap`);
+  
+  // Build challenge with this WLD amount manually
+  const manualChallenge = {
+    x402Version: 2,
+    accepts: [{
+      scheme: "exact",
+      network: "eip155:480",
+      asset: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address,
+      payTo: PAYEE,
+      amount: wldWei.toString(),
+      extra: {
+        tandahbs: {
+          verifier_mcp_url: VERIFIER_URL,
+          usd_micros_equivalent: String(usdMicros),
+        },
+      },
+    }],
+  };
+
+  const headerB64 = encodeX402V2Header(manualChallenge);
+
+  const mockFetch = async (url, init) => {
+    if (url.includes("mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 95 }, band: { effective_cap_usdc: 50 } } }
+      });
+    }
+    return mockFetchResponse(402, { "PAYMENT-REQUIRED": headerB64 });
+  };
+
+  const result = await guardX402V2BeforePaymentSignature({
+    headers: { "PAYMENT-REQUIRED": headerB64 },
+    fetchFn: mockFetch,
+  });
+
+  // Should pass because normalized USD amount is under cap
+  assert.equal(result.allowPaymentSignature, true);
 });

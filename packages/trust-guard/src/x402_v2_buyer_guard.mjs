@@ -21,7 +21,7 @@ function readHeaderCaseInsensitive(headers, name) {
   if (typeof headers.get === "function") {
     return headers.get(name) ?? headers.get(name.toLowerCase()) ?? null;
   }
-  const target = name.toLowerCase();
+  const target = String(name).toLowerCase();
   for (const [k, v] of Object.entries(headers)) {
     if (String(k).toLowerCase() === target) {
       return v === undefined || v === null ? null : String(v);
@@ -100,21 +100,106 @@ function extractStandingFromMcpPayload(payload) {
   const sc = payload?.result?.structuredContent ?? payload?.structuredContent ?? payload ?? {};
   const quarantined = Boolean(
     sc.quarantined ||
-    sc.risk?.quarantined ||
-    String(sc.band?.display_tier || "").toLowerCase() === "quarantined" && sc.quarantined === true
+    sc.trust_score?.quarantined ||
+    (sc.band?.display_tier === "quarantined" && sc.quarantined === true)
   );
   const score100 = Number(sc.trust_score?.score_100 ?? sc.trustScore?.score100 ?? sc.score_100 ?? 0);
   const effectiveCapUsdc = Number(sc.band?.effective_cap_usdc ?? sc.band?.effectiveCapUsdc ?? sc.effective_cap_usdc ?? 0);
   return { quarantined, score100, effectiveCapUsdc, raw: sc };
 }
 
+// Dual-chain commercial asset registry (Wave GTM-2)
+export const SUPPORTED_X402_COMMERCIAL_ASSETS = Object.freeze({
+  BASE_USDC: { network: "eip155:8453", chainId: 8453, symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
+  WORLD_USDC: { network: "eip155:480", chainId: 480, symbol: "USDC", address: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1", decimals: 6 },
+  WORLD_WLD: { network: "eip155:480", chainId: 480, symbol: "WLD", address: "0x2cFc85d8E48F8EAB294be644d9E25C3030863003", decimals: 18 },
+});
+
+export const X402_COMMERCIAL_TIERS_MICRO_USDC = Object.freeze({
+  SUB_LEASE: 3000,
+  TRIAD: 15000,
+  MICRO_POSTAGE: 3000,
+  PACK_1K: 2700000,
+  PACK_10K: 24000000,
+});
+
+export const DEFAULT_TWAP_WLD_USD_MICROS = 1500000; // $1.50/WLD reference
+
+/**
+ * Build a dual-chain x402 challenge with three accepts options:
+ * Base USDC (8453), World USDC (480), and World WLD (480) via TWAP conversion.
+ */
+export function buildDualChainX402Challenge({
+  tier = "SUB_LEASE",
+  resourceUrl,
+  payTo,
+  twapWldUsdMicros = DEFAULT_TWAP_WLD_USD_MICROS,
+  sessionLeaseSeconds = 300,
+} = {}) {
+  const usdMicros = X402_COMMERCIAL_TIERS_MICRO_USDC[tier];
+  if (!usdMicros) throw new Error(`Unknown tier: ${tier}`);
+
+  // Compute WLD wei from USD micros using exact BigInt ceiling division
+  const wldWei = (BigInt(usdMicros) * 10n**18n + BigInt(twapWldUsdMicros) - 1n) / BigInt(twapWldUsdMicros);
+
+  const accepts = [
+    {
+      scheme: "exact",
+      network: SUPPORTED_X402_COMMERCIAL_ASSETS.BASE_USDC.network,
+      asset: SUPPORTED_X402_COMMERCIAL_ASSETS.BASE_USDC.address,
+      payTo,
+      amount: String(usdMicros),
+      maxTimeoutSeconds: sessionLeaseSeconds,
+      extra: {
+        tandahbs: {
+          verifier_mcp_url: VERIFIER_MCP_URL,
+          usd_micros_equivalent: String(usdMicros),
+          session_channel: { scheme: "CTSLP_300S_SESSION_LEASE", window_seconds: sessionLeaseSeconds, orthogonality: "d(PoT)/d(Spend)==0 && d(PoC)/d(Spend)==0" },
+        },
+      },
+    },
+    {
+      scheme: "exact",
+      network: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_USDC.network,
+      asset: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_USDC.address,
+      payTo,
+      amount: String(usdMicros),
+      maxTimeoutSeconds: sessionLeaseSeconds,
+      extra: {
+        tandahbs: {
+          verifier_mcp_url: VERIFIER_MCP_URL,
+          usd_micros_equivalent: String(usdMicros),
+          session_channel: { scheme: "CTSLP_300S_SESSION_LEASE", window_seconds: sessionLeaseSeconds, orthogonality: "d(PoT)/d(Spend)==0 && d(PoC)/d(Spend)==0" },
+        },
+      },
+    },
+    {
+      scheme: "exact",
+      network: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.network,
+      asset: SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address,
+      payTo,
+      amount: wldWei.toString(),
+      maxTimeoutSeconds: sessionLeaseSeconds,
+      extra: {
+        tandahbs: {
+          verifier_mcp_url: VERIFIER_MCP_URL,
+          usd_micros_equivalent: String(usdMicros),
+          session_channel: { scheme: "CTSLP_300S_SESSION_LEASE", window_seconds: sessionLeaseSeconds, orthogonality: "d(PoT)/d(Spend)==0 && d(PoC)/d(Spend)==0" },
+        },
+      },
+    },
+  ];
+
+  return { x402Version: 2, resource: resourceUrl || null, accepts };
+}
+
 export async function guardX402V2BeforePaymentSignature(options) {
   const opts = options && typeof options === "object" ? options : {};
   const decoded = decodeX402V2PaymentRequired(opts.headers ?? opts.paymentRequiredHeader);
-  
+
   // Compute challengeVerifierUrl before early returns to avoid TDZ ReferenceError
   const challengeVerifierUrl = decoded.ok ? resolveVerifierMcpUrl(decoded.accepts) : null;
-  
+
   if (!decoded.ok) {
     return {
       allowPaymentSignature: false,
@@ -126,8 +211,23 @@ export async function guardX402V2BeforePaymentSignature(options) {
     };
   }
 
-  const acceptIndex = Number.isInteger(opts.acceptIndex) ? opts.acceptIndex : 0;
-  const selected = decoded.accepts[acceptIndex];
+  // Support preferredNetwork and preferredAsset selection (default to acceptIndex 0)
+  let selected = null;
+  if (opts.preferredNetwork || opts.preferredAsset) {
+    for (const item of decoded.accepts) {
+      const networkMatch = !opts.preferredNetwork || item.network === opts.preferredNetwork;
+      const assetMatch = !opts.preferredAsset || item.asset.toLowerCase() === String(opts.preferredAsset).toLowerCase();
+      if (networkMatch && assetMatch) {
+        selected = item;
+        break;
+      }
+    }
+  } else if (Number.isInteger(opts.acceptIndex)) {
+    selected = decoded.accepts[opts.acceptIndex];
+  } else {
+    selected = decoded.accepts[0];
+  }
+
   if (!selected) {
     return {
       allowPaymentSignature: false,
@@ -198,7 +298,24 @@ export async function guardX402V2BeforePaymentSignature(options) {
     clearTimeout(timer);
   }
 
-  const requestedUsdc = Number(BigInt(selected.amountMicros)) / 1_000_000;
+  // Normalize amount to USD micros for cap comparison (fixes WLD wei division bug)
+  let requestedUsdc = 0;
+  const extraTandahbs = selected.raw?.extra?.tandahbs || {};
+  if (extraTandahbs.usd_micros_equivalent) {
+    requestedUsdc = Number(extraTandahbs.usd_micros_equivalent);
+  } else {
+    // Fallback: assume USDC micros if no TWAP info available
+    const amount = BigInt(selected.amountMicros);
+    const decimals = selected.asset?.toLowerCase() === SUPPORTED_X402_COMMERCIAL_ASSETS.WORLD_WLD.address.toLowerCase() ? 18 : 6;
+    if (decimals === 18) {
+      // WLD: convert wei to USD micros using default TWAP
+      const twap = BigInt(DEFAULT_TWAP_WLD_USD_MICROS);
+      requestedUsdc = Number((amount * twap) / 10n**18n);
+    } else {
+      requestedUsdc = Number(amount);
+    }
+  }
+
   if (standing.quarantined) {
     return {
       allowPaymentSignature: false,
@@ -221,12 +338,12 @@ export async function guardX402V2BeforePaymentSignature(options) {
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
-  if (Number.isFinite(standing.effectiveCapUsdc) && standing.effectiveCapUsdc < requestedUsdc) {
+  if (Number.isFinite(standing.effectiveCapUsdc) && requestedUsdc > standing.effectiveCapUsdc * 1_000_000) {
     return {
       allowPaymentSignature: false,
       code: "ERR_PAYEE_CAP_EXCEEDED",
       paymentSignatureHeader: null,
-      reason: `Requested ${requestedUsdc} exceeds payee effective cap ${standing.effectiveCapUsdc}.`,
+      reason: `Requested ${requestedUsdc / 1_000_000} USD exceeds payee effective cap ${standing.effectiveCapUsdc}.`,
       standing,
       verifier_mcp_url: challengeVerifierUrl || VERIFIER_MCP_URL,
       recovery_hint: COUNTERPARTY_RECOVERY_HINT,
@@ -254,7 +371,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
   };
 }
 
-// --- Wave DM-9 Buyer Wrappers (x402 SDK drop-ins) ---
+// --- Wave DM-9 Buyer Wrappers (x402 SDK) ---
 
 const DEFAULT_MIN_SCORE = 50;
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -320,17 +437,19 @@ export function createTrustedX402Fetch(options) {
       fetchFn: opts.fetchFn || baseFetch,
       mcpUrl: opts.mcpUrl || undefined,
       signPaymentPayload: opts.signPaymentPayload,
+      preferredNetwork: opts.preferredNetwork,
+      preferredAsset: opts.preferredAsset,
     });
 
     if (!guardResult.allowPaymentSignature) {
       // Extract verifier URL from decoded challenge even on failure paths
       const decodedForVerifier = decodeX402V2PaymentRequired(paymentRequired);
       const challengeVerifierUrl = decodedForVerifier.ok ? resolveVerifierMcpUrl(decodedForVerifier.accepts) : null;
-      
+
       return buildRecoveryPayload(
-        { 
-          ...guardResult, 
-          verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL 
+        {
+          ...guardResult,
+          verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL
         },
         opts
       );
@@ -381,17 +500,19 @@ export function attachTrustedX402Axios(axiosInstance, options) {
         fetchFn: opts.fetchFn || globalThis.fetch,
         mcpUrl: opts.mcpUrl || undefined,
         signPaymentPayload: opts.signPaymentPayload,
+        preferredNetwork: opts.preferredNetwork,
+        preferredAsset: opts.preferredAsset,
       });
 
       if (!guardResult.allowPaymentSignature) {
         // Extract verifier URL from decoded challenge even on failure paths
         const decodedForVerifier = decodeX402V2PaymentRequired(paymentRequired);
         const challengeVerifierUrl = decodedForVerifier.ok ? resolveVerifierMcpUrl(decodedForVerifier.accepts) : null;
-        
+
         return Promise.reject(buildRecoveryPayload(
-          { 
-            ...guardResult, 
-            verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL 
+          {
+            ...guardResult,
+            verifier_mcp_url: challengeVerifierUrl || guardResult.verifier_mcp_url || VERIFIER_MCP_URL
           },
           opts
         ));
