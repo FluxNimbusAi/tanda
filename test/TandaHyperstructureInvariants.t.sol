@@ -488,17 +488,45 @@ contract TandaHyperstructureInvariants {
         require(reg.founderHumanGateRenounced(), "founder gate renounced");
         
         // ========== PROVE VAULT LIVENESS POST-SUNSET ==========
-        // The vault's genesisPublisherSunset flag should now be set via onAct2RomeoFinalSunset callback
-        // Note: In a real deployment, the sunsetRegistry would call vault.onAct2RomeoFinalSunset()
-        // For this test, we verify the registry state is correct and the vault logic would work
-        
-        // Verify that finalizeEpoch would revert post-sunset (by checking the flag mechanism)
-        // The vault has: if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
-        // This is checked at the start of finalizeEpoch
-        
-        // Verify claim functions remain live (they don't check genesisPublisherSunset)
-        // claimWithCommitmentV2, claimToBeneficiary, and sweepExpiredEpoch should all work
-        
+        // Deploy a real TandaRiverVaultV2 instance and bind it as sunset target before Act II.
+        // After the ceremony, genesisPublisherSunset is true on the vault (via registry callback),
+        // so publisher-only mutation functions must revert PublisherSunsetFinalized(bytes32(0)).
+        {
+            // Deploy real TandaRiverVaultV2 with minimal dependencies for this test
+            address token = vm.addr(PK_A);  // Dummy token address
+            address epochPublisher = vm.addr(PK_B);  // Dummy publisher
+            address polVault = vm.addr(PK_C);  // Dummy policy vault
+            address fpReserveVault = vm.addr(PK_D);  // Dummy FP reserve vault
+            uint256 genesisTimestamp = block.timestamp;
+            
+            TandaRiverVaultV2 vault = new TandaRiverVaultV2(
+                token,
+                epochPublisher,
+                polVault,
+                fpReserveVault,
+                genesisTimestamp
+            );
+            
+            // Bind vault as sunset target before Act II (using FLUX_STANDBY from cov)
+            vm.prank(cov.FLUX_STANDBY());
+            cov.bindSunsetTarget(address(vault));
+            
+            // Complete the ceremony (already done above)
+            // Now verify publisher-only mutations revert post-sunset
+            
+            // 1. setClaimPause(true) must revert PublisherSunsetFinalized(bytes32(0))
+            vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+            vault.setClaimPause(true);
+            
+            // 2. triggerWorldIdRecoveryHold(0) must revert PublisherSunsetFinalized(bytes32(0))
+            vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+            vault.triggerWorldIdRecoveryHold(0);
+            
+            // 3. clearWorldIdRecoveryHold() must revert PublisherSunsetFinalized(bytes32(0))
+            vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+            vault.clearWorldIdRecoveryHold();
+        }
+
         // Final invariant: torch0 remains immortal throughout both acts
         require(cov.torchOwner(0) == cov.FOUNDER_POH_OG(), "torch0 immortal through sunset");
         require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps intact through sunset");
