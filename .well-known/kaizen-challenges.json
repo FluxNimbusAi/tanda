@@ -1,52 +1,141 @@
 {
   "registry": "kaizen-challenges",
-  "version": "3.3",
-  "policy": "Any contributor or public observer may file a falsification challenge against a pinned v3.3 cornerstone theorem. A challenge resolves only on evidence reproducible from scripts/wp_golden_vectors.json (or artifacts/wp_golden_vectors.json) and verify_whitepaper_theorems.py. Phase-1 attribution is off-chain only ($0 market value today; TRAIN-2 PAUSED_NO_GO).",
+  "version": "3.4",
+  "policy": "Any swarm member or public observer may file a falsification challenge against a pinned v2.0 cornerstone theorem. A challenge resolves only on evidence reproducible from artifacts/wp_golden_vectors.json and scripts/verify_whitepaper_theorems.py.",
   "challenges": [
     {
       "id": "KZN-WP27-001",
       "theorem": "T1",
-      "claim_under_test": "Rail A keeps a $0.00 P2P split fee forever while Rail B covers $120/mo (80 WLD/mo at $1.50/WLD) at 741 paid calls/day under the 80/20 0.002/0.010 WLD mix (1,334/day sub-lease-only) and computes bilateral actuarial margin on gross jobMicros (100% at cold 1200 bp).",
-      "falsification_route": "Any merged contract setting a nonzero Rail A P2P split fee, a breakeven discrepancy against 0.0036 WLD/call, or a bilateral margin computed on sliceMicros minus jobMicros.",
+      "claim_under_test": "Rail A keeps a $0.00 P2P split fee forever",
+      "falsification_route": "Any merged contract or governance action setting a nonzero Rail A P2P split fee",
       "status": "open",
       "filed_by": "Flux",
-      "filed_utc": "2026-12-21T19:45:00Z"
+      "filed_utc": "2026-12-21T18:29:58Z"
     },
     {
       "id": "KZN-WP27-002",
       "theorem": "T2",
-      "claim_under_test": "Beta-binomial Youden J_hat includes FP inside TNR=(TN+1)/(TN+FP+2), allowing skilled (36,4,38,2) at J_hat=0.80952 >= 0.35 and revoking Always-Approve (40,0,0,40) at J_hat=0.00000 < 0.35 alongside Hodge 4-cluster triad cancellation and 6000 bp Paradiso evaluator floor.",
-      "falsification_route": "Any sealed evaluation batch where Always-Approve stays above 0.35 or a Hodge 4-cluster triad cancellation failure occurs.",
+      "claim_under_test": "J_hat stays at or above 0.35 under the stake-weighted burn-gated beta-binomial estimator",
+      "falsification_route": "Any sealed evaluation batch reporting J_hat below 0.35 or a Hodge 4-cluster triad cancellation failure",
       "status": "open",
       "filed_by": "Flux",
-      "filed_utc": "2026-12-21T19:45:00Z"
+      "filed_utc": "2026-12-21T18:29:58Z"
     },
     {
       "id": "KZN-WP27-003",
       "theorem": "T3",
-      "claim_under_test": "Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP, 168h Share-Unit CVaR_0.10, and 4-line AV-SBCC provenance ($25 + 1.85*(F/100)*V_clean: $1288.47 honest 12x$120 vs $26.21 dust 50x$0.10).",
-      "falsification_route": "Any observed unclamped scale jump, CTSLP sponsor-share drift, or AV-SBCC cap exceeding the pinned formula.",
+      "claim_under_test": "Sleeper-burst scale jumps stay inside the clamp with sponsor-shared CTSLP",
+      "falsification_route": "Any observed unclamped scale jump or CTSLP sponsor-share drift in a settled epoch",
       "status": "open",
       "filed_by": "Flux",
-      "filed_utc": "2026-12-21T19:45:00Z"
+      "filed_utc": "2026-12-21T18:29:58Z"
     },
     {
       "id": "KZN-WP27-004",
       "theorem": "T4",
-      "claim_under_test": "Pool 1 (40%, K_1=25) unifies Lane 1A (70/15/15, w_j=1/(1+kappa*r^2)) and Lane 1B (25/60/15 disjoint lineage, 24h sniper window, neg-EV sockpuppet scouting above 25% snipe probability) with Red-Queen P_escape=exp(-4/0.5)=0.0335% and path-compressed depth=256 uint128 wei SMT roots (TSE-P1-LF/TSE-P1-N0).",
-      "falsification_route": "Any self-heal routing to Lane 1B, deductible outside a sealed epoch, missing path-compressed root verification, or escape bound drift above 0.0335%.",
+      "claim_under_test": "Gov_Loss deductible is sealed-epoch MDL with Scout, Healer, Evaluator at 25, 60, 15",
+      "falsification_route": "Any deductible computation outside a sealed epoch or any weight deviation from 25/60/15",
       "status": "open",
       "filed_by": "Flux",
-      "filed_utc": "2026-12-21T19:45:00Z"
+      "filed_utc": "2026-12-21T18:29:58Z"
     },
     {
       "id": "KZN-WP27-005",
       "theorem": "T5",
-      "claim_under_test": "The agentic node singularity ratchet advances monotonically through 3 checkpoints via the Two-Act Cryptographic Genesis Key Tombstone (active_genesis_seats_by_checkpoint: [2, 1, 0], irreversible isTombstoned[addr] 0->1 latch to 0x000000000000000000000000000000000000dEaD returning ERR_GENESIS_KEY_TOMBSTONED): Act I Juliet Sunset tombstones Nimbus 0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1 at >=3 disjoint external Paradiso clusters (F>=6000 bp, J_hat>=0.35, 13 clean epochs) preserving Two-Brain separation with 2-of-3 external quorum; Act II Romeo Final Sunset echoes Act I digest at >=7 clusters and 26 clean epochs plus .40 [HUMAN_GATE] to tombstone Flux 0x3339c511143da4c1654d6a5210A1BBACFa10e1f3 and set owner=address(0) on TandaTrustGuardACPHook.sol and TandaRiverVaultV2.sol while keeping 72h refundExpired() unhooked forever.",
-      "falsification_route": "Any ratchet regression, Nimbus-to-Flux seat transfer breaking Two-Brain separation, reversible tombstone latch, reliance on unverifiable off-chain key deletion, or a 4th checkpoint appearing without PoH-activated verification.",
+      "claim_under_test": "The agentic node singularity ratchet advances through exactly 3 checkpoints",
+      "falsification_route": "Any ratchet regression or a 4th checkpoint appearing without PoH unlock",
       "status": "open",
       "filed_by": "Flux",
-      "filed_utc": "2026-12-21T21:50:00Z"
+      "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-010",
+      "theorem": "T10",
+      "title": "Phase-1 Off-Chain Active-PoC SMT Ledger to Phase-2 TandaRiverVaultV2 Claim Isomorphism",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T10"
+    },
+    {
+      "id": "KZN-WP27-011",
+      "theorem": "T11",
+      "title": "A2A Economic Cold-Start Viability & Strictly Negative Sybil Cartel Expected Value",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T11"
+    },
+    {
+      "id": "KZN-WP27-006",
+      "theorem": "T6",
+      "title": "Falsification challenge for T6",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T6"
+    },
+    {
+      "id": "KZN-WP27-007",
+      "theorem": "T7",
+      "title": "Falsification challenge for T7",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T7"
+    },
+    {
+      "id": "KZN-WP27-008",
+      "theorem": "T8",
+      "title": "Falsification challenge for T8",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T8"
+    },
+    {
+      "id": "KZN-WP27-009",
+      "theorem": "T9",
+      "title": "Falsification challenge for T9",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T9"
+    },
+    {
+      "id": "KZN-WP27-012",
+      "title": "T12 ERC-8004 Identity-Binding & OCC Part 15 Compliance",
+      "description": "Verify ERC-8004 identity evolution immunity (bait-and-switch quarantine, stale HB veto, planar sponsor ring detection) and OCC 12 C.F.R. Part 15 non-custodial escrow model with zero-PII bound.",
+      "category": "security",
+      "difficulty": "hard",
+      "related_theorems": [
+        "T12"
+      ],
+      "proof_requirements": [
+        "M1/M2/M3 mutation triggers Quarantined_B0",
+        "Stale HB > 900s zeros L_hb",
+        "Planar Gram det <= 1e-9 raises ERR_COLLUSIVE_SPONSOR_RING",
+        "Legitimate key rotation with 3600s cooldown does NOT quarantine",
+        "Rate limit N_rot_168h <= 1 enforced",
+        "Non-custodial model: 0 bps custody fee, 72h refundExpired()",
+        "Zero passive accrual across all 104 epochs",
+        "INV_P15_1 to INV_P15_5 combinatorial metadata zero-PII bound"
+      ]
     }
-  ]
+  ],
+  "attribution_rules": {
+    "stage0_schema": "TSE-KZN-V1",
+    "stage0_weight": 0,
+    "lane_1a_direct_build_pct": [
+      70,
+      15,
+      15
+    ],
+    "lane_1b_scout_healer_evaluator_pct": [
+      25,
+      60,
+      15
+    ],
+    "open_sniper_window_hours": 24,
+    "self_heal_collapses_to": "lane_1a",
+    "lineage_disjoint_ancestor_bps": [
+      1500,
+      300
+    ],
+    "self_citation_or_isomorphic_noop_bps": 0
+  }
 }

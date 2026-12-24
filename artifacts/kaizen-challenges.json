@@ -95,6 +95,26 @@
       "status": "open",
       "filed_utc": "2026-12-24T02:22:00Z",
       "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T9"
+    },
+    {
+      "id": "KZN-WP27-012",
+      "title": "T12 ERC-8004 Identity-Binding & OCC Part 15 Compliance",
+      "description": "Verify ERC-8004 identity evolution immunity (bait-and-switch quarantine, stale HB veto, planar sponsor ring detection) and OCC 12 C.F.R. Part 15 non-custodial escrow model with zero-PII bound.",
+      "category": "security",
+      "difficulty": "hard",
+      "related_theorems": [
+        "T12"
+      ],
+      "proof_requirements": [
+        "M1/M2/M3 mutation triggers Quarantined_B0",
+        "Stale HB > 900s zeros L_hb",
+        "Planar Gram det <= 1e-9 raises ERR_COLLUSIVE_SPONSOR_RING",
+        "Legitimate key rotation with 3600s cooldown does NOT quarantine",
+        "Rate limit N_rot_168h <= 1 enforced",
+        "Non-custodial model: 0 bps custody fee, 72h refundExpired()",
+        "Zero passive accrual across all 104 epochs",
+        "INV_P15_1 to INV_P15_5 combinatorial metadata zero-PII bound"
+      ]
     }
   ],
   "attribution_rules": {
