@@ -681,6 +681,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
 
     /// @notice Toggle claim pause, accruing exact paused seconds so active epochs never expire while paused.
     function setClaimPause(bool paused) external {
+        if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
         if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         if (paused == claimPaused) return;
@@ -697,6 +698,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
 
     /// @notice Freeze dormant sweeps and extend recovery hold +90 days for World ID 4.0 Rule B1/B2 recovery.
     function triggerWorldIdRecoveryHold(uint32 epochId) external {
+        if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
         if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         EpochRecordV2 storage ep = epochs[epochId];
@@ -713,6 +715,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
 
     /// @notice Clear active World ID 4.0 recovery flag; already-extended recoveryHoldUntilSec still applies.
     function clearWorldIdRecoveryHold() external {
+        if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
         if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         inRecovery = false;

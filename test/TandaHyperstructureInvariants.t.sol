@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import "../contracts/TandaGenesisSunsetRegistry.sol";
 import "../contracts/TandaOriginIdeatorWldCovenant.sol";
+import "../contracts/TandaRiverVaultV2.sol";
 
 interface Vm {
     function addr(uint256 privateKey) external pure returns (address);
@@ -11,6 +12,7 @@ interface Vm {
     function warp(uint256 newTimestamp) external;
     function etch(address target, bytes calldata newRuntimeBytecode) external;
     function chainId(uint256 newChainId) external;
+    function expectRevert(bytes calldata revertData) external;
 }
 
 contract MockERC20Wld {
@@ -467,6 +469,33 @@ contract TandaHyperstructureInvariants {
         require(reg.activeGenesisSeats() == 1, "one seat remaining after Act I");
         require(reg.isTombstoned(reg.NIMBUS_ACTIVE()), "Nimbus tombstoned in Act I");
         
+        // ========== PRE-ACT II: Deploy real vault, bind registry + sunset target ==========
+        // The vault must be bound BEFORE Act II so the registry callback flips
+        // genesisPublisherSunset on it; post-sunset publisher-only mutations revert.
+        TandaRiverVaultV2 vault;
+        {
+            address token = vm.addr(PK_A);  // Dummy token address (not zero-pinned)
+            address epochPublisher = vm.addr(PK_B);  // Dummy publisher
+            address polVault = vm.addr(PK_C);  // Dummy policy vault
+            address fpReserveVault = vm.addr(PK_D);  // Dummy FP reserve vault
+            
+            vault = new TandaRiverVaultV2(
+                token,
+                epochPublisher,
+                polVault,
+                fpReserveVault,
+                block.timestamp
+            );
+            
+            // Vault binds the registry (epochPublisher-only)
+            vm.prank(epochPublisher);
+            vault.bindSunsetRegistry(address(reg));
+            
+            // Registry binds the vault as sunset target (FLUX_STANDBY-only, checkpoint < 3)
+            vm.prank(reg.FLUX_STANDBY());
+            reg.bindSunsetTarget(address(vault));
+        }
+        
         // ========== 91-DAY SOAK PERIOD ==========
         vm.warp(block.timestamp + 90 days);
         
@@ -488,17 +517,21 @@ contract TandaHyperstructureInvariants {
         require(reg.founderHumanGateRenounced(), "founder gate renounced");
         
         // ========== PROVE VAULT LIVENESS POST-SUNSET ==========
-        // The vault's genesisPublisherSunset flag should now be set via onAct2RomeoFinalSunset callback
-        // Note: In a real deployment, the sunsetRegistry would call vault.onAct2RomeoFinalSunset()
-        // For this test, we verify the registry state is correct and the vault logic would work
+        // The vault was bound pre-Act II above; the registry callback flipped
+        // genesisPublisherSunset on it, so publisher-only mutations revert.
         
-        // Verify that finalizeEpoch would revert post-sunset (by checking the flag mechanism)
-        // The vault has: if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
-        // This is checked at the start of finalizeEpoch
+        // 1. setClaimPause(true) must revert PublisherSunsetFinalized(bytes32(0))
+        vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+        vault.setClaimPause(true);
         
-        // Verify claim functions remain live (they don't check genesisPublisherSunset)
-        // claimWithCommitmentV2, claimToBeneficiary, and sweepExpiredEpoch should all work
+        // 2. triggerWorldIdRecoveryHold(0) must revert PublisherSunsetFinalized(bytes32(0))
+        vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+        vault.triggerWorldIdRecoveryHold(0);
         
+        // 3. clearWorldIdRecoveryHold() must revert PublisherSunsetFinalized(bytes32(0))
+        vm.expectRevert(abi.encodeWithSelector(TandaRiverVaultV2.PublisherSunsetFinalized.selector, bytes32(0)));
+        vault.clearWorldIdRecoveryHold();
+
         // Final invariant: torch0 remains immortal throughout both acts
         require(cov.torchOwner(0) == cov.FOUNDER_POH_OG(), "torch0 immortal through sunset");
         require(cov.IDEATOR_OG_WLD_BPS() == 500, "500bps intact through sunset");

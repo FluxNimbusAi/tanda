@@ -142,6 +142,37 @@ test("simulatePool1CoMiningEpochWei: ageEpochs <= 26 does not trigger aging_subd
   assert.ok(result.claimable_wei["0xwallet"] !== undefined);
 });
 
+test("simulatePool1CoMiningEpochWei: Newton P2-3b mixed-age per-wallet generation age overrides global ageEpochs", () => {
+  // Global ageEpochs = 40 (> 26) would burn ALL subdust claims.
+  // With activeGenAgeByWallet, the age=1 newcomer keeps its claimable while
+  // the age=40 veteran's subdust is burned.
+  const eP1 = 10n ** 16n; // eAct = 9.5e15 wei < 10^16 threshold (subdust territory)
+  const result = simulatePool1CoMiningEpochWei({
+    eP1Wei: eP1,
+    frontierWeightsMicros: { "0xnewcomer": 1n, "0xveteran": 2n },
+    heritageWeightsMicros: {},
+    etaByWalletBps: { "0xnewcomer": 5000, "0xveteran": 5000 },
+    ageEpochs: 40, // global: everything > 26 by default
+    activeGenAgeByWallet: {
+      "0xnewcomer": 1, // newcomer generation age 1 -> claimable preserved
+      "0xveteran": 40, // veteran generation age 40 -> subdust burned
+    },
+  });
+
+  assert.equal(result.drift_wei, "0");
+
+  const burnCounters = result.burn_counters_wei;
+  const agingBurn = BigInt(burnCounters.aging_subdust_burn);
+  assert.ok(agingBurn > 0n, "veteran subdust should be burned");
+
+  // Newcomer (age=1) keeps its claimable despite global ageEpochs=40
+  assert.ok(result.claimable_wei["0xnewcomer"] !== undefined, "newcomer claimable preserved");
+  assert.ok(BigInt(result.claimable_wei["0xnewcomer"]) > 0n, "newcomer claimable positive");
+
+  // Veteran (age=40) subdust routed to burn, not claimable
+  assert.equal(result.claimable_wei["0xveteran"], undefined);
+});
+
 test("pot_poc_v54_vectors: all 8 canonical mathematical links verify cleanly", () => {
   const res = verifyPotPocV54Vectors(POT_POC_V54_VECTORS);
   assert.equal(res.ok, true, JSON.stringify(res.errors));

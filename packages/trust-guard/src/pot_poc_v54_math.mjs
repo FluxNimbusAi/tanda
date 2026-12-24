@@ -438,6 +438,7 @@ export function simulatePool1CoMiningEpochWei({
   zeroPinnedWallets = Object.values(DYAD_ZERO_PINNED_PRINCIPALS),
   priorBucketsWei = null,
   ageEpochs = 0,
+  activeGenAgeByWallet = {},
 }) {
   const eP1 = BigInt(eP1Wei);
   const pinned = new Set(zeroPinnedWallets.map((a) => String(a).toLowerCase()));
@@ -515,8 +516,10 @@ export function simulatePool1CoMiningEpochWei({
     const damp = gross - net;
     hbsDampingBurn += damp;
 
-    // P2-3: Route to aging subdust burn if ageEpochs > 26 and net < 10^16
-    if (ageEpochs > 26 && net < 10n ** 16n) {
+    // P2-3: Route to aging subdust burn if wallet age > 26 and net < 10^16
+    // Newton P2-3b: per-wallet generation age overrides global ageEpochs when present
+    const walletAge = Number(activeGenAgeByWallet[low] ?? ageEpochs);
+    if (walletAge > 26 && net < 10n ** 16n) {
       agingSubdustBurn += net;
     } else {
       claimableWei[low] = net;
@@ -828,87 +831,101 @@ export function verifyPotPocV54Vectors(vectors = POT_POC_V54_VECTORS) {
 export const V34_MIN_GRAM_EIGENVALUE = 0.20;
 
 export function computeGramSpectrum3x3(vectors) {
-  // Closed-form Viete trigonometric 3x3 eigenvalue computation
+  // Exact closed-form Viete trigonometric formula for 3x3 correlation Gram matrix
   // Returns {lambda_min, lambda_mid, lambda_max, det, kappa}
+
+  // Validate input: exactly 3 vectors, each with dimension D >= 2, finite, nonzero norm
   if (!vectors || !Array.isArray(vectors) || vectors.length !== 3) {
     return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
   }
 
-  // Compute Gram matrix G = V^T * V where V is 3xN (vectors are rows)
-  const n = vectors.length;
   const dim = vectors[0]?.length ?? 0;
-  if (dim === 0) {
+  if (dim < 2) {
     return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
   }
 
-  // Build Gram matrix
-  const G = Array.from({ length: dim }, () => Array(dim).fill(0));
-  for (let i = 0; i < dim; i++) {
+  // Check all vectors have same dimension and are finite with nonzero norm
+  for (let i = 0; i < 3; i++) {
+    if (!vectors[i] || !Array.isArray(vectors[i]) || vectors[i].length !== dim) {
+      return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
+    }
+    let normSq = 0;
     for (let j = 0; j < dim; j++) {
-      let sum = 0;
-      for (let k = 0; k < n; k++) {
-        sum += vectors[k][i] * vectors[k][j];
+      if (!Number.isFinite(vectors[i][j])) {
+        return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
       }
-      G[i][j] = sum;
+      normSq += vectors[i][j] * vectors[i][j];
+    }
+    if (normSq <= 0) {
+      return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
     }
   }
 
-  // Compute characteristic polynomial coefficients using Viete's formulas
-  // For 3x3 matrix: det(G - λI) = 0 => λ^3 - tr(G)λ^2 + s2λ - det(G) = 0
-  const trace = G[0][0] + G[1][1] + G[2][2];
-
-  // Sum of principal 2x2 minors
-  const s2 = (G[0][0] * G[1][1] - G[0][1] * G[1][0]) +
-             (G[0][0] * G[2][2] - G[0][2] * G[2][0]) +
-             (G[1][1] * G[2][2] - G[1][2] * G[2][1]);
-
-  // Determinant of Gram matrix
-  const det = G[0][0] * (G[1][1] * G[2][2] - G[1][2] * G[2][1]) -
-              G[0][1] * (G[1][0] * G[2][2] - G[1][2] * G[2][0]) +
-              G[0][2] * (G[1][0] * G[2][1] - G[1][1] * G[2][0]);
-
-  // Check for zero or non-finite values
-  if (!Number.isFinite(trace) || !Number.isFinite(s2) || !Number.isFinite(det)) {
-    return { lambda_min: 0, lambda_mid: 0, lambda_max: 0, det: 0, kappa: Infinity };
+  // Build 3x3 unit-diagonal cosine correlation Gram matrix G
+  // G[a][b] = dot(v_a, v_b) / (norm(v_a) * norm(v_b))
+  const norms = [];
+  for (let i = 0; i < 3; i++) {
+    let normSq = 0;
+    for (let j = 0; j < dim; j++) {
+      normSq += vectors[i][j] * vectors[i][j];
+    }
+    norms.push(Math.sqrt(normSq));
   }
 
-  // Use trigonometric method for cubic roots
-  // depressed cubic: t^3 + pt + q = 0 where λ = t + trace/3
-  const p = s2 - trace * trace / 3;
-  const q = 2 * trace * trace * trace / 27 - trace * s2 / 3 + det;
-
-  // Discriminant
-  const discriminant = q * q / 4 + p * p * p / 27;
-
-  let lambda_min, lambda_mid, lambda_max;
-
-  if (discriminant > 0) {
-    // One real root, two complex conjugate roots
-    // For Gram matrix (positive semi-definite), all eigenvalues should be real
-    // This case shouldn't occur for valid Gram matrices, but handle gracefully
-    const sqrtDisc = Math.sqrt(discriminant);
-    const u = Math.cbrt(-q / 2 + sqrtDisc);
-    const v = Math.cbrt(-q / 2 - sqrtDisc);
-    lambda_max = u + v + trace / 3;
-    lambda_mid = lambda_min = -(u + v) / 2 + trace / 3; // Complex roots, use real part
-  } else {
-    // Three real roots using trigonometric method
-    const phi = Math.acos(Math.max(-1, Math.min(1, (3 * q) / (2 * p) * Math.sqrt(-3 / p))));
-    const r = Math.sqrt(-p / 3);
-
-    lambda_max = 2 * r * Math.cos(phi / 3) + trace / 3;
-    lambda_mid = 2 * r * Math.cos((phi + 2 * Math.PI) / 3) + trace / 3;
-    lambda_min = 2 * r * Math.cos((phi + 4 * Math.PI) / 3) + trace / 3;
+  const G = Array.from({ length: 3 }, () => Array(3).fill(0));
+  for (let a = 0; a < 3; a++) {
+    for (let b = 0; b < 3; b++) {
+      if (a === b) {
+        G[a][b] = 1; // Unit diagonal
+      } else {
+        let dot = 0;
+        for (let j = 0; j < dim; j++) {
+          dot += vectors[a][j] * vectors[b][j];
+        }
+        G[a][b] = dot / (norms[a] * norms[b]);
+      }
+    }
   }
 
-  // Sort eigenvalues
-  const lambdas = [lambda_min, lambda_mid, lambda_max].sort((a, b) => a - b);
-  lambda_min = lambdas[0];
-  lambda_mid = lambdas[1];
-  lambda_max = lambdas[2];
+  // Extract correlation coefficients
+  const r12 = G[0][1];
+  const r13 = G[0][2];
+  const r23 = G[1][2];
 
-  // Condition number kappa = lambda_max / lambda_min (if lambda_min > 0)
-  const kappa = lambda_min > 0 ? lambda_max / lambda_min : Infinity;
+  // Compute s2_off = r12^2 + r13^2 + r23^2
+  const s2_off = r12 * r12 + r13 * r13 + r23 * r23;
+
+  // Handle degenerate case
+  if (s2_off <= 1e-24) {
+    return { lambda_min: 1, lambda_mid: 1, lambda_max: 1, det: 1, kappa: 1 };
+  }
+
+  // Viete trigonometric formula for eigenvalues
+  const p = Math.sqrt(s2_off / 3);
+  const c = Math.max(-1, Math.min(1, (r12 * r13 * r23) / (p * p * p)));
+  const theta = Math.acos(c) / 3;
+
+  // Compute three eigenvalues: 1 + 2*p*cos(theta), 1 + 2*p*cos(theta + 2*pi/3), 1 + 2*p*cos(theta + 4*pi/3)
+  let lambda1 = 1 + 2 * p * Math.cos(theta);
+  let lambda2 = 1 + 2 * p * Math.cos(theta + 2 * Math.PI / 3);
+  let lambda3 = 1 + 2 * p * Math.cos(theta + 4 * Math.PI / 3);
+
+  // Clamp at >= 0 to remove floating-point zero noise
+  lambda1 = Math.max(0, lambda1);
+  lambda2 = Math.max(0, lambda2);
+  lambda3 = Math.max(0, lambda3);
+
+  // Sort ascending
+  const lambdas = [lambda1, lambda2, lambda3].sort((a, b) => a - b);
+  const lambda_min = lambdas[0];
+  const lambda_mid = lambdas[1];
+  const lambda_max = lambdas[2];
+
+  // Determinant: det = max(0, 1 + 2*r12*r13*r23 - s2_off)
+  const det = Math.max(0, 1 + 2 * r12 * r13 * r23 - s2_off);
+
+  // Condition number: kappa = lambda_max / lambda_min (if lambda_min > 1e-15)
+  const kappa = lambda_min > 1e-15 ? lambda_max / lambda_min : Infinity;
 
   return { lambda_min, lambda_mid, lambda_max, det, kappa };
 }

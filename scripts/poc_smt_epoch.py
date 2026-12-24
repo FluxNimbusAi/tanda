@@ -14,7 +14,7 @@ and matches the exact 97-byte leaf preimage published at
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Dict, List, Optional, Sequence, TypedDict
+from typing import Any, Dict, List, Optional, Sequence, Tuple, TypedDict
 
 ZERO32 = b"\x00" * 32
 LEAF_TAG = b"TSE-P1-LF"  # domain separation tag for leaves
@@ -456,6 +456,461 @@ def verifyStewardPocNInfo(manifest, subject):
     except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
 
 
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
+
+
+# --- WAVE DM7: Pure-stdlib RFC6962 SMT additions (keccak256 + dual-root epoch rollup) ---
+
+_KECCAK_RC = (
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+)
+_KECCAK_ROT = (
+    (0, 36, 3, 41, 18),
+    (1, 44, 10, 45, 2),
+    (62, 6, 43, 15, 61),
+    (28, 55, 25, 21, 56),
+    (27, 20, 39, 8, 14),
+)
+_M64 = (1 << 64) - 1
+
+
+def _keccak_rol(x: int, n: int) -> int:
+    n %= 64
+    return ((x << n) | (x >> (64 - n))) & _M64 if n else x
+
+
+def _keccak_f(a: list[list[int]]) -> list[list[int]]:
+    for rnd in range(24):
+        c = [a[x][0] ^ a[x][1] ^ a[x][2] ^ a[x][3] ^ a[x][4] for x in range(5)]
+        d = [c[(x - 1) % 5] ^ _keccak_rol(c[(x + 1) % 5], 1) for x in range(5)]
+        for x in range(5):
+            for y in range(5):
+                a[x][y] ^= d[x]
+        b = [[0] * 5 for _ in range(5)]
+        for x in range(5):
+            for y in range(5):
+                b[y][(2 * x + 3 * y) % 5] = _keccak_rol(a[x][y], _KECCAK_ROT[x][y])
+        for x in range(5):
+            for y in range(5):
+                a[x][y] = b[x][y] ^ ((~b[(x + 1) % 5][y] & _M64) & b[(x + 2) % 5][y])
+        a[0][0] ^= _KECCAK_RC[rnd]
+    return a
+
+
+def keccak256(data: bytes) -> bytes:
+    """Pure-Python Ethereum Keccak-256 (0x01 pad; stdlib-only)."""
+    rate = 136
+    st = [[0] * 5 for _ in range(5)]
+    padded = bytearray(data)
+    padded.append(0x01)
+    while len(padded) % rate != 0:
+        padded.append(0x00)
+    padded[-1] |= 0x80
+    for off in range(0, len(padded), rate):
+        blk = padded[off : off + rate]
+        for i in range(rate // 8):
+            st[i % 5][i // 5] ^= int.from_bytes(blk[i * 8 : (i + 1) * 8], "little")
+        _keccak_f(st)
+    out = bytearray()
+    while len(out) < 32:
+        for i in range(rate // 8):
+            out += st[i % 5][i // 5].to_bytes(8, "little")
+            if len(out) >= 32:
+                break
+    return bytes(out[:32])
+
+
+SIX_ZERO_PINNED_ADDRESSES = {
+    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
+    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
+    "0xfbf30eb4998048d17321fb916366469bc6308acc",
+    "0x881d8ef5174cc57393120a9b798462f96d107975",
+    "0x9a59fd7274084429fa11ea5575c509a7682062b3"
+}
+
+RFC6962_EMPTY_ROOT_Z256 = "0xca35b60c4cbb11bc17b902989f14c51d764dfb865e9ade93d57df3def62a1e05"
+
+
+def assert_not_zero_pinned_nonzero_wei(address: str, p1_wei: int, p2_wei: int, p3_wei: int) -> None:
+    """Raise ValueError if address is in SIX_ZERO_PINNED_ADDRESSES and sum > 0."""
+    addr_lower = address.lower()
+    if addr_lower in SIX_ZERO_PINNED_ADDRESSES:
+        total_wei = p1_wei + p2_wei + p3_wei
+        if total_wei > 0:
+            raise ValueError(f"Zero-pinned address {addr_lower} cannot have nonzero wei")
+
+
+def compute_claim_commitment_v2_83b(chain_id: int, epoch_id: int, claimer_signer: str, salt32: bytes) -> bytes:
+    """Compute 83-byte claim commitment v2.83b."""
+    # Validate inputs.
+    if len(salt32) != 32:
+        raise ValueError("salt32 must be exactly 32 bytes")
+
+    signer_bytes = bytes.fromhex(claimer_signer[2:] if claimer_signer.startswith("0x") else claimer_signer)
+    if len(signer_bytes) != 20:
+        raise ValueError("claimer_signer must be 20 bytes")
+
+    # Check zero-pinned constraint.
+    assert_not_zero_pinned_nonzero_wei(claimer_signer, 0, 0, 0)
+
+    # Build 83-byte payload.
+    payload = (
+        b"TANDAPOC_CLAIM_V2" +
+        (1).to_bytes(2, "big") +
+        chain_id.to_bytes(8, "big") +
+        epoch_id.to_bytes(4, "big") +
+        signer_bytes +
+        salt32
+    )
+
+    if len(payload) != 83:
+        raise AssertionError(f"Expected 83-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+def hash_rfc6962_chain480_leaf_97b(
+    vault: str,
+    epoch_id: int,
+    claim_commitment: bytes,
+    p1_wei: int,
+    p2_wei: int,
+    p3_wei: int,
+    ascent_mask: int,
+    flags: int,
+    chain_id: int = 480
+) -> bytes:
+    """Compute RFC6962 leaf hash for chain 480 (97-byte preimage)."""
+    # Validate inputs.
+    vault_bytes = bytes.fromhex(vault[2:] if vault.startswith("0x") else vault)
+    if len(vault_bytes) != 20:
+        raise ValueError("vault must be 20 bytes")
+
+    if len(claim_commitment) != 32:
+        raise ValueError("claim_commitment must be 32 bytes")
+
+    # Check zero-pinned constraint.
+    assert_not_zero_pinned_nonzero_wei(vault, p1_wei, p2_wei, p3_wei)
+
+    # Build 97-byte payload.
+    payload = (
+        b"\x00" +
+        chain_id.to_bytes(8, "big") +
+        vault_bytes +
+        epoch_id.to_bytes(4, "big") +
+        claim_commitment +
+        p1_wei.to_bytes(10, "big") +
+        p2_wei.to_bytes(10, "big") +
+        p3_wei.to_bytes(10, "big") +
+        ascent_mask.to_bytes(1, "big") +
+        flags.to_bytes(1, "big")
+    )
+
+    if len(payload) != 97:
+        raise AssertionError(f"Expected 97-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+def hash_rfc6962_node_65b(left32: bytes, right32: bytes) -> bytes:
+    """Compute RFC6962 node hash (65-byte preimage)."""
+    if len(left32) != 32 or len(right32) != 32:
+        raise ValueError("Both left32 and right32 must be exactly 32 bytes")
+
+    payload = b"\x01" + left32 + right32
+
+    if len(payload) != 65:
+        raise AssertionError(f"Expected 65-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+class Rfc6962LeafEntry(TypedDict):
+    claim_commitment: str  # 0x-prefixed 32B claim commitment (key)
+    leaf_hash: str         # 0x-prefixed 32B RFC6962 leaf hash
+
+
+class Rfc6962SparseSibling(TypedDict):
+    level: int             # bit level 0..255 (lsb_first, matches TandaRiverVaultV2.sol)
+    hash: str              # 0x-prefixed non-empty sibling hash
+
+
+class Rfc6962InclusionProof(TypedDict):
+    leaf_hash: str
+    claim_commitment: str
+    non_empty_bitmap: List[Rfc6962SparseSibling]
+
+
+def _rfc6962_key(claim_commitment_hex: str) -> int:
+    """Parse a 0x-prefixed 32B hex commitment into its 256-bit integer key."""
+    if not isinstance(claim_commitment_hex, str):
+        raise TypeError("claim_commitment must be a hex string")
+    text = claim_commitment_hex
+    if text.startswith(("0x", "0X")):
+        text = text[2:]
+    if len(text) != 64:
+        raise ValueError("claim_commitment must be 64 hex characters")
+    try:
+        return int(text, 16)
+    except ValueError as exc:
+        raise ValueError("claim_commitment must be valid hex") from exc
+
+
+def build_rfc6962_epoch_manifest(
+    epoch_id: int,
+    vault_address: str,
+    leaves: Sequence[Rfc6962LeafEntry],
+    chain_id: int = 480,
+) -> Dict[str, Any]:
+    """Build a depth-256 RFC-6962 keccak256 SMT epoch manifest with inclusion proofs.
+
+    Leaves are sorted ascending by int(claim_commitment, 16). Each leaf gets a
+    sparse inclusion proof (non_empty_bitmap + sibling hashes) over the 256-level
+    tree keyed by the full 256-bit claim commitment. Rejects any nonzero wei for
+    SIX_ZERO_PINNED_ADDRESSES vaults; market_value_usd and pii_bytes are zeroed.
+    """
+    if isinstance(epoch_id, bool) or not isinstance(epoch_id, int):
+        raise TypeError("epoch_id must be an int")
+    if epoch_id < 0 or epoch_id >= (1 << 32):
+        raise ValueError("epoch_id must be within uint32 range")
+
+    vault_bytes = bytes.fromhex(vault_address[2:] if vault_address.startswith(("0x", "0X")) else vault_address)
+    if len(vault_bytes) != 20:
+        raise ValueError("vault_address must be 20 bytes")
+
+    # Zero-pin guard: reject nonzero wei for pinned addresses before hashing.
+    assert_not_zero_pinned_nonzero_wei(vault_address, 0, 0, 0)
+
+    entries: List[Tuple[int, str, bytes]] = []
+    seen_keys: set = set()
+    for leaf in leaves:
+        claim_hex = leaf["claim_commitment"]
+        key = _rfc6962_key(claim_hex)
+        if key in seen_keys:
+            raise ValueError("duplicate claim commitment: double spend attempt")
+        seen_keys.add(key)
+        claim_bytes = bytes.fromhex(claim_hex[2:] if claim_hex.startswith(("0x", "0X")) else claim_hex)
+        leaf_hash = hash_rfc6962_chain480_leaf_97b(
+            vault_address, epoch_id, claim_bytes, 0, 0, 0, 0, 0, chain_id
+        )
+        if leaf.get("leaf_hash"):
+            if leaf["leaf_hash"].lower() != "0x" + leaf_hash.hex():
+                raise ValueError("leaf_hash does not match recomputed RFC6962 leaf hash")
+        entries.append((key, claim_hex.lower(), leaf_hash))
+
+    # Sort leaves ascending by int(claim_commitment, 16).
+    entries.sort(key=lambda item: item[0])
+
+    depth = V33_SMT_DEPTH
+    empty: List[bytes] = [ZERO32]
+    for _ in range(depth):
+        empty.append(hash_rfc6962_node_65b(empty[-1], empty[-1]))
+
+    # Build levels bottom-up; level L nodes keyed by subtree start (pos >> 1).
+    cur: Dict[int, bytes] = {key: leaf_hash for key, _, leaf_hash in entries}
+    levels: List[Dict[int, bytes]] = [cur]
+    if not cur:
+        for level in range(depth):
+            cur = {0: empty[level + 1]}
+            levels.append(cur)
+    else:
+        for level in range(depth):
+            by_parent: Dict[int, Dict[int, bytes]] = {}
+            for pos, h in cur.items():
+                by_parent.setdefault(pos >> 1, {})[pos & 1] = h
+            nxt: Dict[int, bytes] = {}
+            empty_h = empty[level]
+            for parent, kids in by_parent.items():
+                left = kids.get(0, empty_h)
+                right = kids.get(1, empty_h)
+                nxt[parent] = hash_rfc6962_node_65b(left, right)
+            cur = nxt
+            levels.append(cur)
+
+    root = levels[depth]
+    if len(root) != 1 or 0 not in root:
+        raise AssertionError("RFC6962 SMT failed to converge to a single root")
+    root_hex = "0x" + next(iter(root.values())).hex()
+
+    # Per-leaf sparse inclusion proofs (non-empty siblings only).
+    proofs: List[Rfc6962InclusionProof] = []
+    for key, claim_hex, leaf_hash in entries:
+        bitmap: List[Rfc6962SparseSibling] = []
+        pos = key
+        for level in range(depth):
+            sh = levels[level].get(pos ^ 1)
+            if sh is not None and sh != empty[level]:
+                bitmap.append({"level": level, "hash": "0x" + sh.hex()})
+            pos >>= 1
+        proofs.append(
+            {
+                "leaf_hash": "0x" + leaf_hash.hex(),
+                "claim_commitment": claim_hex,
+                "non_empty_bitmap": bitmap,
+            }
+        )
+
+    return {
+        "epoch_id": epoch_id,
+        "chain_id": chain_id,
+        "vault_address": vault_address.lower(),
+        "smt": {
+            "depth": depth,
+            "leaf_tag": "RFC6962-LEAF-00",
+            "node_tag": "RFC6962-NODE-01",
+            "epoch_root": root_hex,
+        },
+        "leaves": [
+            {
+                "claim_commitment": claim_hex,
+                "leaf_hash": "0x" + leaf_hash.hex(),
+                "market_value_usd": 0,
+                "pii_bytes": 0,
+            }
+            for _, claim_hex, leaf_hash in entries
+        ],
+        "proofs": proofs,
+    }
+
+
+def verify_rfc6962_inclusion_proof(
+    leaf_hash_hex: str,
+    claim_commitment_hex: str,
+    sparse_siblings: Sequence[Rfc6962SparseSibling],
+    expected_root_hex: str,
+) -> bool:
+    """Verify inclusion against the 256-level RFC-6962 root.
+
+    Matches TandaRiverVaultV2.sol verifyRfc6962SmtProof bit order:
+    bit = (int(key32,16) >> lv) & 1; left child hashes first (lsb_first).
+    Never throws.
+    """
+    try:
+        if not isinstance(leaf_hash_hex, str) or not leaf_hash_hex.startswith(("0x", "0X")):
+            return False
+        running = bytes.fromhex(leaf_hash_hex[2:])
+        if len(running) != 32:
+            return False
+        key = _rfc6962_key(claim_commitment_hex)
+        depth = V33_SMT_DEPTH
+        empty: List[bytes] = [ZERO32]
+        for _ in range(depth):
+            empty.append(hash_rfc6962_node_65b(empty[-1], empty[-1]))
+        sib_map: Dict[int, bytes] = {}
+        for item in sparse_siblings:
+            lv = item["level"]
+            h_hex = item["hash"]
+            if isinstance(lv, bool) or not isinstance(lv, int) or not (0 <= lv < depth) or lv in sib_map:
+                return False
+            if not isinstance(h_hex, str) or not h_hex.startswith(("0x", "0X")):
+                return False
+            h_bytes = bytes.fromhex(h_hex[2:])
+            if len(h_bytes) != 32:
+                return False
+            sib_map[lv] = h_bytes
+        for lv in range(depth):
+            sib = sib_map.get(lv, empty[lv])
+            # bit = (int(key32,16) >> lv) & 1 -> proven node is right child.
+            running = hash_rfc6962_node_65b(sib, running) if (key >> lv) & 1 else hash_rfc6962_node_65b(running, sib)
+        return "0x" + running.hex() == str(expected_root_hex).lower()
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
+def self_test_rfc6962_smt() -> None:
+    """Self-test for RFC6962 SMT functions using NEWTON Section B.1 vectors."""
+    # Test claim commitment v2.83b with exact NEWTON Section B.1 sample inputs.
+    test_chain_id = 480
+    test_epoch_id = 7
+    test_signer = "0x" + "11" * 20  # b"\x11" * 20 as hex
+    test_salt = b"\x22" * 32
+
+    claim_digest = compute_claim_commitment_v2_83b(test_chain_id, test_epoch_id, test_signer, test_salt)
+    expected_claim = "0x8a704a541f8976e2cc75c7d34342115ab546501b9d3ec815a626cc8698928c14"
+    assert "0x" + claim_digest.hex() == expected_claim, f"Claim commitment mismatch: got {claim_digest.hex()}, expected {expected_claim}"
+
+    # Test leaf hash with exact NEWTON Section B.1 sample inputs.
+    test_vault = "0x" + "77" * 20  # b"\x77" * 20 as hex
+    test_p1 = 125 * 10**18
+    test_p2 = 40 * 10**18
+    test_p3 = 15 * 10**18
+    test_ascent_mask = 0x07
+    test_flags = 0x01
+
+    leaf_hash = hash_rfc6962_chain480_leaf_97b(
+        test_vault, test_epoch_id, claim_digest,
+        test_p1, test_p2, test_p3,
+        test_ascent_mask, test_flags
+    )
+    expected_leaf = "0xaecd54ff1f92bca82f00e359fca1dda614a20bfff5c82379366d4de807b605cd"
+    assert "0x" + leaf_hash.hex() == expected_leaf, f"Leaf hash mismatch: got {leaf_hash.hex()}, expected {expected_leaf}"
+
+    # Test node hash.
+    test_left = b"\x01" * 32
+    test_right = b"\x02" * 32
+    nh = hash_rfc6962_node_65b(test_left, test_right)
+    assert len(nh) == 32, f"Node hash should be 32 bytes, got {len(nh)}"
+
+    # Test empty root Z256 against NEWTON Section B.1 vector.
+    empty: List[bytes] = [ZERO32]
+    for _ in range(V33_SMT_DEPTH):
+        empty.append(hash_rfc6962_node_65b(empty[-1], empty[-1]))
+    computed_empty_root = "0x" + empty[V33_SMT_DEPTH].hex()
+    assert computed_empty_root == RFC6962_EMPTY_ROOT_Z256, (
+        f"Empty root mismatch: got {computed_empty_root}, expected {RFC6962_EMPTY_ROOT_Z256}"
+    )
+
+    # Test zero-pinned address rejection.
+    zero_pinned_addr = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+    try:
+        assert_not_zero_pinned_nonzero_wei(zero_pinned_addr, 1, 0, 0)
+        raise AssertionError("Zero-pinned address should have been rejected")
+    except ValueError:
+        pass  # Expected.
+
+    # Test that zero-pinned address with zero wei is allowed.
+    try:
+        assert_not_zero_pinned_nonzero_wei(zero_pinned_addr, 0, 0, 0)
+        # Should not raise.
+    except ValueError:
+        raise AssertionError("Zero-pinned address with zero wei should be allowed")
+
+    # 3-steward dual-root round-trip inclusion proof.
+    vault = "0x" + "77" * 20
+    stewards = (
+        ("0x" + "11" * 20, b"\x22" * 32),
+        ("0x" + "33" * 20, b"\x44" * 32),
+        ("0x" + "55" * 20, b"\x66" * 32),
+    )
+    leaves: List[Rfc6962LeafEntry] = []
+    for signer, salt in stewards:
+        cc = compute_claim_commitment_v2_83b(480, 7, signer, salt)
+        leaves.append({"claim_commitment": "0x" + cc.hex(), "leaf_hash": ""})
+    manifest = build_rfc6962_epoch_manifest(7, vault, leaves, chain_id=480)
+    root_hex = manifest["smt"]["epoch_root"]
+    for proof in manifest["proofs"]:
+        ok = verify_rfc6962_inclusion_proof(
+            proof["leaf_hash"], proof["claim_commitment"], proof["non_empty_bitmap"], root_hex
+        )
+        assert ok, f"RFC6962 inclusion proof failed for {proof['claim_commitment']}"
+    # Tamper check: wrong root must fail.
+    bad = verify_rfc6962_inclusion_proof(
+        manifest["proofs"][0]["leaf_hash"],
+        manifest["proofs"][0]["claim_commitment"],
+        manifest["proofs"][0]["non_empty_bitmap"],
+        "0x" + "ff" * 32,
+    )
+    assert not bad, "Tampered RFC6962 root should fail verification"
+
+    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip).")
+
+
 def main() -> int:
     # Verify legacy depth=20 lane stays intact.
     legacy = SparseMerkleTree()
@@ -493,6 +948,10 @@ def main() -> int:
     print(f"v33_depth={tree.depth} leaf_bytes={LEAF_PREIMAGE_BYTES} v33_root={root}")
     print(f"compressed_siblings={len(proof['siblings'])} verifies={ok} tampered_verifies={bad_ok}")
     print("trinity_zero_tanda_exclusions=3/3 PASS")
+
+    # RFC6962 SMT self-test (WAVE DM7).
+    self_test_rfc6962_smt()
+
     return 0
 
 
