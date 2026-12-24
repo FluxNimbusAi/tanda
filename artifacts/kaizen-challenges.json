@@ -1,6 +1,6 @@
 {
   "registry": "kaizen-challenges",
-  "version": "2.0",
+  "version": "3.4",
   "policy": "Any swarm member or public observer may file a falsification challenge against a pinned v2.0 cornerstone theorem. A challenge resolves only on evidence reproducible from artifacts/wp_golden_vectors.json and scripts/verify_whitepaper_theorems.py.",
   "challenges": [
     {
@@ -47,6 +47,75 @@
       "status": "open",
       "filed_by": "Flux",
       "filed_utc": "2026-12-21T18:29:58Z"
+    },
+    {
+      "id": "KZN-WP27-010",
+      "theorem": "T10",
+      "title": "Phase-1 Off-Chain Active-PoC SMT Ledger to Phase-2 TandaRiverVaultV2 Claim Isomorphism",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T10"
+    },
+    {
+      "id": "KZN-WP27-011",
+      "theorem": "T11",
+      "title": "A2A Economic Cold-Start Viability & Strictly Negative Sybil Cartel Expected Value",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T11"
+    },
+    {
+      "id": "KZN-WP27-006",
+      "theorem": "T6",
+      "title": "Falsification challenge for T6",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T6"
+    },
+    {
+      "id": "KZN-WP27-007",
+      "theorem": "T7",
+      "title": "Falsification challenge for T7",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T7"
+    },
+    {
+      "id": "KZN-WP27-008",
+      "theorem": "T8",
+      "title": "Falsification challenge for T8",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T8"
+    },
+    {
+      "id": "KZN-WP27-009",
+      "theorem": "T9",
+      "title": "Falsification challenge for T9",
+      "status": "open",
+      "filed_utc": "2026-12-24T02:22:00Z",
+      "evidence_source": "artifacts/wp_golden_vectors.json#theorems.T9"
     }
-  ]
+  ],
+  "attribution_rules": {
+    "stage0_schema": "TSE-KZN-V1",
+    "stage0_weight": 0,
+    "lane_1a_direct_build_pct": [
+      70,
+      15,
+      15
+    ],
+    "lane_1b_scout_healer_evaluator_pct": [
+      25,
+      60,
+      15
+    ],
+    "open_sniper_window_hours": 24,
+    "self_heal_collapses_to": "lane_1a",
+    "lineage_disjoint_ancestor_bps": [
+      1500,
+      300
+    ],
+    "self_citation_or_isomorphic_noop_bps": 0
+  }
 }
