@@ -10,7 +10,10 @@ export const DEPRECATED_X402_V1_HEADERS = Object.freeze([
   "X-PAYMENT-RESPONSE",
 ]);
 
+import { COUNTERPARTY_RECOVERY_HINT, VERIFIER_MCP_URL } from "./index.js";
+
 const DEFAULT_MCP_URL = "https://fluxnimbusai.com/mcp";
+
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 
 function readHeaderCaseInsensitive(headers, name) {
@@ -115,6 +118,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: decoded.error,
       standing: null,
+      verifier_mcp_url: VERIFIER_MCP_URL,
     };
   }
 
@@ -127,6 +131,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Selected accept option not found.",
       standing: null,
+      verifier_mcp_url: VERIFIER_MCP_URL,
     };
   }
 
@@ -140,6 +145,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "No fetch implementation provided for pre-signature trust check.",
       standing: null,
+      verifier_mcp_url: VERIFIER_MCP_URL,
     };
   }
 
@@ -169,6 +175,8 @@ export async function guardX402V2BeforePaymentSignature(options) {
         paymentSignatureHeader: null,
         reason: "Fail-closed: MCP trust check returned non-2xx.",
         standing: null,
+        verifier_mcp_url: VERIFIER_MCP_URL,
+        recovery_hint: COUNTERPARTY_RECOVERY_HINT,
       };
     }
     standing = extractStandingFromMcpPayload(await resp.json());
@@ -179,6 +187,8 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Fail-closed: MCP trust check timed out or failed.",
       standing: null,
+      verifier_mcp_url: VERIFIER_MCP_URL,
+      recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   } finally {
     clearTimeout(timer);
@@ -192,6 +202,8 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: "Payee wallet is quarantined; aborting PAYMENT-SIGNATURE.",
       standing,
+      verifier_mcp_url: VERIFIER_MCP_URL,
+      recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
   if (!Number.isFinite(standing.score100) || standing.score100 < minScore100) {
@@ -201,6 +213,8 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: `Payee score ${standing.score100} is below policy floor ${minScore100}.`,
       standing,
+      verifier_mcp_url: VERIFIER_MCP_URL,
+      recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
   if (Number.isFinite(standing.effectiveCapUsdc) && standing.effectiveCapUsdc < requestedUsdc) {
@@ -210,6 +224,8 @@ export async function guardX402V2BeforePaymentSignature(options) {
       paymentSignatureHeader: null,
       reason: `Requested ${requestedUsdc} exceeds payee effective cap ${standing.effectiveCapUsdc}.`,
       standing,
+      verifier_mcp_url: VERIFIER_MCP_URL,
+      recovery_hint: COUNTERPARTY_RECOVERY_HINT,
     };
   }
 
@@ -230,5 +246,6 @@ export async function guardX402V2BeforePaymentSignature(options) {
     paymentSignatureHeader,
     selectedAccept: selected,
     standing,
+    verifier_mcp_url: VERIFIER_MCP_URL,
   };
 }

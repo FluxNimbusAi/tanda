@@ -779,6 +779,72 @@ def build_rfc6962_epoch_manifest(
     }
 
 
+# Stage-2 leaf origin taxonomy (card t_9d122802-partA).
+LEAF_ORIGIN_SYNTHETIC = "synthetic_genesis_sample"
+LEAF_ORIGIN_COMMUNITY = "verified_community_poc"
+
+
+def compile_stage2_epoch_manifest(
+    epoch_id: int,
+    vault_address: str,
+    leaves: Sequence[Rfc6962LeafEntry],
+    *,
+    chain_id: int = 480,
+    default_leaf_origin: str = LEAF_ORIGIN_SYNTHETIC,
+) -> Dict[str, Any]:
+    """Compile a stage-2 epoch manifest with per-leaf origin attribution.
+
+    Wraps build_rfc6962_epoch_manifest (preserving the exact 97B RFC-6962
+    keccak256 digest and assert_not_zero_pinned_nonzero_wei exclusion) and
+    attaches a validated leaf_origin to each entry, emitting synthetic_sample_count
+    and verified_community_count in the output.
+    """
+    # Validate default_leaf_origin before hashing.
+    if default_leaf_origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY):
+        raise ValueError(f"invalid default_leaf_origin: {default_leaf_origin}")
+
+    # Build the base manifest using the existing function (preserves all guards).
+    base_manifest = build_rfc6962_epoch_manifest(epoch_id, vault_address, leaves, chain_id=chain_id)
+
+    # Attach leaf_origin to each leaf entry. The order of leaves in the input
+    # matches the order after sorting in build_rfc6962_epoch_manifest (ascending
+    # by int(claim_commitment, 16)), so we can zip directly.
+    annotated_leaves: List[Dict[str, Any]] = []
+    synthetic_count = 0
+    community_count = 0
+
+    for i, leaf_entry in enumerate(leaves):
+        # Determine origin: use per-leaf if present, else default.
+        origin = leaf_entry.get("leaf_origin", default_leaf_origin)
+        
+        # Validate against the two constants.
+        if origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY):
+            raise ValueError(f"invalid leaf_origin for entry {i}: {origin}")
+
+        if origin == LEAF_ORIGIN_SYNTHETIC:
+            synthetic_count += 1
+        else:
+            community_count += 1
+
+        # Copy the base manifest's leaf data and add origin.
+        base_leaf = base_manifest["leaves"][i]
+        annotated_leaves.append({
+            "claim_commitment": base_leaf["claim_commitment"],
+            "leaf_hash": base_leaf["leaf_hash"],
+            "market_value_usd": base_leaf["market_value_usd"],
+            "pii_bytes": base_leaf["pii_bytes"],
+            "leaf_origin": origin,
+        })
+
+    # Return a new dict with annotated leaves and counts.
+    result = dict(base_manifest)
+    result["leaves"] = annotated_leaves
+    result["synthetic_sample_count"] = synthetic_count
+    result["verified_community_count"] = community_count
+    
+    return result
+
+
 def verify_rfc6962_inclusion_proof(
     leaf_hash_hex: str,
     claim_commitment_hex: str,
