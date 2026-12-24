@@ -67,22 +67,22 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 ## Canonical Section Skeleton (Chapters 0 to 10)
 ### Master Notation Table (14 Rows)
 
-| Symbol | Definition | Context |
-|--------|------------|---------|
-| `tau_river` | River signal decay constant | Part II trust engine temporal dynamics |
-| `tau_fault` | Fault detection threshold | Pool-1 backpressure stage timing |
-| `tau_b` | Burn-gate epoch interval | Genesis emission law geometric conservation |
-| `F_t` | Fiat-to-token conversion rate at time t | Rail A/B dollar checkout integration |
-| `L vs L_acyc` | Linear ledger vs acyclic graph structure | Pool split evolution reconciliation |
-| `B_k vs B_eff vs claimedBitmap` | Bucket k capacity vs effective allocation vs claim tracking | 6-bucket uint256 conservation proof |
-| `N_eff^(chain) vs N_eff^(poc)` | Chain-level vs PoC-level effective node count | Dual-engine sustainability theorem T1 |
-| `gamma_forget vs gamma_surge` | Forgetting rate vs surge amplification factor | Wave-2 beta-binomial Youden J_hat dynamics |
-| `w vs w_0 vs w_amt` | Weight vector vs base weight vs amount-weighted variant | Pool-1 6-stage contractive backpressure |
-| `p vs p_c vs P_eff` | Probability vs commitment probability vs effective protocol probability | A2A economic cold-start viability T11 |
-| `eta_t(w)` | Time-dependent efficiency under weight configuration | Dante kinematic extrapolation penalty |
-| `J_hat` | Beta-binomial Youden statistic estimate | Stake-weighted burn-gated proof T2 |
-| `lambda_min(G)` | Minimum eigenvalue of graph Laplacian G | Spectral floor for Viete Gram matrix T13 |
-| Atomic Money | Immutable value transfer without counterparty risk | x402 pre-settlement veto mechanism T12 |
+| Symbol | Domain & Units | Part Pin | Disambiguated Meaning |
+|--------|----------------|----------|-----------------------|
+| `tau_river` | 208 weekly epochs (4 yr) | Part III (3.1, T6, T9) | Geometric half-life reservoir time constant governing TandaRiverVault emission pacing. |
+| `tau_fault` (`tau_d`) | 0.5 epochs (dimensionless) | Part III (3.2, T4, test_10) | Red-Queen defect-detection decay constant in P_escape = exp(-H/tau_d) = 0.0335% at H=4. |
+| `tau_b` (`Q_target`) | 25 open items | Part III (3.2, T15) | Per-bucket queue saturation denominator in 6-Stage Backpressure P_b(t). |
+| `F_t` | 0..10000 bp (0.0..100.0 pts) | Part II (2.2, T1, T2) | Verified conformal lower-bound standing floor (6000 bp Paradiso floor; 1200 bp cold margin anchor). |
+| `L` vs `L_acyc` | bytes32 vs R^(n x n) | Part II (2.3 vs 2.2.3, T13) | L is unique World ID v4 human nullifier lineage; L_acyc is directed acyclic settlement graph Laplacian. |
+| `B_k` vs `B_eff` vs `claimedBitmap` | B1..B5 vs wei vs uint256 bits | Part II 2.3 / Part III T14, T16 | B1..B5 UX ceilings ($50..$15,000); B_eff(w) Pool-3 stewardship weight; claimedBitmap single-claim latch. |
+| `N_eff^(chain)` vs `N_eff^(poc)` | [1.0,6.0] chains vs headcount | Part II 2.2.2 vs Part III 3.1 | q=1 6-chain breadth vs active PoH stewards in g(N_eff)=N_eff/(N_eff+5000). |
+| `gamma_forget` vs `gamma_surge` | 2^(-0.25)=0.8409 vs 0.35 | Part II T2 vs Part III 3.2 | Evaluator Youden decay per epoch vs bottlenecked Pool-1 surge weight. |
+| `w` vs `w_0` vs `w_amt` | address vs R^6 simplex vs USDC | Part II / Part III T15 / Pool 2 | Evaluated wallet vs 6-bucket base share K_b=300*w_0 vs bilateral escrow credit 0.5*w_amt. |
+| `p` vs `p_c` vs `P_eff` | [0,1]^n vs [0,1] vs USD | Part II T13 / 2.2.2 / Part III T16 | F3R Dirichlet potential vs chain tx fraction vs min(TWAP_24h, TWAP_15m) WLD price. |
+| `eta_t(w)` | {0.0, 1.0} binary gate | Part II 2.3 / Part III T7 | One-way HbsRiverSignal gate (0.0 quarantined/Founder/Canary; 1.0 across B1..B5). |
+| `J_hat` | [-1.0, 1.0] (floor >= 0.35) | Part II T2 | Beta-binomial regularized Youden informedness TPR+TNR-1. |
+| `lambda_min(G)` | [0.0, 1.0] (floor >= 0.20) | Part II T13 | Minimum eigenvalue of 3x3 evaluator cosine Gram matrix via Viete cubic. |
+| Atomic Money | 10^6 micros vs 10^18 WAD/wei | All Parts | USDC/CTSLP integer micros vs TANDA/WLD/int_ln1p_nano_wad 10^18 wei (0-ULP). |
 
 
 
@@ -348,7 +348,7 @@ POC_STANDING_CONCAVITY_PARAMS & RIVER_SIGNAL_Q_DELTA_EDGES (Part 1 §3.2 / river
 ASSURANCE_BP_BUCKET_QUANTILES & MONDRIAN_STRATA_MIN_DIAGNOSTICS (Part 1 §6.1 / mondrian_gate)
 
 The **4-Strata Mondrian** gate ensures assurance bucket quantile diagnostics across four distinct strata (B1-B5 progression tiers), enforcing minimum diagnostic thresholds before tier advancement.
-Two-Chamber Vault: Chamber 1 commits attestation policy via policyHash (0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992, GCF State Root 61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679); Chamber 2 enforces strict Key Isolation, and both chambers are epoch-anchored by path-compressed depth = 256 uint128 wei TSE-P1-LF/TSE-P1-N0 SMT roots in /.well-known/tandapoc-epochs.json (verified via verifyStewardPocNInfo), so policy evolution and key custody remain independently auditable with zero exposed private weights.
+Two-Chamber Vault: Chamber 1 commits attestation policy via policyHash (0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992, historical sealed policy anchor matching locked vectors; header pins live GCF State Root 9c221ca1...); Chamber 2 enforces strict Key Isolation, and both chambers are epoch-anchored by path-compressed depth = 256 uint128 wei TSE-P1-LF/TSE-P1-N0 SMT roots in /.well-known/tandapoc-epochs.json (verified via verifyStewardPocNInfo), so policy evolution and key custody remain independently auditable with zero exposed private weights.
 
 
 ### Two-Chamber IP Scope Seam
