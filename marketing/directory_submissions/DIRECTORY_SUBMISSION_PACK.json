@@ -167,5 +167,20 @@
       "status": "submissions_paused_2026_12",
       "reason": "New submissions paused as of December 2026; prioritize Official MCP Registry, Glama, and punkpeye/awesome-mcp-servers."
     }
+  ],
+  "x402_networks": [
+    "eip155:8453",
+    "eip155:480"
+  ],
+  "mcp_tool_count": 12,
+  "wave_gtm2_targets": [
+    "clawhub",
+    "betterclaw",
+    "coinbase-cdp-x402-bazaar",
+    "payai",
+    "where-agents-find-work",
+    "elizaos-plugin-pr",
+    "langgraph-tool-pr",
+    "openclaw-skill-pr"
   ]
 }
