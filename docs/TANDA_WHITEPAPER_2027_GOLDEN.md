@@ -38,7 +38,7 @@ Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+
 Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP and `168h Share-Unit CVaR_0.10`. Four-line AV-SBCC provenance computes `$25 + 1.85*(F/100)*V_clean`:
 * Honest cohort `12 x $120 = $1,440` (`F = 47.4275`): `$1,288.47` cap.
 * Dust cohort `50 x $0.10 = $5` (`F = 13.0811`): `$26.21` cap.
-* Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = $5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
+* Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = `$5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
 
 ### Theorem T4: Unified Pool 1 (Lane 1A Direct Build & Lane 1B Sealed-Epoch MDL Kaizen)
 Pool 1 (`40%` of weekly budget `E_t`, saturation valve `W_p/(W_p+K_1)` with `K_1 = 25`, followed by CCQC `ln(1+x)` compression) unifies two lanes:
@@ -141,26 +141,26 @@ All five gates must pass before Phase-2 TandaRiverVaultV2 activation. No partial
 ## Theorem T12: ERC-8004 Identity-Evolution Immunity & x402 Pre-Settlement Counterparty Safety
 
 ### Statement
-Let $\mathcal{A}$ be an ERC-8004 registered agent with identity binding $B_{id}$ = H(owner \| pubkey\_hash \| agent\_uri\_domain \| safe\_controller\_root \| eip7702\_delegate\_hash \| epoch \| chain\_id)$ where $H$ is Keccak-256. Define mutation operators $\{M_1, M_2, M_3\}$ corresponding to:
-- $M_1$: NFT sale (owner change)
-- $M_2$: Silent signer swap (pubkey_hash change)
-- $M_3$: agentURI domain hijack (agent_uri_domain change)
+Let `A` be an ERC-8004 registered agent with identity binding `B_{id}` = H(owner | pubkey_hash | agent_uri_domain | safe_controller_root | eip7702_delegate_hash | epoch | chain_id) where `H` is Keccak-256. Define mutation operators `{M_1, M_2, M_3}` corresponding to:
+- `M_1`: NFT sale (owner change)
+- `M_2`: Silent signer swap (pubkey_hash change)
+- `M_3`: agentURI domain hijack (agent_uri_domain change)
 
-Then for any adversarial sequence $\sigma \in \{M_1, M_2, M_3\}^*$ applied to $\mathcal{A}$:
+Then for any adversarial sequence `sigma in {M_1, M_2, M_3}^*` applied to `A`:
 
-1. **Quarantine Trigger**: If $\sigma$ contains any hostile mutation ($O_1 \neq O_0$ OR ControllerRoot($O_1$) \neq ControllerRoot($O_0$)), then $\mathcal{A}$ enters state $Quarantined\_B0$ within one block.
+1. **Quarantine Trigger**: If `sigma` contains any hostile mutation (`O_1 != O_0` OR ControllerRoot(`O_1`) != ControllerRoot(`O_0`)), then `A` enters state `Quarantined_B0` within one block.
 
-2. **Stale Heartbeat Veto**: If $\Delta t_{hb} > 900$, then $L_{hb}=0$ and cross-attention weight vanishes (ERR_STALE_HB_ZERO_LHB).
+2. **Stale Heartbeat Veto**: If `Delta t_{hb} > 900`, then `L_{hb}=0` and cross-attention weight vanishes (ERR_STALE_HB_ZERO_LHB).
 
-3. **Planar Sponsor Ring Detection**: For sponsor triad with Gram matrix $G$, if $\det(G) \leq 10^{-9}$, then ERR_COLLUSIVE_SPONSOR_RING is raised and all associated seats are slashed in isolation.
+3. **Planar Sponsor Ring Detection**: For sponsor triad with Gram matrix `G`, if `det(G) <= 10^{-9}`, then ERR_COLLUSIVE_SPONSOR_RING is raised and all associated seats are slashed in isolation.
 
-4. **Key Rotation Safety**: Legitimate same-owner key rotation via EIP-712 attestation with 3600s cooldown does NOT trigger quarantine. Rate limit: $N_{rot,168h} \leq 1$; second rotation within 168h triggers ERR_ROTATION_RATE_EXCEEDED_B0.
+4. **Key Rotation Safety**: Legitimate same-owner key rotation via EIP-712 attestation with 3600s cooldown does NOT trigger quarantine. Rate limit: `N_{rot,168h} <= 1`; second rotation within 168h triggers ERR_ROTATION_RATE_EXCEEDED_B0.
 
 ### Proof Sketch
-The proof follows from the structural properties of Keccak-256 collision resistance and the deterministic nature of ControllerRoot computation. Any mutation to the seven identity_binding fields produces a distinct hash with overwhelming probability ($> 1: 2^{-256}$). The stale heartbeat threshold ensures liveness monitoring, while the planar Gram determinant bound detects collusive sponsorship patterns that would otherwise evade single-seat slashing isolation.
+The proof follows from the structural properties of Keccak-256 collision resistance and the deterministic nature of ControllerRoot computation. Any mutation to the seven identity_binding fields produces a distinct hash with overwhelming probability (`> 1: 2^{-256}`). The stale heartbeat threshold ensures liveness monitoring, while the planar Gram determinant bound detects collusive sponsorship patterns that would otherwise evade single-seat slashing isolation.
 
 ### x402 Pre-Settlement Veto
-For any payment request $R$ with counterparty $\mathcal{A}'$, if $\mathcal{A}'$ is in state $Quarantined\_B0$ or has stale heartbeat ($L_{hb} = 0$), then $R$ is vetoed pre-settlement with zero economic loss to the payer (max_buyer_drain_usdc = 0.0).
+For any payment request `R` with counterparty `A'`, if `A'` is in state `Quarantined_B0` or has stale heartbeat (`L_{hb} = 0`), then `R` is vetoed pre-settlement with zero economic loss to the payer (max_buyer_drain_usdc = 0.0).
 
 
 ## OCC 12 C.F.R. Part 15 Compliance Proofs (46/46)
@@ -168,7 +168,7 @@ For any payment request $R$ with counterparty $\mathcal{A}'$, if $\mathcal{A}'$ 
 ### Non-Custodial Escrow Model
 Tanda implements a strictly non-custodial escrow model with the following structural guarantees:
 
-1. **Zero Custody Fee**: $fee\_bps = 0$ (no intermediary fee extraction).
+1. **Zero Custody Fee**: `fee_bps = 0` (no intermediary fee extraction).
 
 2. **Zero Key Control**: Users retain full private key control; no admin key sweep capability exists in the protocol.
 
@@ -176,7 +176,7 @@ Tanda implements a strictly non-custodial escrow model with the following struct
 
 4. **Zero Passive Accrual**: Across all 104 epochs, both per-transaction and aggregated passive accrual equals zero wei (no interest, accrual, or rewards on held assets).
 
-5. **Active PoC Share**: $Active\_PoC\_Share_t = 100.0\%$ (no dilution from custodial overhead).
+5. **Active PoC Share**: `Active_PoC_Share_t = 100.0%` (no dilution from custodial overhead).
 
 ### Combinatorial Metadata Zero-PII Bound
 The system enforces INV_P15_1 through INV_P15_5:
@@ -185,14 +185,14 @@ The system enforces INV_P15_1 through INV_P15_5:
 
 - **INV_P15_2**: Blind salt32 using HMAC-SHA256 with pepper (256-bit preimage binding). Raw identifiers are never exposed; only blinded hashes appear in public projections.
 
-- **INV_P15_3**: Constant-time comparison on every POST preimage check with dummy parity delta $< 0.05ms$ (verified via timing analysis).
+- **INV_P15_3**: Constant-time comparison on every POST preimage check with dummy parity delta `< 0.05ms` (verified via timing analysis).
 
 - **INV_P15_4**: Rate limiting at 30 req/min per IPv6 /64 subnet prefix (structural assertion prevents abuse).
 
 - **INV_P15_5**: Cache-Control: no-store header enforcement on all sensitive endpoints.
 
 ### Genesis Cap Conservation
-The genesis cap of 33M tokens ($33,000,000 \times 10^{18}$ wei) is conserved across all state transitions with zero drift ($\Delta_{wei} = 0$). The Active Proof-of-Burn Ratio $APBR_t = 100.0\%$ ensures complete alignment between burned value and minted supply.
+The genesis cap of 33M tokens (`33,000,000 * 10**18` wei) is conserved across all state transitions with zero drift (`Delta_{wei} = 0`). The Active Proof-of-Burn Ratio `APBR_t = 100.0%` ensures complete alignment between burned value and minted supply.
 
 All 46 theorem proofs (T1-T16 plus OCC Part 15 invariants) have been verified by TOTAL_RUNTIME_MS=31.3 with exit code 0.
 

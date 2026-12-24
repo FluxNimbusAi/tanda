@@ -45,7 +45,9 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
     address public constant MASTER_DEPLOY_BLOCKED = 0x881D8EF5174CC57393120a9B798462F96d107975;
     address public constant EPOCH1_HOT_ATTESTER = 0x9a59fD7274084429fA11EA5575C509a7682062B3;
 
-    bytes32 internal constant POC_CLAIM_V2_TYPEHASH = 0x2266bdf959eb7f48726d62b1a788262d7305ec981a31c33ce79e0fec627c51a6;
+    bytes32 internal constant POC_CLAIM_V2_TYPEHASH = keccak256(
+        "PocClaimV2(uint32 epochId,bytes32 claimCommitment,address recipient,uint256 deadline)"
+    );
     uint256 internal constant HALF_CURVE_ORDER = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
 
     /// @notice Immutable River cadence and v5.4 claim/burn parameters.
@@ -111,7 +113,11 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
     uint64 public cumulativeClaimPausedSec;
     uint64 public recoveryHoldUntilSec;
 
+    /// @notice Packed 256-bit claim bitmap: word = uint256(commitment) >> 8, bit = 1 << (uint256(commitment) & 0xff).
+    mapping(uint32 => mapping(uint256 => uint256)) public claimedBitmap;
+
     address public sunsetRegistry;
+    bool public genesisPublisherSunset;
     mapping(uint32 => mapping(bytes32 => bool)) public epochCommitmentClaimed;
 
     mapping(uint32 => EpochRecordV2) public epochs;
@@ -155,6 +161,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
     event ClaimPauseSet(bool paused, uint64 cumulativePausedSec);
     event RecoveryHoldTriggered(uint32 indexed epochId, uint64 holdUntilSec);
     event RecoveryHoldCleared(uint64 clearedAtSec);
+    event GenesisPublisherSunsetExecuted(bytes32 act2Digest);
 
     error ZeroAddress();
     error ZeroPinnedAddress(address account);
@@ -166,6 +173,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
     error InvalidEpochBudget(uint256 providedBudget, uint256 maxAllowedBudget);
     error SubdustAmount(uint256 amountWei);
     error ClaimPaused();
+    error PublisherSunsetFinalized(bytes32 act2Digest);
     error EpochNotFinalized(uint32 epochId);
     error EpochAlreadySwept(uint32 epochId);
     error EpochExpired(uint32 epochId);
@@ -324,6 +332,7 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
         uint128 agingSubdustAtoms
     ) external {
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (genesisPublisherSunset) revert PublisherSunsetFinalized(bytes32(0));
         if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         if (merkleRoot == bytes32(0)) revert EmptyMerkleRoot();
         _validateAndAdvanceEpoch(epochId);
@@ -370,6 +379,13 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
             expiresAt,
             pauseSnap
         );
+    }
+
+    /// @notice Returns true if the given commitment has already been claimed for the specified epoch.
+    function isCommitmentClaimed(uint32 epochId, bytes32 commitment) public view returns (bool) {
+        uint256 wordIndex = uint256(commitment) >> 8;
+        uint256 bitIndex = uint256(commitment) & 0xff;
+        return (claimedBitmap[epochId][wordIndex] & (1 << bitIndex)) != 0;
     }
 
     /// @notice Claim verified epoch credit directly to beneficiary and record non-transferable ePoST.
@@ -548,11 +564,41 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
             abi.encodePacked("TANDAPOC_CLAIM_V2", uint16(1), uint64(block.chainid), input.epochId, input.claimerSigner, input.salt32)
         );
 
+        // Check packed bitmap first (O(1))
+        if (isCommitmentClaimed(input.epochId, commitment)) revert AlreadyClaimedCommitment(input.epochId, commitment);
+        
+        // Legacy check for backward compatibility during migration
         if (epochCommitmentClaimed[input.epochId][commitment]) revert AlreadyClaimedCommitment(input.epochId, commitment);
 
         _verifyClaimSigV2(input, sig, commitment);
 
         _finalizeClaimV2(ep, input, sparseSibs, commitment, amountWei);
+    }
+
+    function _markCommitmentClaimed(uint32 epochId, bytes32 commitment) internal {
+        // Update packed bitmap (primary)
+        uint256 wordIndex = uint256(commitment) >> 8;
+        uint256 bitIndex = uint256(commitment) & 0xff;
+        claimedBitmap[epochId][wordIndex] |= (1 << bitIndex);
+        
+        // Legacy mapping for backward compatibility during migration
+        epochCommitmentClaimed[epochId][commitment] = true;
+    }
+
+    function _updateAscentBitmap(address recipient, uint32 epochId, uint8 ascentMask) internal returns (uint256 mergedAscent) {
+        // Validate bits 0..5 only (allow up to 0x3F including B1=0x01 and Newton golden vector 0x07)
+        if ((uint256(ascentMask) & ~uint256(0x3F)) != 0) revert InvalidAscentBits(uint256(ascentMask));
+        
+        uint256 prevAscent = ascentBitmap[recipient];
+        mergedAscent = prevAscent | uint256(ascentMask);
+        
+        // Enforce monotonic ascent when advancing epoch tracker
+        if (uint256(epochId) + 1 > highestClaimedEpochPlusOne[recipient]) {
+            if ((mergedAscent & prevAscent) != prevAscent) revert AscentBitmapRegression(prevAscent, mergedAscent);
+            highestClaimedEpochPlusOne[recipient] = uint256(epochId) + 1;
+        }
+        
+        ascentBitmap[recipient] = mergedAscent;
     }
 
     function _finalizeClaimV2(
@@ -562,7 +608,8 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
         bytes32 commitment,
         uint128 amountWei
     ) internal {
-        if ((input.ascentMask & uint8(0xC0)) != 0) revert InvalidAscentBits(input.ascentMask);
+        // Validate ascent mask early (bits 0..5 only)
+        if ((uint256(input.ascentMask) & ~uint256(0x3F)) != 0) revert InvalidAscentBits(uint256(input.ascentMask));
 
         bytes32 leaf = computeLeaf97(
             input.epochId,
@@ -578,13 +625,29 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
             revert InvalidMerkleProof();
         }
 
-        epochCommitmentClaimed[input.epochId][commitment] = true;
+        // Mark commitment as claimed (packed bitmap + legacy mapping)
+        _markCommitmentClaimed(input.epochId, commitment);
         
         ep.claimed += amountWei;
         totalCommittedUnclaimedWei -= amountWei;
-        cumulativeEarnedPoC[input.recipient] += amountWei;
+        
+        // Update ascent bitmap via helper (reduces stack depth)
+        uint256 mergedAscent = _updateAscentBitmap(input.recipient, input.epochId, input.ascentMask);
+        
+        // Single credit to cumulativeEarnedPoC (fixes double-credit bug from lines 611 and 624)
+        uint256 earnedAfter = cumulativeEarnedPoC[input.recipient] + uint256(amountWei);
+        cumulativeEarnedPoC[input.recipient] = earnedAfter;
 
         IBurnableERC20(address(token)).safeTransfer(input.recipient, amountWei);
+        
+        emit EpochClaimedV2(
+            input.epochId,
+            input.recipient,
+            msg.sender,
+            amountWei,
+            mergedAscent,
+            earnedAfter
+        );
     }
 
     function _verifyClaimSigV2(
@@ -605,6 +668,15 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
             address recovered = ECDSA.recover(digest, sig);
             if (recovered != input.claimerSigner) revert InvalidClaimSignature();
         }
+    }
+
+    /// @notice Called ONLY by bound sunsetRegistry to permanently sunset genesis publisher.
+    function onAct2RomeoFinalSunset(bytes32 act2Digest) external {
+        if (!sunsetRegistryBound) revert UnauthorizedPublisher();
+        if (msg.sender != sunsetRegistry) revert UnauthorizedPublisher();
+        
+        genesisPublisherSunset = true;
+        emit GenesisPublisherSunsetExecuted(act2Digest);
     }
 
     /// @notice Toggle claim pause, accruing exact paused seconds so active epochs never expire while paused.
