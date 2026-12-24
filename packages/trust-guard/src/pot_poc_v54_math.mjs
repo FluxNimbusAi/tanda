@@ -241,7 +241,18 @@ export function computeAntiHitAndRunCapMicros(wBaseMicros, floorBp, nEff) {
   if (nEff === 0) return 0;
   const floorRatio = Math.max(0, floorBp - 6000) / 4000.0;
   const factor = (Math.pow(floorRatio, 1.6) + 0.15) * (nEff / (nEff + 8));
-  return Math.round(wBase * factor);
+  return roundHalfToEven(wBase * factor);
+}
+
+export function roundHalfToEven(val) {
+  if (!Number.isFinite(val)) return val;
+  const floor = Math.floor(val);
+  const frac = val - floor;
+  // Exact .5 tie: round to nearest even integer (IEEE/Python banker rounding)
+  if (frac === 0.5) {
+    return floor % 2 === 0 ? floor : floor + 1;
+  }
+  return Math.round(val);
 }
 
 export const V54_EPOST_MAX_ACTIVE_SEATS = 3;

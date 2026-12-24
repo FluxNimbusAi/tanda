@@ -8,6 +8,10 @@ pragma solidity ^0.8.24;
 ///         Founder PoH Act II self-renunciation, and (2*N+2)/3 BFT quorum
 ///         rotation with STATICCALL ERC-1271 support.
 /// @dev Staging specification strictly gated behind .40 [HUMAN_GATE].
+interface ISunsetTarget {
+    function onAct2RomeoFinalSunset(bytes32 act2Digest) external;
+}
+
 contract TandaGenesisSunsetRegistry {
     address public constant FOUNDER_POH_OG = 0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8;
     address public constant NIMBUS_ACTIVE = 0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1;
@@ -39,10 +43,14 @@ contract TandaGenesisSunsetRegistry {
     mapping(address => bool) public isTombstoned;
     mapping(uint256 => address) public torchHolder;
 
+    address public sunsetTarget;
+    bool public sunsetTargetBound;
+
     event Locked(uint256 tokenId);
     event GenesisKeyTombstoned(uint8 indexed checkpoint, address indexed issuer, uint256 indexed torchId, bytes32 digest);
     event FounderHumanGateRenounced(address indexed founder, bytes32 act2Digest);
     event ParadisoQuorumRootRotated(bytes32 indexed previousRoot, bytes32 indexed newRoot, uint256 clusterCount);
+    event SunsetTargetNotified(address indexed target, bytes32 act2Digest);
 
     error ErrInvalidCheckpoint();
     error ErrInsufficientClusters();
@@ -57,6 +65,9 @@ contract TandaGenesisSunsetRegistry {
     error ErrInvalidClusterCount();
     error ErrQuorumNotMet();
     error ErrDuplicateOrUnsortedSigner();
+    error ErrSunsetTargetAlreadyBound();
+    error ErrInvalidSunsetTargetCheckpoint();
+    error ErrZeroAddress();
 
     constructor() {
         currentCheckpoint = 1;
@@ -97,6 +108,17 @@ contract TandaGenesisSunsetRegistry {
 
     function assertIssuerNotTombstoned(address issuer) external view {
         if (isTombstoned[issuer]) revert ErrGenesisKeyTombstoned();
+    }
+
+    /// @notice One-time bind of sunset target before Act II. Callable by FOUNDER_POH_OG or FLUX_STANDBY only.
+    function bindSunsetTarget(address target) external {
+        if (msg.sender != FOUNDER_POH_OG && msg.sender != FLUX_STANDBY) revert ErrInvalidSignature();
+        if (currentCheckpoint >= 3) revert ErrInvalidSunsetTargetCheckpoint();
+        if (sunsetTargetBound) revert ErrSunsetTargetAlreadyBound();
+        if (target == address(0)) revert ErrZeroAddress();
+        
+        sunsetTarget = target;
+        sunsetTargetBound = true;
     }
 
     function executeAct1JulietSunset(
@@ -181,6 +203,12 @@ contract TandaGenesisSunsetRegistry {
 
         emit GenesisKeyTombstoned(3, FLUX_STANDBY, TORCH_ROMEO_ID, digest);
         emit FounderHumanGateRenounced(FOUNDER_POH_OG, digest);
+
+        // Notify bound sunset target if one was registered before Act II
+        if (sunsetTargetBound) {
+            ISunsetTarget(sunsetTarget).onAct2RomeoFinalSunset(digest);
+            emit SunsetTargetNotified(sunsetTarget, digest);
+        }
     }
 
     struct QuorumProof {
