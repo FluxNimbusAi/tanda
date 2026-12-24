@@ -1,5 +1,6 @@
 // Law S0 clean: zero Unicode dashes, zero private constants.
 import { createHash } from "node:crypto";
+import { computeGramSpectrum3x3 } from "./pot_poc_v54_math.mjs";
 import { TypedDataEncoder } from "ethers";
 
 export const ZERO_SIGNER = "0x0000000000000000000000000000000000000000";
@@ -60,7 +61,9 @@ export function evaluateErc8183TriadAndMutualPoT({
   jobUsdcMicros,
   recoveredSigners,
   historicalOgWallets = [],
-  nowUnixSec
+  nowUnixSec,
+  sponsorVectors = null,
+  sponsor_vectors = null
 }) {
   const extraOg = new Set(Array.from(historicalOgWallets, (w) => String(w || "").trim().toLowerCase()));
   for (const signer of recoveredSigners) {
@@ -123,6 +126,28 @@ export function evaluateErc8183TriadAndMutualPoT({
     return { ok: false, httpStatus: 403, vetoCode: margin.code };
   }
 
+  // Check sponsor vectors Gram spectrum if provided
+  let gramLambdaMin = null;
+  let gramDet = null;
+  
+  const vectors = sponsorVectors || sponsor_vectors;
+  if (vectors) {
+    const spec = computeGramSpectrum3x3(vectors);
+    gramLambdaMin = spec.lambda_min;
+    gramDet = spec.det;
+    
+    // Veto if lambda_min < 0.20 or det <= 1e-9
+    if (spec.lambda_min < 0.20 || spec.det <= 1e-9) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        vetoCode: "ERR_GRAM_EIGENVALUE_BELOW_020",
+        gramLambdaMin: spec.lambda_min,
+        gramDet: spec.det
+      };
+    }
+  }
+
   return {
     ok: true,
     httpStatus: 200,
@@ -134,7 +159,9 @@ export function evaluateErc8183TriadAndMutualPoT({
       Number(evaluatorAtt.verifiedFloorBp)
     ),
     requiredClientMarginMicros: margin.requiredMarginMicros,
-    policyHash: clientAtt.policyHash
+    policyHash: clientAtt.policyHash,
+    gramLambdaMin,
+    gramDet
   };
 }
 

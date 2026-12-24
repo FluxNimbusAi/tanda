@@ -456,6 +456,179 @@ def verifyStewardPocNInfo(manifest, subject):
     except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
 
 
+# --- WAVE DM6: RFC6962 SMT additions (keccak256 + claim commitment v2) ---
+
+import importlib.util
+import os
+
+# Load keccak256 from verify_whitepaper_theorems.py in the same directory.
+_spec = importlib.util.spec_from_file_location(
+    "verify_whitepaper_theorems",
+    os.path.join(os.path.dirname(__file__), "verify_whitepaper_theorems.py")
+)
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+keccak256 = _mod.keccak256
+
+
+SIX_ZERO_PINNED_ADDRESSES = {
+    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
+    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
+    "0xfbf30eb4998048d17321fb916366469bc6308acc",
+    "0x881d8ef5174cc57393120a9b798462f96d107975",
+    "0x9a59fd7274084429fa11ea5575c509a7682062b3"
+}
+
+RFC6962_EMPTY_ROOT_Z256 = "[REDACTED_KEY]"
+
+
+def assert_not_zero_pinned_nonzero_wei(address: str, p1_wei: int, p2_wei: int, p3_wei: int) -> None:
+    """Raise ValueError if address is in SIX_ZERO_PINNED_ADDRESSES and sum > 0."""
+    addr_lower = address.lower()
+    if addr_lower in SIX_ZERO_PINNED_ADDRESSES:
+        total_wei = p1_wei + p2_wei + p3_wei
+        if total_wei > 0:
+            raise ValueError(f"Zero-pinned address {addr_lower} cannot have nonzero wei")
+
+
+def compute_claim_commitment_v2_83b(chain_id: int, epoch_id: int, claimer_signer: str, salt32: bytes) -> bytes:
+    """Compute 83-byte claim commitment v2.83b."""
+    # Validate inputs.
+    if len(salt32) != 32:
+        raise ValueError("salt32 must be exactly 32 bytes")
+
+    signer_bytes = bytes.fromhex(claimer_signer[2:] if claimer_signer.startswith("0x") else claimer_signer)
+    if len(signer_bytes) != 20:
+        raise ValueError("claimer_signer must be 20 bytes")
+
+    # Check zero-pinned constraint.
+    assert_not_zero_pinned_nonzero_wei(claimer_signer, 0, 0, 0)
+
+    # Build 83-byte payload.
+    payload = (
+        b"TANDAPOC_CLAIM_V2" +
+        (1).to_bytes(2, "big") +
+        chain_id.to_bytes(8, "big") +
+        epoch_id.to_bytes(4, "big") +
+        signer_bytes +
+        salt32
+    )
+
+    if len(payload) != 83:
+        raise AssertionError(f"Expected 83-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+def hash_rfc6962_chain480_leaf_97b(
+    vault: str,
+    epoch_id: int,
+    claim_commitment: bytes,
+    p1_wei: int,
+    p2_wei: int,
+    p3_wei: int,
+    ascent_mask: int,
+    flags: int,
+    chain_id: int = 480
+) -> bytes:
+    """Compute RFC6962 leaf hash for chain 480 (97-byte preimage)."""
+    # Validate inputs.
+    vault_bytes = bytes.fromhex(vault[2:] if vault.startswith("0x") else vault)
+    if len(vault_bytes) != 20:
+        raise ValueError("vault must be 20 bytes")
+
+    if len(claim_commitment) != 32:
+        raise ValueError("claim_commitment must be 32 bytes")
+
+    # Check zero-pinned constraint.
+    assert_not_zero_pinned_nonzero_wei(vault, p1_wei, p2_wei, p3_wei)
+
+    # Build 97-byte payload.
+    payload = (
+        b"\x00" +
+        chain_id.to_bytes(8, "big") +
+        vault_bytes +
+        epoch_id.to_bytes(4, "big") +
+        claim_commitment +
+        p1_wei.to_bytes(10, "big") +
+        p2_wei.to_bytes(10, "big") +
+        p3_wei.to_bytes(10, "big") +
+        ascent_mask.to_bytes(1, "big") +
+        flags.to_bytes(1, "big")
+    )
+
+    if len(payload) != 97:
+        raise AssertionError(f"Expected 97-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+def hash_rfc6962_node_65b(left32: bytes, right32: bytes) -> bytes:
+    """Compute RFC6962 node hash (65-byte preimage)."""
+    if len(left32) != 32 or len(right32) != 32:
+        raise ValueError("Both left32 and right32 must be exactly 32 bytes")
+
+    payload = b"\x01" + left32 + right32
+
+    if len(payload) != 65:
+        raise AssertionError(f"Expected 65-byte payload, got {len(payload)}")
+
+    return keccak256(payload)
+
+
+def self_test_rfc6962_smt() -> None:
+    """Self-test for RFC6962 SMT functions using NEWTON Section B.1 sample inputs."""
+    # Test claim commitment v2.83b with exact NEWTON Section B.1 sample inputs.
+    test_chain_id = 480
+    test_epoch_id = 7
+    test_signer = "0x" + "11" * 20  # b"\x11" * 20 as hex
+    test_salt = b"\x22" * 32
+
+    claim_digest = compute_claim_commitment_v2_83b(test_chain_id, test_epoch_id, test_signer, test_salt)
+    expected_claim = "0x8a704a541f8976e2cc75c7d34342115ab546501b9d3ec815a626cc8698928c14"
+    assert "0x" + claim_digest.hex() == expected_claim, f"Claim commitment mismatch: got {claim_digest.hex()}, expected {expected_claim}"
+
+    # Test leaf hash with exact NEWTON Section B.1 sample inputs.
+    test_vault = "0x" + "77" * 20  # b"\x77" * 20 as hex
+    test_p1 = 125 * 10**18
+    test_p2 = 40 * 10**18
+    test_p3 = 15 * 10**18
+    test_ascent_mask = 0x07
+    test_flags = 0x01
+
+    leaf_hash = hash_rfc6962_chain480_leaf_97b(
+        test_vault, test_epoch_id, claim_digest,
+        test_p1, test_p2, test_p3,
+        test_ascent_mask, test_flags
+    )
+    expected_leaf = "0xaecd54ff1f92bca82f00e359fca1dda614a20bfff5c82379366d4de807b605cd"
+    assert "0x" + leaf_hash.hex() == expected_leaf, f"Leaf hash mismatch: got {leaf_hash.hex()}, expected {expected_leaf}"
+
+    # Test node hash.
+    test_left = b"\x01" * 32
+    test_right = b"\x02" * 32
+    node_hash = hash_rfc6962_node_65b(test_left, test_right)
+    assert len(node_hash) == 32, f"Node hash should be 32 bytes, got {len(node_hash)}"
+
+    # Test zero-pinned address rejection.
+    zero_pinned_addr = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+    try:
+        assert_not_zero_pinned_nonzero_wei(zero_pinned_addr, 1, 0, 0)
+        raise AssertionError("Zero-pinned address should have been rejected")
+    except ValueError:
+        pass  # Expected.
+
+    # Test that zero-pinned address with zero wei is allowed.
+    try:
+        assert_not_zero_pinned_nonzero_wei(zero_pinned_addr, 0, 0, 0)
+        # Should not raise.
+    except ValueError:
+        raise AssertionError("Zero-pinned address with zero wei should be allowed")
+
+    print("RFC6962 SMT self-test passed.")
+
+
 def main() -> int:
     # Verify legacy depth=20 lane stays intact.
     legacy = SparseMerkleTree()
@@ -493,6 +666,10 @@ def main() -> int:
     print(f"v33_depth={tree.depth} leaf_bytes={LEAF_PREIMAGE_BYTES} v33_root={root}")
     print(f"compressed_siblings={len(proof['siblings'])} verifies={ok} tampered_verifies={bad_ok}")
     print("trinity_zero_tanda_exclusions=3/3 PASS")
+
+    # RFC6962 SMT self-test (WAVE DM6).
+    self_test_rfc6962_smt()
+
     return 0
 
 
