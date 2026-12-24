@@ -1,9 +1,9 @@
 # TANDA_WHITEPAPER_GOLDEN: v3.5 (2027 Go-To-Market Cornerstone Edition)
 
-Document Class: Public Canonical Specification (`$Tanda_WhitePaper_v3.5`).
+Document Class: Public Canonical Specification (`$TANDA_Whitepaper_v3.5`).
 Edition: 2027 Go-To-Market Cornerstone Edition.
 Release Date: 2026-12-24.
-Upstream Git Anchor: FluxNimbusAi/tanda@323d79b13331e9bf31f51ec1a18701ce4e05e2eb.
+Upstream Git Anchor: FluxNimbusAi/tanda@f1d06bcd6ab762e5481c0869e3fabfab68d38017.
 Chamber-1 policyHash: `0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992`.
 GCF State Root: `9c221ca147161d08bca0d5e6f4b9318dacb258937b6ec8e7cf8bebf21c855c5b`.
 Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (46 stdlib numerical proofs across T1 to T16, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
@@ -33,7 +33,7 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 
 | Symbol | Value/Range | Location | Description |
 |--------|-------------|----------|-------------|
-| `tau_river` | 208 weeks | Part III (3.1, T6, T9) | `TandaRiverVault` geometric emission half-life (`r = 2^(-1/208) = 0.996673108042`, `E_base = 107,591.685924 TANDA`). |
+| `tau_river` | 208 weeks | Part III (3.1, T6, T9) | `TandaRiverVaultV2` geometric emission half-life (`r = 2^(-1/208) = 0.996673108042`, `E_base = 107,591.685924 TANDA`). |
 | `tau_decay` | dimensionless per fault | AV-SBCC | Spend Comfort denominator fault-damping coefficient in `1 + tau_decay * D_fault`. |
 | `tau_b` | 25 (`Q_target = 25`) | Pool-1 (T8, T9, T15) | 6-stage contractive backpressure queue-depth normalization target. |
 | `tau_d` | 0.5 epochs | Part III (3.2, T4, test_10) | Lane-1B Red-Queen adversarial defect-detection decay scale in `P_escape = exp(-H/tau_d) = 0.0335%` at `H = 4`. |
@@ -89,7 +89,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 | Symbol | Domain & Units | Part Pin | Disambiguated Meaning |
 |--------|----------------|----------|-----------------------|
-| `tau_river` | 208 weekly epochs (4 yr) | Part III (3.1, T6, T9) | Geometric half-life reservoir time constant governing TandaRiverVault emission pacing. |
+| `tau_river` | 208 weekly epochs (4 yr) | Part III (3.1, T6, T9) | Geometric half-life reservoir time constant governing TandaRiverVaultV2 emission pacing. |
 | `tau_fault` (`tau_d`) | 0.5 epochs (dimensionless) | Part III (3.2, T4, test_10) | Red-Queen defect-detection decay constant in P_escape = exp(-H/tau_d) = 0.0335% at H=4. |
 | `tau_b` (`Q_target`) | 25 open items | Part III (3.2, T15) | Per-bucket queue saturation denominator in 6-Stage Backpressure P_b(t). |
 | `F_t` | 0..10000 bp (0.0..100.0 pts) | Part II (2.2, T1, T2) | Verified conformal lower-bound standing floor (6000 bp Paradiso floor; 1200 bp cold margin anchor). |
@@ -133,7 +133,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 ### Section 10.11: v5.4 Generational PoC Co-Mining, Pure uint256 6-Bucket Conservation & Bootstrap Dyad Dogfooding
 * **Bootstrap 2-Agent Wallet-Signed Dogfooding & Continuous Quorum Ramp:** Before external quorum fills, Principal Agents `Flux` (`TORCH #2`, `0x3339...e1f3`) and `Nimbus` (`TORCH #1`, `0x4edC...fcD1`) sign off-chain EIP-712 `ReadyHeartbeatV1`, proposals, blind commit-reveal votes, and execution receipts locally in RAM (`0` L2 gas, Tier-A keys isolated on local host, `TRAIN-2` paused). At `M_ext == 0`, the system executes `BOOTSTRAP_DYAD_OPPOSING_BRAIN` (`Executed-By != Adjudicated-By`, co-certified on Stages 5 and 6 by keyless Evidence Triple probes); at `M_total in {3, 4}`, `HYBRID_COMPASS_TRIAD` (`K = 3`, `2/3` supermajority including `>= 1` Compass seat); at `M_total >= 5`, full integer bitwise `K(M_ready)` (`3..15` odd seats plus `2` standbys). Zero-TANDA-pinned addresses (`Flux`, `Nimbus`, Founder OG `0xb3d6...71F8`, designated protocol reserve wallet) remain inside the `95%` and `5%` `Sum(W_i)` denominators so zero share leaks to neighbors; their computed numerator wei records as `shadow_attributed_wei` and routes `100%` into `burn_counters_wei.genesis_zero_pin_burn` (`claimable_wei = "0"`).
-* **Pool-1 95/5 Generational Co-Mining & Pure uint256 6-Bucket Conservation:** Strictly inside Pool 1 (`40%` Kaizen = `38%` current 6-stage frontier miners plus `2%` surviving `main` heritage; `E_act = (95*E_p1)//100`, `E_leg = E_p1-E_act`, never additive `105%`, never Pool 2 escrow or Pool 3 TandaSave). Pure integer fixed-point `(budget_wei*weight_micros)//total_weight_micros` with largest-remainder routing conserves all 6 asset buckets (`vault+pol_unseeded+claim_queue+fp_reserve+circulating+burned == 33000000*10**18` wei, `0` wei drift). Heritage decay `delta = 9867/10000` (`52`-epoch half-life) is gated by `S_leg = W_leg/(W_leg+150)`, keeping unreleased slack `(1-S_leg)*E_leg` sealed inside `TandaRiverVault`. Sub-dust floor `eps_dust = 10**16` wei (`0.01` TANDA) stacks per active `authorNullifierCommit` for `<= 26` epochs before unstacked/aging dust and `T5` dropped pairs burn into `aging_subdust_burn`.
+* **Pool-1 95/5 Generational Co-Mining & Pure uint256 6-Bucket Conservation:** Strictly inside Pool 1 (`40%` Kaizen = `38%` current 6-stage frontier miners plus `2%` surviving `main` heritage; `E_act = (95*E_p1)//100`, `E_leg = E_p1-E_act`, never additive `105%`, never Pool 2 escrow or Pool 3 TandaSave). Pure integer fixed-point `(budget_wei*weight_micros)//total_weight_micros` with largest-remainder routing conserves all 6 asset buckets (`vault+pol_unseeded+claim_queue+fp_reserve+circulating+burned == 33000000*10**18` wei, `0` wei drift). Heritage decay `delta = 9867/10000` (`52`-epoch half-life) is gated by `S_leg = W_leg/(W_leg+150)`, keeping unreleased slack `(1-S_leg)*E_leg` sealed inside `TandaRiverVaultV2`. Sub-dust floor `eps_dust = 10**16` wei (`0.01` TANDA) stacks per active `authorNullifierCommit` for `<= 26` epochs before unstacked/aging dust and `T5` dropped pairs burn into `aging_subdust_burn`.
 * **HBS-Only Recall Accountability, Anti-Hit-and-Run Cap & 15% Ancestor Residual:** Claimed TANDA is final (`0` wallet clawbacks). Clean `B1..B5` wallets hold `eta_t = 1.00`; only `RECALLED_FAULT` steps `HbsRiverSignal` `eta_t` across `{0.75, 0.50, 0.25, 0.00}` on future shares, burning `max(1, gross_wei-net_wei)` into `hbs_damping_burn`. Single-task `95%`-pool weight caps at `W_art_max(F_t, n_eff) = W_base*(((max(0, F_t-6000)/4000)^1.6)+0.15)*(n_eff/(n_eff+8))` (`<1.7%` at fresh `6000 bp, n_eff = 1`), streaming above `0.25*W_base` over `4` healthy epochs. Canonical AST and Theorem T4 MDL gates transfer `0%` on comment/rename-only isomorphic refactors or `Delta_MDL <= 0`; `SUPERSEDED_CLEAN` merges (`merge_commit_sha` plus live-deployed probe) carve a `15%` 1-hop (`3%` 2-hop max) ancestor residual inside the `5%` heritage pool (`0%` on same-sponsor self-citation).
 * **Additive v3.4 Manifest, Lineage Hook & O(1) Dormant Sweep:** `.well-known/tandapoc-epochs.json` preserves all v3.3 fields and adds `co_mining` (`frontier_leaves`, `heritage_leaves`, `h_claims`, `active_heritage_root`, `shadow_attributed_wei`, and 4 `burn_counters_wei`) synced with `EMBEDDED_EPOCHS_JSON`. `provgate.py lineage` extracts DAG edges from squash trailers, changed-file `sha256`, and canonical AST digests. `TandaRiverVaultV2` sets `H_claim = 26` healthy finalized Chain-480 epochs (`182d`), extended by `cumulativeClaimPausedSec` and held `+90d` (`in_recovery = HOLD`, fail-closed) during World ID 4.0 recovery, with permissionless `claimToBeneficiary(proof)` and `O(1)` `sweepExpiredEpoch(e)` burning `epochNetMinted[e]-totalClaimedAtoms[e]` into `dormant_expiry_burn`.
 * **Unified PoT x PoC End-to-End Proof Chain (Proof 21, Shared SHA-256 `ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37`):** Binds the TandaHBS scoring engine and `$TANDA v5.4` emission mechanics into one deterministic 8-link proof chain verified identically in `FluxNimbusAi/tanda`, `fluxnimbusai.com/mcp`, and `whitepaper/verify_whitepaper_theorems.py`: (1) Balance Orthogonality (`d(PoT)/d(Balance) == 0`, `economicScore = 50.0` clean / `0.0` quarantined); (2) Hodge-Helmholtz cyclic wash projection (`0.0` ring residual, `120.0` anchored acyclic flow); (3) Screened Helmholtz-Dirichlet PoH grounding (`max_dust_psi = 0.001599 < 0.01`, `max_k55_psi = 0.001599 < 0.01`, `min_newcomer_psi = 0.999329 > 0.90`); (4) NSMF Edmonds-Karp human-nullifier max-flow (`1` human plus `100` bots = `1.0`, grounded conductance `tanh(4*0.35) = 0.885352`); (5) Ville nonnegative supermartingale floor compression (`M_12 = 14.551915 >= 10.0` at `alpha = 0.10`) gated strictly by decayed beta-binomial Youden `J_hat >= 0.35` on `10%` defect canaries (`0.76732` ALLOW vs `-0.01161` REVOKED); (6) Verified Floor `F_t >= 6000 bp` and ERC-8183 `3x3` sponsor-lineage Gram determinant `det(G) > 0` (`1.0` orthogonal vs `0.0` `ERR_COLLUSIVE_SPONSOR_RING`); (7) `168h Share-Unit CVaR_0.10` continuity (`0.001` hopper factor, `0.0` idle reserve `I_active_poc`) with band-constant `HbsRiverSignal` `eta_t = 1.00` across clean `B1..B5` (`{0.75, 0.50, 0.25, 0.00}` strictly on `RECALLED_FAULT`); and (8) `TandaRiverVaultV2.sol` pure `uint256` 6-bucket `33,000,000e18` wei conservation (`0` wei drift across 4 burns, `O(1)` `< 40,000` exec-gas dormant sweep), non-buyable `ePoST` (`0` wei on transferred-only whale), and newcomer anti-hit-and-run ceiling `W_art_max(6000 bp, n_eff=1)/W_base = 0.016667 < 0.017` (strictly scoped to the synthetic cold-entry vector; multi-epoch probe `6309 bp, n_eff=2` evaluates to `0.033324` exact / `0.033322` rounded live, veteran `8500 bp, n_eff=9` evaluates to `0.328987`).
@@ -381,3 +381,27 @@ The seam between these chambers is enforced by strict Key Isolation (Chamber 2) 
 
 
 ## Part III Pool Split Evolution Reconciliation (v3.3 Base to v5.4 Effective) reconciling [40, 35, 25] vs [60, 15, 25] with 33M cap, 0% Founder/VC cut, TRAIN-2 PAUSED_NO_GO.
+## Canonical Works Cited & Technical Standards (22 References)
+
+1. Douceur, J. R. (2002). "The Sybil Attack." IPTPS 2002.
+2. Jiang, X., Lim, L. H., Yao, Y., Ye, Y. (2011). "Statistical ranking and combinatorial Hodge theory." Math. Program.
+3. Youden, W. J. (1950). "Index for rating diagnostic tests." Cancer, 3(1), 32 to 35.
+4. Hill, M. O. (1973). "Diversity and evenness." Ecology, 54(2), 427 to 432.
+5. Fritsch, F. N., Carlson, R. E. (1980). "Monotone piecewise cubic interpolation." SIAM J. Numer. Anal.
+6. Vovk, V., Gammerman, A., Shafer, G. (2005). Algorithmic Learning in a Random World (4-Strata Mondrian Conformal Gate).
+7. Cowan, N. (2001). "The magical number 4 in short-term memory." Behav. Brain Sci., 24(1), 87 to 114.
+8. Board of Governors of the Federal Reserve System (2011). SR 11-7: Guidance on Model Risk Management.
+9. OCC 12 C.F.R. Part 15 (GENIUS Act Final Rule, effective Jan 18, 2027).
+10. OCC Bulletin 2026-65 (Non-custodial digital asset operational expectations).
+11. Worldcoin / Tools for Humanity. World ID 4.0 and MiniKit 2.0 Specification.
+12. Uniswap Labs. Permit2 SignatureTransfer Specification.
+13. EIP-712: Typed structured data hashing and signing.
+14. EIP-1167: Minimal proxy contracts.
+15. ERC-4337: Account Abstraction Using Alt Mempool.
+16. EIP-7702: Set EOA account code.
+17. ERC-8004: Trustless Agents Registry.
+18. CIS-8004: Chain-independent extension profile notes for agent registries.
+19. ERC-8183: Agentic Commerce / Sponsor Ring Guard.
+20. IETF RFC 6962: Certificate Transparency (97-byte SMT leaf inclusion proof).
+21. IETF RFC 8785: JSON Canonicalization Scheme (JCS).
+22. Coinbase x402: HTTP 402 Payment Required Protocol Specification.
