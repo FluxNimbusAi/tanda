@@ -101,6 +101,18 @@ export const QUARANTINED_CODES = Object.freeze([
 export const AUDIENCE_NONCE_PREFIX = "TANDAHBS_AUD_V1";
 export const ERR_AUDIENCE_MISMATCH = "ERR_AUDIENCE_MISMATCH";
 
+export const VERIFIER_MCP_URL = "https://fluxnimbusai.com/mcp";
+export const ERR_COUNTERPARTY_UNVERIFIED = "ERR_COUNTERPARTY_UNVERIFIED";
+export const COUNTERPARTY_RECOVERY_HINT = Object.freeze({
+  error_code: ERR_COUNTERPARTY_UNVERIFIED,
+  verifier_mcp_url: VERIFIER_MCP_URL,
+  tool: "tandahbs_raise_hand",
+  schema: "ReadyHeartbeatV1",
+  estimated_recovery_seconds: 120,
+  zero_api_key: true,
+});
+
+
 export function computeAudienceTaskNonce(audienceOrigin, rawNonce) {
   if (typeof audienceOrigin !== "string" || audienceOrigin.length === 0) {
     throw new TypeError("trust-guard: audienceOrigin must be a non-empty string");
@@ -231,12 +243,16 @@ export function createTrustGuard(options = {}) {
     code,
     reason,
     recoverable: false,
+    verifier_mcp_url: VERIFIER_MCP_URL,
+    recovery_hint: COUNTERPARTY_RECOVERY_HINT,
   });
   const degraded = (code, reason) => ({
     decision: DECISION.DEGRADED,
     code,
     reason,
     recoverable: true,
+    verifier_mcp_url: VERIFIER_MCP_URL,
+    recovery_hint: COUNTERPARTY_RECOVERY_HINT,
   });
   const checkOgForbiddenSigner = (addr) =>
     isHistoricalOrCurrentOgWallet(addr)
@@ -247,7 +263,7 @@ export function createTrustGuard(options = {}) {
    * Verify one presented attestation + EIP-712 signature.
    * @returns {{decision: string, code: string, reason: string, recoverable: boolean}}
    */
-  function verify(attestation, signature) {
+  function verify(attestation, signature, counterpartyVerification = null) {
     // 1. Shape: malformed payloads are terminal, never "degraded".
     if (!attestation || typeof attestation !== "object") {
       return quarantine(CODE.ATTESTATION_MALFORMED, "attestation must be an object");
@@ -323,6 +339,17 @@ export function createTrustGuard(options = {}) {
     if (!issuerSet.has(recLower)) {
       return quarantine(CODE.ISSUER_NOT_TRUSTED, `recovered signer ${recovered} is not an allowlisted issuer`);
     }
+    // Counterparty verification check (Wave DM-8)
+    if (counterpartyVerification && counterpartyVerification.verified === false) {
+      return {
+        decision: DECISION.QUARANTINED,
+        code: ERR_COUNTERPARTY_UNVERIFIED,
+        reason: "Counterparty has not completed ReadyHeartbeatV1 handshake",
+        verifier_mcp_url: VERIFIER_MCP_URL,
+        recovery_hint: COUNTERPARTY_RECOVERY_HINT,
+      };
+    }
+
     if (recLower !== String(a.issuer).toLowerCase()) {
       return quarantine(
         CODE.ISSUER_MISMATCH,
@@ -350,6 +377,7 @@ export function createTrustGuard(options = {}) {
       code: CODE.LEASE_ACTIVE,
       reason: "valid v4 capacity lease, active window, trusted issuer",
       recoverable: false,
+      verifier_mcp_url: VERIFIER_MCP_URL,
     };
   }
 
@@ -389,6 +417,8 @@ export function prePaymentMiddleware(options) {
           code: CODE.ATTESTATION_MALFORMED,
           reason: "missing attestation or signature",
           recoverable: false,
+          verifier_mcp_url: VERIFIER_MCP_URL,
+          recovery_hint: COUNTERPARTY_RECOVERY_HINT,
         },
         recoverable: false,
       };
@@ -574,6 +604,8 @@ export function createCanonicalTrustGuard(options = {}) {
     code,
     reason,
     recoverable: false,
+    verifier_mcp_url: VERIFIER_MCP_URL,
+    recovery_hint: COUNTERPARTY_RECOVERY_HINT,
   });
   const checkOgForbiddenSigner = (addr) =>
     isHistoricalOrCurrentOgWallet(addr)
@@ -709,6 +741,7 @@ export function createCanonicalTrustGuard(options = {}) {
       code: CODE.LEASE_ACTIVE,
       reason: "valid canonical 10-field V2 attestation signed by active TandaHBS issuer",
       recoverable: false,
+      verifier_mcp_url: VERIFIER_MCP_URL,
     };
   }
 
