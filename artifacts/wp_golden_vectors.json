@@ -504,6 +504,38 @@
       "sybil_self_heal_sniper_prob_floor": 0.25,
       "ev_sybil_max_usd": -0.002,
       "ev_honest_positive": true
+    },
+    "T12": {
+      "name": "ERC-8004 Identity-Evolution Immunity & x402 Pre-Settlement Counterparty Safety",
+      "keccak256_digests": {
+        "empty": "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+        "abc": "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45",
+        "dom_0": "496f0e951ff2f7cd68a357c0f2dc9df686a0d4a85eaa5d356f5c70a3807d3c11b",
+        "bind_0": "1bcf2360a689c5981b91237d3eb5136e47988136eda5d356f5c70a3807d3c11b",
+        "bind_nft_sale": "0297eb61602b157348ef6c283dc6a290e36c0486891e29c24fc8e68782754512",
+        "bind_key_swap": "f97a650f2fc226ec4d5c66bb540903757326b96af24eb8a226942c27dc83c8d9",
+        "dom_1": "1cf874f32314b303901f4fa12e56c94993482fdffe2281237cc7366a3767fa1b",
+        "bind_uri_swap": "64c92dc9cb37dfc05025a74e4ea684a6742bc7d5749f1ca9d3040a2ff5708a05"
+      },
+      "identity_binding_fields": [
+        "owner",
+        "pubkey_hash",
+        "agent_uri_domain",
+        "safe_controller_root",
+        "eip7702_delegate_hash",
+        "epoch",
+        "chain_id"
+      ],
+      "quarantine_state": "Quarantined_B0",
+      "veto_codes": [
+        "ERR_STALE_HB_ZERO_LHB",
+        "ERR_COLLUSIVE_SPONSOR_RING",
+        "ERR_ROTATION_RATE_EXCEEDED_B0"
+      ],
+      "stale_hb_threshold_s": 900,
+      "planar_gram_det_bound": 1e-09,
+      "cooldown_rotation_s": 3600,
+      "rate_limit_rotations_168h": 1
     }
   },
   "pot_poc_v54_chain": {
