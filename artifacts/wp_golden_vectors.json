@@ -421,6 +421,48 @@
       },
       "monte_carlo_regimes": 5,
       "monte_carlo_min_trials": 500
+    },
+    "T8": {
+      "name": "Commitment-Bound Pseudonymous PoC Attribution & Front-Running Impossibility",
+      "commitment_scheme": "sha256_TANDAPOC_CLAIM_SECRET_V1_prefix_256bit_secret",
+      "secret_bits": 256,
+      "stage0_queue_weight": 0,
+      "stage0_immediate_hbs_points": 0,
+      "pii_bytes_onchain_or_git": 0,
+      "claim_voucher_schema": "TANDAPOC_CLAIM_V1",
+      "claim_voucher_ttl_days": 30,
+      "lane_1b_scout_healer_evaluator_weights_pct": [
+        25,
+        60,
+        15
+      ],
+      "disjoint_lineage_required": true,
+      "open_sniper_window_hours": 24,
+      "self_heal_collapses_to": "lane_1a",
+      "front_run_gain_wei": 0,
+      "wrong_preimage_verdict": "REJECT"
+    },
+    "T9": {
+      "name": "104-Epoch Coupled Dynamic Equilibrium & uint256 Conservation",
+      "TandaRiverVault_wei": "32340000000000000000000000",
+      "POLVault_wei": "660000000000000000000000",
+      "tau_weeks": 208,
+      "k_half": 5000,
+      "decay_rate_r_formula": "2**(-1/208)",
+      "w_0_weights": [
+        0.06,
+        0.08,
+        0.38,
+        0.14,
+        0.12,
+        0.22
+      ],
+      "slew_cap_per_epoch": 0.05,
+      "revocation_trigger": "I_alive_in_main_eq_0",
+      "revocation_destination": "vault_burn",
+      "drift_wei_every_epoch": 0,
+      "total_epochs": 104,
+      "burst_and_starve_regime": true
     }
   },
   "pot_poc_v54_chain": {
