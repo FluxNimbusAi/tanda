@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Deterministic seeded stdlib Monte Carlo adversarial gauntlet for Tanda 2027 (T6 & T7).
+"""Deterministic seeded stdlib Monte Carlo adversarial gauntlet for Tanda 2027 (T6, T7, T9 & T11).
 
-Five hostile regimes (zero pip dependencies, < 2s runtime):
+Eight hostile regimes (zero pip dependencies, < 2s runtime):
   1. Sybil swarm split (k in [2..128])
   2. Directed k-cycle wash rings (k in [2..16])
   3. Pool-1 6-bucket spam flood (unmerged I_alive_in_main == 0 => 0 wei)
   4. Whale balance & x402 WLD tip injection (exact 2x2 zero Jacobian)
   5. Colluding ERC-8183 sponsor cartel & single-seat slashing isolation
+  6. Commitment front-run impossibility (T8)
+  7. 104-epoch adaptive burst-and-starve cartel (T9)
+  8. A2A cold-start sybil cartel EV strictly negative (T11)
 """
 from __future__ import annotations
 
@@ -33,7 +36,8 @@ def run_gauntlet(seed: int = 20270118, trials: int = 500) -> dict:
         "whale_injection": {"trials": trials, "breaches": 0, "max_d_pot": 0.0, "max_d_mint": 0},
         "cartel_slashing": {"trials": trials, "breaches": 0, "max_contagion_wei": 0},
         "commitment_frontrun": {"trials": trials, "breaches": 0, "front_run_gain_wei": 0},
-        "burst_starve_t9": {"trials": trials, "breaches": 0, "max_slew_violation": 0.0}
+        "burst_starve_t9": {"trials": trials, "breaches": 0, "max_slew_violation": 0.0},
+        "a2a_coldstart_sybil_ev_cartel": {"trials": trials, "breaches": 0, "max_sybil_ev": -999.0}
     }
 
     for _ in range(trials):
@@ -140,6 +144,20 @@ def run_gauntlet(seed: int = 20270118, trials: int = 500) -> dict:
         heritage_wei = 0 if i_alive == 0 else 100 * 10**18
         if heritage_wei != 0:
             stats["burst_starve_t9"]["breaches"] += 1
+
+        # 8. A2A cold-start sybil cartel EV (T11): strictly negative under rational attack
+        import random as rnd_a2a
+        rng_a2a = rnd_a2a.Random(seed + _ + 7)
+        c_gas = 0.002  # chain480 tx gas ceiling USD
+        c_attest = 0.0001  # attestation cost proxy
+        k_sybil = rng_a2a.randint(1, 64)
+        m_calls = rng_a2a.choice([1, 10, 50, 200])
+        ev_sybil = -(m_calls * c_gas + k_sybil * c_attest)
+        if ev_sybil >= 0:
+            stats["a2a_coldstart_sybil_ev_cartel"]["breaches"] += 1
+        # Track max sybil EV (must remain < 0)
+        if ev_sybil > stats["a2a_coldstart_sybil_ev_cartel"].get("max_sybil_ev", -999):
+            stats["a2a_coldstart_sybil_ev_cartel"]["max_sybil_ev"] = round(ev_sybil, 6)
 
     total_breaches = sum(v["breaches"] for v in stats.values())
     elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)

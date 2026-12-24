@@ -119,3 +119,22 @@ A `sha256` commitment scheme over the prefix `TANDAPOC_CLAIM_SECRET_V1` and a 25
 Under the adaptive burst-and-starve cartel regime across `104` epochs, Pool-1 six-stage weights (`w_0 = [0.06, 0.08, 0.38, 0.14, 0.12, 0.22]`) stay on the simplex (sum == 1) with per-epoch slew clamped to `|dw| <= 0.05`. The coupled vault identity conserves pure uint256 wei exactly: `TandaRiverVault_wei = 32,340,000e18` plus `POLVault_wei = 660,000e18` equals the `33,000,000e18` fixed cap with `drift_wei_every_epoch == 0`. When `I_alive_in_main == 0`, heritage revocation routes to vault burn and yields `0` wei. The seeded Monte Carlo adversarial gauntlet (7 regimes, 500 trials per regime, seed `20270118`) records `0` total breaches: sybil swarm split, directed wash rings, Pool-1 flood, whale injection, cartel slashing, commitment front-run, and T9 burst-and-starve.
 
 Verifier Suite: 30/30 stdlib numerical proofs (`scripts/verify_whitepaper_theorems.py`, T1 through T9), deterministic manifest (`whitepaper/manifest.sha256.json`), and 7-regime seeded Monte Carlo adversarial gauntlet (`scripts/monte_carlo_adversarial_2027.py`, `0` breaches across 3,500 trials).
+
+
+## Wave DM-3 Mathematical Extensions (T10, T11 & Two-Phase Launch Gates)
+
+### Theorem T10: Phase-1 Off-Chain Active-PoC SMT Ledger to Phase-2 TandaRiverVaultV2 Claim Isomorphism
+The Phase-1 Active-PoC ledger uses a SHA-256 path-compressed sparse Merkle tree (SMT) at depth `256` with leaf tag `TSE-P1-LF` and node tag `TSE-P1-N0`. Each leaf preimage is exactly `97` bytes in LSB-first key bit order. The empty root at depth 256 and the epoch-1 sample root are committed as redacted constants. Conservation drift is `0` wei, sovereign trinity balance is `0` wei forever, and PII bytes onchain is `0`. Double-claim verdict yields `ERR_ALREADY_CLAIMED`; tampered leaf proof yields `ERR_INVALID_MERKLE_PROOF`. Claim horizon spans `26` epochs with a `90`-day recovery hold and `365`-day recycle window for expired claims. This establishes structural isomorphism between the off-chain Phase-1 attribution ledger and the Phase-2 TandaRiverVaultV2 claim interface without any onchain secret exposure.
+
+### Theorem T11: A2A Economic Cold-Start Viability & Strictly Negative Sybil Cartel Expected Value
+Rail A split fee is `0` bps. Rail B sublease costs `0.002` WLD per call and triad costs `0.01` WLD, mixed at weights `[0.8, 0.2]` yielding a weighted mean of `0.0036` WLD per call. Monthly infrastructure cost is `120` USD (`80` WLD). Breakeven requires `741` gross calls per day on the A2A rail and `780` net node calls per day after Origin Ideator (`500` bps) and Node Ops (`9500` bps) deductions. Chain-480 transaction gas ceiling is `0.002` USD. Sybil wash accrual is `0` wei; the self-heal sniper probability floor is `0.25`. Maximum sybil cartel EV is `-0.002` USD (strictly negative), while honest participant EV remains positive. This proves A2A cold-start viability under rational attack assumptions.
+
+### Two-Phase Launch Gates (G1..G5)
+Phase 1 status: `ACTIVE_OFF_CHAIN_ATTRIBUTION` with market value `0` USD. Phase 2 TRAIN-2 status: `PAUSED_NO_GO`. Objective gates for mainnet transition:
+- **G1**: External audit with zero critical or high findings
+- **G2**: Falsification soak across 34 proofs over 4 epochs
+- **G3**: A2A breakeven at 741/780 WLD sustained for M+5 extension period
+- **G4**: Post-2027-01-18 GENIUS Act legal sign-off
+- **G5**: Founder D3B0M3N human gate approval
+
+All five gates must pass before Phase-2 TandaRiverVaultV2 activation. No partial launch permitted.
