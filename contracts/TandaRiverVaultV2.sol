@@ -18,12 +18,18 @@ pragma solidity 0.8.24;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 interface IBurnableERC20 is IERC20 {
     function burn(uint256 amount) external;
 }
 
-contract TandaRiverVaultV2 {
+interface ISunsetRegistry {
+    function assertIssuerNotTombstoned(address issuer) external view;
+}
+
+contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
     using SafeERC20 for IBurnableERC20;
 
     /// @notice Fixed genesis supply conservation constants (v5.4 zero-wei-drift canon).
@@ -36,6 +42,11 @@ contract TandaRiverVaultV2 {
     address public constant NIMBUS_TORCH_1 = 0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1;
     address public constant FLUX_TORCH_2 = 0x3339c511143da4c1654d6a5210A1BBACFa10e1f3;
     address public constant VALORCORP_ZERO_PIN = 0xFBF30eB4998048d17321Fb916366469bc6308aCC;
+    address public constant MASTER_DEPLOY_BLOCKED = 0x881D8EF5174CC57393120a9B798462F96d107975;
+    address public constant EPOCH1_HOT_ATTESTER = 0x9a59fD7274084429fA11EA5575C509a7682062B3;
+
+    bytes32 internal constant POC_CLAIM_V2_TYPEHASH = 0x2266bdf959eb7f48726d62b1a788262d7305ec981a31c33ce79e0fec627c51a6;
+    uint256 internal constant HALF_CURVE_ORDER = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
 
     /// @notice Immutable River cadence and v5.4 claim/burn parameters.
     uint256 public constant MAX_EPOCH_DECAY_BPS = 175;
@@ -93,11 +104,15 @@ contract TandaRiverVaultV2 {
     uint128 public agingSubdustBurnWei;
 
     // Packed slot D: claim pause and World ID 4.0 recovery hold state (single SLOAD).
+    bool public sunsetRegistryBound;
     bool public claimPaused;
     bool public inRecovery;
     uint64 public pausedAtSec;
     uint64 public cumulativeClaimPausedSec;
     uint64 public recoveryHoldUntilSec;
+
+    address public sunsetRegistry;
+    mapping(uint32 => mapping(bytes32 => bool)) public epochCommitmentClaimed;
 
     mapping(uint32 => EpochRecordV2) public epochs;
     mapping(uint32 => mapping(address => bool)) public epochClaimed;
@@ -163,6 +178,25 @@ contract TandaRiverVaultV2 {
     error ClaimWindowStillActive(uint256 effectiveExpiry, uint256 currentTimestamp);
     error NothingToSweep();
     error InvalidVaultConfig();
+    error AlreadyBound();
+    error NonCanonicalDefaultSibling(bytes32 sibling);
+    error InvalidClaimSignature();
+    error ClaimSignatureExpired(uint256 deadline, uint256 nowSec);
+    error AlreadyClaimedCommitment(uint32 epochId, bytes32 commitment);
+
+    struct ClaimV2Input {
+        uint32 epochId;
+        address claimerSigner;
+        bytes32 salt32;
+        address recipient;
+        uint80 p1Wei;
+        uint80 p2Wei;
+        uint80 p3Wei;
+        uint8 ascentMask;
+        uint8 flags;
+        uint64 deadline;
+        uint256 nonEmptySiblingBitmap;
+    }
 
     constructor(
         address token_,
@@ -208,7 +242,9 @@ contract TandaRiverVaultV2 {
         return account == FOUNDER_EXCLUDED
             || account == NIMBUS_TORCH_1
             || account == FLUX_TORCH_2
-            || account == VALORCORP_ZERO_PIN;
+            || account == VALORCORP_ZERO_PIN
+            || account == MASTER_DEPLOY_BLOCKED
+            || account == EPOCH1_HOT_ATTESTER;
     }
 
     /// @notice Maximum total draw (net minted + immediate burns) allowed for the next epoch.
@@ -288,6 +324,7 @@ contract TandaRiverVaultV2 {
         uint128 agingSubdustAtoms
     ) external {
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         if (merkleRoot == bytes32(0)) revert EmptyMerkleRoot();
         _validateAndAdvanceEpoch(epochId);
 
@@ -407,9 +444,173 @@ contract TandaRiverVaultV2 {
         return proven > enc ? proven - enc : 0;
     }
 
+    function domainSeparatorV4() public view returns (bytes32) {
+        return _domainSeparatorV4();
+    }
+
+    function computeLeaf97(
+        uint32 epochId,
+        bytes32 claimCommitment,
+        uint80 p1Wei,
+        uint80 p2Wei,
+        uint80 p3Wei,
+        uint8 ascentMask,
+        uint8 flags
+    ) public view returns (bytes32) {
+        return keccak256(
+            abi.encodePacked(
+                bytes1(0x00),
+                uint64(block.chainid),
+                address(this),
+                epochId,
+                claimCommitment,
+                p1Wei,
+                p2Wei,
+                p3Wei,
+                ascentMask,
+                flags
+            )
+        );
+    }
+
+    function emptySubtreeRoot256() public pure returns (bytes32) {
+        bytes32 z = bytes32(0);
+        for (uint256 i = 0; i < 256; i++) {
+            z = keccak256(abi.encodePacked(bytes1(0x01), z, z));
+        }
+        return z;
+    }
+
+    function verifyRfc6962SmtProof(
+        bytes32 leafHash,
+        bytes32 key32,
+        uint256 nonEmptyBitmap,
+        bytes32[] calldata sparseSibs,
+        bytes32 expectedRoot
+    ) internal pure returns (bool) {
+        bytes32 cur = leafHash;
+        bytes32 curZ = bytes32(0);
+        uint256 idx = 0;
+
+        for (uint256 lv = 0; lv < 256; lv++) {
+            bool hasSib = ((nonEmptyBitmap >> lv) & 1) == 1;
+            bytes32 sib;
+
+            if (hasSib) {
+                if (idx >= sparseSibs.length) return false;
+                sib = sparseSibs[idx++];
+                if (sib == curZ) revert NonCanonicalDefaultSibling(sib);
+            } else {
+                sib = curZ;
+            }
+
+            bool bit = ((uint256(key32) >> lv) & 1) == 1;
+            cur = bit
+                ? keccak256(abi.encodePacked(bytes1(0x01), sib, cur))
+                : keccak256(abi.encodePacked(bytes1(0x01), cur, sib));
+
+            curZ = keccak256(abi.encodePacked(bytes1(0x01), curZ, curZ));
+        }
+
+        return idx == sparseSibs.length && cur == expectedRoot;
+    }
+
+    function bindSunsetRegistry(address reg) external {
+        if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (sunsetRegistryBound) revert AlreadyBound();
+        if (reg == address(0)) revert ZeroAddress();
+        sunsetRegistryBound = true;
+        sunsetRegistry = reg;
+    }
+
+    function claimWithCommitmentV2(
+        ClaimV2Input calldata input,
+        bytes32[] calldata sparseSibs,
+        bytes calldata sig
+    ) external {
+        if (claimPaused) revert ClaimPaused();
+        if (input.recipient == address(0)) revert ZeroAddress();
+        if (isZeroPinned(input.claimerSigner) || isZeroPinned(input.recipient)) revert ZeroPinnedAddress(input.recipient);
+
+        EpochRecordV2 storage ep = epochs[input.epochId];
+        if (!ep.finalized) revert EpochNotFinalized(input.epochId);
+        if (ep.swept) revert EpochAlreadySwept(input.epochId);
+        
+        uint128 amountWei = uint128(uint256(input.p1Wei) + uint256(input.p2Wei) + uint256(input.p3Wei));
+        if (amountWei < SUBDUST_FLOOR_WEI) revert SubdustAmount(amountWei);
+
+        uint256 totalClaim = uint256(ep.claimed) + amountWei;
+        if (totalClaim > uint256(ep.epochNetMinted)) revert EpochCapExceeded(totalClaim, ep.epochNetMinted);
+        
+        if (block.timestamp >= effectiveExpirySec(input.epochId)) revert EpochExpired(input.epochId);
+
+        bytes32 commitment = keccak256(
+            abi.encodePacked("TANDAPOC_CLAIM_V2", uint16(1), uint64(block.chainid), input.epochId, input.claimerSigner, input.salt32)
+        );
+
+        if (epochCommitmentClaimed[input.epochId][commitment]) revert AlreadyClaimedCommitment(input.epochId, commitment);
+
+        _verifyClaimSigV2(input, sig, commitment);
+
+        _finalizeClaimV2(ep, input, sparseSibs, commitment, amountWei);
+    }
+
+    function _finalizeClaimV2(
+        EpochRecordV2 storage ep,
+        ClaimV2Input calldata input,
+        bytes32[] calldata sparseSibs,
+        bytes32 commitment,
+        uint128 amountWei
+    ) internal {
+        if ((input.ascentMask & uint8(0xC0)) != 0) revert InvalidAscentBits(input.ascentMask);
+
+        bytes32 leaf = computeLeaf97(
+            input.epochId,
+            commitment,
+            input.p1Wei,
+            input.p2Wei,
+            input.p3Wei,
+            input.ascentMask,
+            input.flags
+        );
+
+        if (!verifyRfc6962SmtProof(leaf, commitment, input.nonEmptySiblingBitmap, sparseSibs, ep.merkleRoot)) {
+            revert InvalidMerkleProof();
+        }
+
+        epochCommitmentClaimed[input.epochId][commitment] = true;
+        
+        ep.claimed += amountWei;
+        totalCommittedUnclaimedWei -= amountWei;
+        cumulativeEarnedPoC[input.recipient] += amountWei;
+
+        IBurnableERC20(address(token)).safeTransfer(input.recipient, amountWei);
+    }
+
+    function _verifyClaimSigV2(
+        ClaimV2Input calldata input,
+        bytes calldata sig,
+        bytes32 commitment
+    ) internal view {
+        if (sig.length == 0) {
+            if (msg.sender != input.claimerSigner) revert UnauthorizedPublisher();
+        } else {
+            if (block.timestamp > input.deadline) revert ClaimSignatureExpired(input.deadline, block.timestamp);
+            
+            bytes32 structHash = keccak256(
+                abi.encode(POC_CLAIM_V2_TYPEHASH, input.epochId, commitment, input.recipient, uint256(input.deadline))
+            );
+            bytes32 digest = _hashTypedDataV4(structHash);
+            
+            address recovered = ECDSA.recover(digest, sig);
+            if (recovered != input.claimerSigner) revert InvalidClaimSignature();
+        }
+    }
+
     /// @notice Toggle claim pause, accruing exact paused seconds so active epochs never expire while paused.
     function setClaimPause(bool paused) external {
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         if (paused == claimPaused) return;
         if (paused) {
             claimPaused = true;
@@ -425,6 +626,7 @@ contract TandaRiverVaultV2 {
     /// @notice Freeze dormant sweeps and extend recovery hold +90 days for World ID 4.0 Rule B1/B2 recovery.
     function triggerWorldIdRecoveryHold(uint32 epochId) external {
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         EpochRecordV2 storage ep = epochs[epochId];
         if (!ep.finalized) revert EpochNotFinalized(epochId);
         inRecovery = true;
@@ -440,6 +642,7 @@ contract TandaRiverVaultV2 {
     /// @notice Clear active World ID 4.0 recovery flag; already-extended recoveryHoldUntilSec still applies.
     function clearWorldIdRecoveryHold() external {
         if (msg.sender != epochPublisher) revert UnauthorizedPublisher();
+        if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
         inRecovery = false;
         emit RecoveryHoldCleared(uint64(block.timestamp));
     }
@@ -458,6 +661,7 @@ contract TandaRiverVaultV2 {
     ///         Fail-closed during active World ID 4.0 recovery hold.
     function sweepExpiredEpoch(uint32 e) external {
         if (inRecovery) revert RecoveryHoldActive();
+        if (sunsetRegistryBound) ISunsetRegistry(sunsetRegistry).assertIssuerNotTombstoned(msg.sender);
 
         EpochRecordV2 storage ep = epochs[e];
         uint64 expiresAt = ep.expiresAtSec;

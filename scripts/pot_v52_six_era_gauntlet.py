@@ -145,6 +145,43 @@ def solve_linear(matrix: list[list[float]], rhs: list[float]) -> list[float]:
     return sol
 
 
+V34_DIRICHLET_EPSILON_0 = 1.0e-3
+V34_PEER_GAS_BETA = 0.01
+
+
+def effective_exogenous_grounding(
+    is_poh_anchor: bool,
+    g_gas: float,
+    v_peer_acyc: float,
+    beta_peer: float = V34_PEER_GAS_BETA,
+) -> float:
+    """V3.4 exogenous grounding: anchor gas + peer-gas capped by velocity."""
+    base = 1.0 if is_poh_anchor else 0.0
+    g_clamped = min(max(0.0, float(g_gas)), beta_peer * max(0.0, float(v_peer_acyc)))
+    return base + g_clamped
+
+
+def solve_regularized_helmholtz(
+    laplacian: list[list[float]],
+    g_eff: list[float],
+    v_raw: list[float],
+    epsilon_0: float = V34_DIRICHLET_EPSILON_0,
+    alpha_v: float = V_RAW_DAMP,
+    psi_gain: float = PSI_GAIN,
+) -> tuple[list[float], list[float]]:
+    """Solve (L + diag(epsilon_0 + g_eff + alpha_v*v_raw)) p = g_eff."""
+    if epsilon_0 <= 0:
+        raise ValueError("epsilon_0 must be positive")
+    n = len(g_eff)
+    matrix = [
+        [laplacian[i][j] + (epsilon_0 + g_eff[i] + alpha_v * v_raw[i] if i == j else 0.0) for j in range(n)]
+        for i in range(n)
+    ]
+    p = solve_linear(matrix, list(g_eff))
+    psi = [math.tanh(psi_gain * x) for x in p]
+    return p, psi
+
+
 def build_grounding_system():
     """Node layout (canonical order):
     0       settled anchor (g = 1.0, V = 0)

@@ -17,7 +17,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { verifyTypedData } from "ethers";
+import { keccak256, verifyTypedData } from "ethers";
 
 export const ATTESTATION_TYPES = {
   TrustAttestationV2: [
@@ -1227,7 +1227,112 @@ export {
   simulatePool1CoMiningEpochWei,
   verifyBootstrapDyadCycle,
   verifyPotPocV54Vectors,
+  intLn1pNanoWad,
+  V34_MIN_GRAM_EIGENVALUE,
+  computeGramSpectrum3x3,
+  evaluateGramSponsorIndependenceV34,
 } from "./pot_poc_v54_math.mjs";
+
+/**
+ * RFC 6962 Merkle Mountain Range inclusion proof verification for v2 epoch SMTs.
+ * Computes the exact 97-byte leaf hash and advances curZ through sibling hashes.
+ */
+export function verifyRfc6962SmtInclusionV2({ chainId = 480, vaultAddress, epochId, claimCommitment, p1Wei, p2Wei, p3Wei, ascentMask, flags, nonEmptySiblingBitmap = 0n, sparseSibs = [], expectedRoot }) {
+  // Construct the 97-byte leaf: 0x00 || uint64(chainId) || bytes20(vaultAddress) || uint32(epochId) || bytes32(claimCommitment) || 3 x uint80 pools BE || uint8(ascentMask) || uint8(flags)
+  const chainBuf = Buffer.alloc(8);
+  chainBuf.writeBigUInt64BE(BigInt(chainId));
+
+  const vaultBuf = Buffer.from(vaultAddress.replace(/^0x/, ""), "hex");
+  if (vaultBuf.length !== 20) {
+    return { ok: false, code: "ERR_INVALID_VAULT_ADDRESS" };
+  }
+
+  const epochBuf = Buffer.alloc(4);
+  epochBuf.writeUInt32BE(epochId);
+
+  const claimBuf = Buffer.from(claimCommitment.replace(/^0x/, ""), "hex");
+  if (claimBuf.length !== 32) {
+    return { ok: false, code: "ERR_INVALID_CLAIM_COMMITMENT" };
+  }
+
+  // Each pool is uint80 big-endian (10 bytes)
+  const poolBufs = [p1Wei, p2Wei, p3Wei].map((v) => {
+    const buf = Buffer.alloc(10);
+    const val = BigInt(v);
+    // Write as 10-byte big-endian: high 64 bits at offset 0, low 16 bits at offset 8
+    buf.writeBigUInt64BE(val >> 16n, 0); // High 8 bytes (bits 16-79)
+    buf.writeUInt16BE(Number(val & 0xffffn), 8); // Low 2 bytes (bits 0-15)
+    return buf;
+  });
+
+  const maskBuf = Buffer.from([ascentMask]);
+  const flagsBuf = Buffer.from([flags]);
+
+  const leaf = Buffer.concat([Buffer.from([0x00]), chainBuf, vaultBuf, epochBuf, claimBuf, ...poolBufs, maskBuf, flagsBuf]);
+  if (leaf.length !== 97) {
+    return { ok: false, code: "ERR_INVALID_LEAF_LENGTH" };
+  }
+
+  const leafHashHex = keccak256(leaf);
+
+  // Start with cur = leaf hash, curZ = 32 zero bytes (empty sibling), idx = 0.
+  let cur = Buffer.from(leafHashHex.replace(/^0x/, ""), "hex");
+  let curZ = Buffer.alloc(32);
+  let idx = 0;
+
+  // Loop over ALL 256 levels (bit-identical to TandaRiverVaultV2.sol), not sparseSibs.length!
+  for (let lv = 0; lv < 256; lv++) {
+    const hasSib = ((BigInt(nonEmptySiblingBitmap) >> BigInt(lv)) & 1n) === 1n;
+
+    let sibBuf;
+    if (hasSib) {
+      if (idx >= sparseSibs.length) {
+        return { ok: false, code: "ERR_MISSING_SIBLING" };
+      }
+      const sibHex = sparseSibs[idx++];
+      const sibRaw = Buffer.from(sibHex.replace(/^0x/, ""), "hex");
+      if (sibRaw.length !== 32) {
+        return { ok: false, code: "ERR_INVALID_SIBLING_LENGTH" };
+      }
+      // Canonical sibling check: sibling must NOT equal curZ (zero bytes).
+      if (sibHex.toLowerCase() === "0x" + "0".repeat(64)) {
+        return { ok: false, code: "ERR_NON_CANONICAL_DEFAULT_SIBLING" };
+      }
+      sibBuf = sibRaw;
+    } else {
+      // No sibling at this level: use curZ (zero bytes).
+      sibBuf = curZ;
+    }
+
+    // Determine if this is a left or right child based on bit position in claimCommitment (LSB-first)
+    const bit = ((BigInt(claimCommitment) >> BigInt(lv)) & 1n) === 1n;
+
+    let combined;
+    if (bit) {
+      // LSB-first key bit is 1: combine 0x01 || sib || cur
+      combined = Buffer.concat([Buffer.from([0x01]), sibBuf, cur]);
+    } else {
+      // Combine 0x01 || cur || sib
+      combined = Buffer.concat([Buffer.from([0x01]), cur, sibBuf]);
+    }
+
+    const nextHashHex = keccak256(combined);
+    cur = Buffer.from(nextHashHex.replace(/^0x/, ""), "hex");
+    curZ = Buffer.from(keccak256(Buffer.concat([Buffer.from([0x01]), curZ, curZ])).replace(/^0x/, ""), "hex");
+  }
+
+  // Final check: ensure all sparse siblings were consumed and root matches
+  const expectedRootBuf = Buffer.from(expectedRoot.replace(/^0x/, ""), "hex");
+  const rootMatch = cur.equals(expectedRootBuf);
+
+  return {
+    ok: idx === sparseSibs.length && rootMatch,
+    leaf_hash: leafHashHex,
+    computed_root: cur.toString("hex"),
+    empty_root_256: curZ.toString("hex"),
+    schema_version: 2,
+  };
+}
 
 /**
  * Buyer LRU cache for x402 fast verification path (<80ms hot checks).

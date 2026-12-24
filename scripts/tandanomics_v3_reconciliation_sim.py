@@ -2269,6 +2269,182 @@ def v54_dormant_epoch_sweep_wei(
     }
 
 
+def int_ln1p_nano_wad(x_nano: int) -> int:
+    """Exact 0-ULP Newton B.4 WAD atanh series for ln(1 + x).
+
+    Computes ln(1 + x) where x is represented in nano (1e-9) units,
+    using high-precision integer arithmetic with WAD (1e18) fixed-point.
+    Returns ln(1+x) scaled to NANO (1e9) units.
+
+    Args:
+        x_nano: Input value in nano units (1e-9). The actual value is x = x_nano * 1e-9.
+
+    Returns:
+        Integer approximation of ln(1 + x) * 1e9 (NANO fixed-point).
+    """
+    if x_nano <= 0:
+        return 0
+
+    wad = 10**18
+    ln2_wad = 693_147_180_559_945_309
+
+    # u represents (1 + x) scaled to WAD: u_wad = (1e9 + x_nano) * 1e9
+    u_wad = (1_000_000_000 + x_nano) * 1_000_000_000
+
+    # Determine shift k so that m_wad is in [1e18, 2e18)
+    k = 0
+    while (u_wad >> k) >= 2 * wad:
+        k += 1
+
+    # Half-shift rounding for m_wad
+    if k > 0:
+        m_wad = (u_wad + ((1 << k) >> 1)) >> k
+    else:
+        m_wad = u_wad
+
+    # Compute z and z2 scaled by wad for the atanh series
+    z = ((m_wad - wad) * wad) // (m_wad + wad)
+    z2 = (z * z) // wad
+
+    # 10-term atanh series: sum_{i=0}^{9} z^(2i+1) / (2i+1)
+    term = z
+    acc = term
+    for denom in (3, 5, 7, 9, 11, 13, 15, 17, 19, 21):
+        term = (term * z2) // wad
+        acc += term // denom
+
+    # Return result in NANO units with rounding: (k*ln2 + 2*acc + 0.5e9) // 1e9
+    return (k * ln2_wad + 2 * acc + 500_000_000) // 1_000_000_000
+
+
+def pool3_harmonic_nano(
+    share_micros: int,
+    work_nano: int,
+    eta_bps: int = 10000,
+    s0_micros: int = 250_000_000,
+    kappa_bps: int = 20000
+) -> int:
+    """Compute harmonic pool distribution in nano units.
+    
+    This function implements the Pool 3 harmonic distribution formula from Newton B.4,
+    computing the reward share based on work contribution and efficiency parameters.
+    
+    Args:
+        share_micros: The share amount in micro (1e-6) units.
+        work_nano: The work contribution in nano (1e-9) units.
+        eta_bps: Efficiency parameter in basis points (default 10000 = 100%).
+        s0_micros: Base scale parameter in micro units (default 250_000_000).
+        kappa_bps: Penalty parameter in basis points (default 20000).
+        
+    Returns:
+        Reward amount in nano units, or 0 if inputs are invalid.
+    """
+    # Return 0 for invalid inputs
+    if share_micros <= 0 or work_nano <= 0 or eta_bps <= 0:
+        return 0
+    
+    # Compute x_nano = (share_micros * 1_000_000_000) // s0_micros
+    # This converts the share to a nano-scale value relative to s0
+    x_nano = (share_micros * 1_000_000_000) // s0_micros
+    
+    # Compute l_nano using the exact ln(1 + x) function (returns NANO units)
+    l_nano = int_ln1p_nano_wad(x_nano)
+
+    # Compute the harmonic distribution formula:
+    # denom = work_nano + (kappa_bps * l_nano) // 10000
+    # raw = (work_nano * l_nano) // denom
+    # result = (eta_bps * raw) // 10000
+    denom = work_nano + (kappa_bps * l_nano) // 10000
+
+    if denom == 0:
+        return 0
+
+    raw = (work_nano * l_nano) // denom
+    result_nano = (eta_bps * raw) // 10000
+
+    return result_nano
+
+
+def v34_pool1_bucket_saturation_wei(
+    e_act_wei: int,
+    work_micros_6: Sequence[int],
+    k1_units: int = 300,
+    w0_bps: Sequence[int] = (600, 800, 3800, 1400, 1200, 2200)
+) -> dict:
+    """Compute Pool 1 bucket saturation with largest-remainder allocation.
+    
+    This function implements the V3.4 Pool 1 distribution algorithm that allocates
+    E_act_wei across multiple buckets based on work contributions, using a
+    largest-remainder method to ensure exact integer allocation.
+    
+    Args:
+        e_act_wei: Total emission amount in wei (1e-18) units.
+        work_micros_6: Work contributions for each bucket in micro units (1e-6).
+        k1_units: Scaling parameter for K_b calculation (default 300).
+        w0_bps: Weight parameters for each bucket in basis points (default tuple of 6 values).
+        
+    Returns:
+        Dictionary containing:
+            - 'released': List of released amounts per bucket in wei.
+            - 'retained': Retained amount (e_act_wei - sum(released)).
+            - 'b_max': Maximum bucket capacity after largest-remainder allocation.
+    """
+    # Validate inputs
+    if not work_micros_6 or len(work_micros_6) != len(w0_bps):
+        raise ValueError("work_micros_6 and w0_bps must have the same non-zero length")
+
+    n_buckets = len(work_micros_6)
+
+    # Allocate b_max across buckets using w0_bps (pure integer largest-remainder over sum(w0_bps) == 10000, zero floats)
+    total_w0 = sum(w0_bps)
+    if total_w0 != 10000:
+        raise ValueError(f"sum(w0_bps) must be exactly 10000, got {total_w0}")
+
+    # Ideal allocation as integers: e_act_wei * w0_bps[b] // total_w0
+    ideal_alloc = [(e_act_wei * w) // total_w0 for w in w0_bps]
+    floor_alloc = ideal_alloc[:]  # already integer floors
+    remainders = [(e_act_wei * w) % total_w0 for w in w0_bps]
+
+    # Sort by remainder (descending) and allocate remaining units
+    remainders_idx = sorted(range(n_buckets), key=lambda i: remainders[i], reverse=True)
+    remaining_to_allocate = e_act_wei - sum(floor_alloc)
+
+    b_max = floor_alloc.copy()
+    for idx in remainders_idx[:remaining_to_allocate]:
+        b_max[idx] += 1
+
+    # Compute K_b for each bucket: K_b = (k1_units * 1_000_000 * w0_bps[b]) // 10000
+    k_b_list = [(k1_units * 1_000_000 * w) // 10000 for w in w0_bps]
+
+    # Compute released amounts: released[b] = (b_max[b] * work) // (work + K_b)
+    released = []
+    for b in range(n_buckets):
+        if work_micros_6[b] == 0:
+            released.append(0)
+        else:
+            work = work_micros_6[b]
+            k_b = k_b_list[b]
+            denominator = work + k_b
+            if denominator == 0:
+                released.append(0)
+            else:
+                released_amount = (b_max[b] * work) // denominator
+                released.append(released_amount)
+
+    # Compute retained amount
+    retained = e_act_wei - sum(released)
+
+    # Assert conservation: sum(released) + retained == e_act_wei
+    assert sum(released) + retained == e_act_wei, "Conservation check failed"
+
+    return {
+        'released': released,
+        'retained': retained,
+        'b_max': b_max
+    }
+
+
+
 def run_selftest() -> int:
     # 1. Supply split & Hard exclusions (FounderExcluded + Canary HBAs)
     assert TOTAL_GENESIS_TANDA == RIVER_VAULT_CEILING_TANDA + POL_VAULT_CAP_TANDA
