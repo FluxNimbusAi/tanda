@@ -163,12 +163,12 @@ gh pr create \
 
 ---
 
-## 9. Awesome OpenClaw Skills PR (openclaw-ai/awesome-openclaw-skills)
+## 9. Awesome OpenClaw Skills PR (VoltAgent/awesome-openclaw-skills)
 
 ### Command
 ```bash
 gh pr create \
-  --repo openclaw-ai/awesome-openclaw-skills \
+  --repo VoltAgent/awesome-openclaw-skills \
   --title "Add tandahbs-trust-bureau skill" \
   --body-file PR_BODY.md
 ```

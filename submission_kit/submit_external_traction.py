@@ -109,8 +109,8 @@ TARGETS = {
     },
     "awesome-openclaw-skills": {
         "name": "Awesome OpenClaw Skills PR",
-        "url": "https://github.com/openclaw-ai/awesome-openclaw-skills",
-        "command": "gh pr create --repo openclaw-ai/awesome-openclaw-skills --title 'Add tandahbs-trust-bureau skill' --body-file PR_BODY.md",
+        "url": "https://github.com/VoltAgent/awesome-openclaw-skills",
+        "command": "gh pr create --repo VoltAgent/awesome-openclaw-skills --title 'Add tandahbs-trust-bureau skill' --body-file PR_BODY.md",
         "payload_summary": {
             "citation": "packages/trust-guard/integrations/openclaw_skill.mjs in https://github.com/FluxNimbusAi/tanda",
         },
