@@ -14,7 +14,7 @@ function makeChallenge(extra = {}) {
     accepts: [{
       scheme: "exact",
       network: "eip155:480",
-      asset: "USDC",
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
       payTo: PAYEE,
       amount: "1000000",
       extra: { tandahbs: { verifier_mcp_url: VERIFIER_URL } },
@@ -46,7 +46,7 @@ test("createTrustedX402Fetch returns recovery payload on 402 unverified", async 
     return mockFetchResponse(500);
   };
 
-  const trustedFetch = createTrustedX402Fetch({ fetchFn: mockBaseFetch });
+  const trustedFetch = createTrustedX402Fetch({ fetchFn: mockBaseFetch, allowedVerifierOrigins: ["https://custom-verifier.example.com"] });
   const result = await trustedFetch("https://api.example.com/pay");
 
   assert.equal(result.ok, false);
@@ -75,7 +75,7 @@ test("createTrustedX402Fetch retries with header on verified counterparty", asyn
     return mockFetchResponse(200);
   };
 
-  const trustedFetch = createTrustedX402Fetch({ fetchFn: mockBaseFetch, signPaymentPayload: async () => ({ sig: "0xabc" }) });
+  const trustedFetch = createTrustedX402Fetch({ fetchFn: mockBaseFetch, signPaymentPayload: async () => ({ sig: "0xabc" }), allowedVerifierOrigins: ["https://custom-verifier.example.com"] });
   const result = await trustedFetch("https://api.example.com/pay");
 
   assert.equal(callCount, 3);
@@ -117,6 +117,7 @@ test("createTrustedX402Fetch propagates verifier_mcp_url from accepts extra", as
       return mockFetchResponse(200);
     },
     signPaymentPayload: async () => ({ sig: "0xdef" }),
+    allowedVerifierOrigins: ["https://custom-verifier.example.com"],
   });
 
   await trustedFetch("https://api.example.com/pay");
@@ -160,6 +161,7 @@ test("attachTrustedX402Axios blocks unverified and forwards header on approved",
   attachTrustedX402Axios(callableMockAxios, {
     fetchFn: currentMockFetch,
     signPaymentPayload: async () => ({ sig: "0xghi" }),
+    allowedVerifierOrigins: ["https://custom-verifier.example.com"],
   });
 
   // Simulate a 402 error for blocked path
@@ -182,6 +184,7 @@ test("attachTrustedX402Axios blocks unverified and forwards header on approved",
   attachTrustedX402Axios(callableMockAxios, {
     fetchFn: currentMockFetch,
     signPaymentPayload: async () => ({ sig: "0xjkl" }),
+    allowedVerifierOrigins: ["https://custom-verifier.example.com"],
   });
 
   // Simulate a 402 error for approved path - this should trigger retry with headers
@@ -396,6 +399,7 @@ test("WLD amount 0.002 (2e15 wei) does not trip $50 cap when normalized", async 
   const result = await guardX402V2BeforePaymentSignature({
     headers: { "PAYMENT-REQUIRED": headerB64 },
     fetchFn: mockFetch,
+    allowedVerifierOrigins: ["https://custom-verifier.example.com"],
   });
 
   // Should pass because normalized USD amount is under cap

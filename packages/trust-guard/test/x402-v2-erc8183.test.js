@@ -16,7 +16,7 @@ const EVALUATOR = "0x3333333333333333333333333333333333333333";
 test("x402 V2 decoder accepts V2 Base64 JSON and rejects deprecated V1 X-PAYMENT", () => {
   const challenge = {
     x402Version: 2,
-    accepts: [{ scheme: "exact", network: "eip155:480", asset: "USDC", payTo: PAYEE, amount: "100000" }],
+    accepts: [{ scheme: "exact", network: "eip155:480", asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1", payTo: PAYEE, amount: "100000" }],
   };
   const b64 = encodeX402V2Header(challenge);
   const ok = decodeX402V2PaymentRequired({ [X402_V2_HEADERS.PAYMENT_REQUIRED]: b64 });
@@ -32,7 +32,7 @@ test("x402 V2 decoder accepts V2 Base64 JSON and rejects deprecated V1 X-PAYMENT
 test("x402 V2 buyer guard aborts before PAYMENT-SIGNATURE on low score or quarantine", async () => {
   const b64 = encodeX402V2Header({
     x402Version: 2,
-    accepts: [{ scheme: "exact", network: "eip155:480", asset: "USDC", payTo: PAYEE, amount: "1000000" }],
+    accepts: [{ scheme: "exact", network: "eip155:480", asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1", payTo: PAYEE, amount: "1000000" }],
   });
   let signCalled = false;
   const blocked = await guardX402V2BeforePaymentSignature({
