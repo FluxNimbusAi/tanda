@@ -2994,30 +2994,98 @@ class TheoremProofs(unittest.TestCase):
         v = self.t["T17"]["vectors"]["t17_1_cctp_triangle"]
         cycle_usd = v["cycle_usd"]
 
-        # Newton shadow-VM fix P0-T17-1: Quotient Hodge solver with disjoint-set contraction
-        def solve_quotient_hodge(n_nodes, directed_edges):
-            """Solve quotient Hodge system for the given graph."""
-            # Build adjacency and flow maps
-            edges = {}
-            for src, dst, flow in directed_edges:
-                if src == dst:
-                    continue  # Skip self-loops
-                key = (src, dst)
-                rev = (dst, src)
+        # Newton shadow-VM fix P0-T17-1B: CAIP-10 DSU contraction + two-pass 2-cycle cancellation
+        def solve_quotient_hodge(caip_nodes, directed_edges):
+            """Solve quotient Hodge system with real CAIP-10 DSU contraction.
+            
+            Args:
+                caip_nodes: list of (caip10_str, is_pure_eoa) tuples where caip10_str is 
+                           "chain_id:tx_hash:address" format and is_pure_eoa indicates 
+                           whether this node represents a pure EOA account.
+                directed_edges: list of (src_idx, dst_idx, flow_usd) triples using original indices.
+            
+            Returns:
+                (K, phi, v_acyc) where K is number of super-nodes after DSU contraction,
+                phi is list of potentials for super-nodes, and v_acyc is acyclic flow value.
+            """
+            # Step 1: Real CAIP-10 DSU contraction - group pure-EOA nodes by identical address
+            parent = list(range(len(caip_nodes)))
+            
+            def find(x):
+                if parent[x] != x:
+                    parent[x] = find(parent[x])
+                return parent[x]
+            
+            def union(x, y):
+                px, py = find(x), find(y)
+                if px != py:
+                    parent[px] = py
+            
+            # Group pure-EOA nodes sharing identical lowercase 20B hex address (third colon segment)
+            addr_to_indices = {}
+            for idx, (caip10_str, is_pure_eoa) in enumerate(caip_nodes):
+                if not is_pure_eoa:
+                    continue
+                parts = caip10_str.split(":")
+                if len(parts) != 3:
+                    continue
+                addr = parts[2].lower()
+                if addr not in addr_to_indices:
+                    addr_to_indices[addr] = []
+                addr_to_indices[addr].append(idx)
+            
+            # Union all indices sharing the same address
+            for addr, indices in addr_to_indices.items():
+                for i in range(1, len(indices)):
+                    union(indices[0], indices[i])
+            
+            # Map DSU roots to compact super-node IDs 0..K-1
+            root_to_super = {}
+            K = 0
+            node_to_super = [0] * len(caip_nodes)
+            for idx in range(len(caip_nodes)):
+                root = find(idx)
+                if root not in root_to_super:
+                    root_to_super[root] = K
+                    K += 1
+                node_to_super[idx] = root_to_super[root]
+            
+            # Step 2: Two-pass edge aggregation with proper anti-parallel 2-cycle cancellation
+            # Pass 1: Sum parallel directed super-node flows into raw_flows[(su, sv)] for su != sv
+            raw_flows = {}
+            for src_idx, dst_idx, flow in directed_edges:
+                su = node_to_super[src_idx]
+                sv = node_to_super[dst_idx]
+                if su == sv:
+                    continue  # Skip self-loops after contraction
                 
-                if key in edges:
-                    # Anti-parallel cancellation
-                    edges[key] = max(0.0, edges[key] - flow)
-                    if rev in edges:
-                        edges[rev] = max(0.0, edges[rev] - flow)
-                else:
-                    edges[key] = flow
+                key = (su, sv)
+                raw_flows[key] = raw_flows.get(key, 0.0) + flow
             
-            # Remove zero-flow edges
-            edges = {k: v for k, v in edges.items() if v > 0}
+            # Pass 2: For each unordered pair, compute net difference and keep only strictly positive edges
+            edges = {}
+            processed_pairs = set()
+            for (u, v), f_uv in raw_flows.items():
+                pair = tuple(sorted([u, v]))
+                if pair in processed_pairs:
+                    continue
+                processed_pairs.add(pair)
+                
+                # Get reverse flow if it exists
+                f_vu = raw_flows.get((v, u), 0.0)
+                
+                # Net flow u->v (keep only strictly positive)
+                net_uv = f_uv - f_vu
+                if net_uv > 0:
+                    edges[(u, v)] = net_uv
+                
+                # Net flow v->u (keep only strictly positive)
+                net_vu = f_vu - f_uv
+                if net_vu > 0:
+                    edges[(v, u)] = net_vu
             
-            # Build undirected neighbor adjacency
-            neighbors = [[] for _ in range(n_nodes)]
+            # Step 3: Build undirected neighbor adjacency for Gauss-Seidel solve
+            neighbors = [[] for _ in range(K)]
             for (u, v) in edges.keys():
                 if u not in neighbors[v]:
                     neighbors[v].append(u)
@@ -3025,15 +3093,15 @@ class TheoremProofs(unittest.TestCase):
                     neighbors[u].append(v)
             
             # Compute divergence b[i] = inflow - outflow
-            b = [0.0] * n_nodes
+            b = [0.0] * K
             for (src, dst), f_net in edges.items():
                 b[src] -= f_net
                 b[dst] += f_net
             
             # Gauss-Seidel solve with anchor phi[0] = 0
-            phi = [0.0] * n_nodes
+            phi = [0.0] * K
             for _ in range(400):
-                for i in range(1, n_nodes):  # Skip anchor node 0
+                for i in range(1, K):  # Skip anchor node 0
                     deg = len(neighbors[i])
                     if deg == 0:
                         phi[i] = 0.0
@@ -3049,38 +3117,70 @@ class TheoremProofs(unittest.TestCase):
                 grad = phi[dst] - phi[src]
                 v_acyc += max(0.0, min(f_net, grad))
             
-            return phi, v_acyc
+            return K, phi, v_acyc
 
-        # Test case 1: Single super-node (all chains contract to one EOA)
-        # With 1 node, all edges are self-loops and get skipped, so v_acyc = 0
-        phi_single, v_acyc_single = solve_quotient_hodge(1, [(0, 0, cycle_usd)])
-        self.assertEqual(v_acyc_single, v["expected_v_acyc_usd"],
-                         "Single super-node: acyclic flow must be 0.0")
-
-        # Test case 2: 3 distinct nodes in cycle 0->1->2->0 with equal flows
-        edges_cycle = [(0, 1, cycle_usd), (1, 2, cycle_usd), (2, 0, cycle_usd)]
-        phi_cycle, v_acyc_cycle = solve_quotient_hodge(3, edges_cycle)
+        # Test case (a): 3 CAIP-10 nodes across v["chains"] sharing one pure-EOA address
+        # Cycle 0->1->2->0 of cycle_usd contracts to K == 1 and v_acyc == 0.0
+        chains = v["chains"]
+        shared_eoa_addr = "0x" + "ab" * 20  # Shared pure-EOA address across all chains
+        caip_nodes_a = [
+            (f"{chains[0]}:tx1:{shared_eoa_addr}", True),
+            (f"{chains[1]}:tx2:{shared_eoa_addr}", True),
+            (f"{chains[2]}:tx3:{shared_eoa_addr}", True),
+        ]
+        edges_cycle_a = [(0, 1, cycle_usd), (1, 2, cycle_usd), (2, 0, cycle_usd)]
         
-        # For a balanced cycle, potentials should be near zero
+        K_a, phi_a, v_acyc_a = solve_quotient_hodge(caip_nodes_a, edges_cycle_a)
+        self.assertEqual(K_a, 1, "Case (a): 3 CAIP-10 nodes with shared EOA must contract to K == 1")
+        self.assertAlmostEqual(v_acyc_a, v["expected_v_acyc_usd"], places=9,
+                               msg="Case (a): acyclic flow must be 0.0 after DSU contraction")
+
+        # Test case (b): 2 distinct pure-EOA CAIP-10 nodes with anti-parallel edges 0->1 and 1->0
+        # Yields K == 2 and v_acyc == 0.0
+        distinct_addr_0 = "0x" + "11" * 20
+        distinct_addr_1 = "0x" + "22" * 20
+        caip_nodes_b = [
+            (f"{chains[0]}:tx1:{distinct_addr_0}", True),
+            (f"{chains[1]}:tx2:{distinct_addr_1}", True),
+        ]
+        edges_anti_parallel = [(0, 1, cycle_usd), (1, 0, cycle_usd)]
+        
+        K_b, phi_b, v_acyc_b = solve_quotient_hodge(caip_nodes_b, edges_anti_parallel)
+        self.assertEqual(K_b, 2, "Case (b): 2 distinct pure-EOA nodes must yield K == 2")
+        self.assertAlmostEqual(v_acyc_b, v["expected_v_acyc_usd"], places=9,
+                               msg="Case (b): anti-parallel edges cancel to v_acyc == 0.0")
+
+        # Test case (c): 3 distinct pure-EOA CAIP-10 nodes in cycle 0->1->2->0
+        # Yields K == 3, all phi[i] almostEqual 0.0 (places=9), and v_acyc == 0.0
+        caip_nodes_c = [
+            (f"{chains[0]}:tx1:{distinct_addr_0}", True),
+            (f"{chains[1]}:tx2:{distinct_addr_1}", True),
+            (f"{chains[2]}:tx3:" + "0x" + "33" * 20, True),
+        ]
+        edges_cycle_c = [(0, 1, cycle_usd), (1, 2, cycle_usd), (2, 0, cycle_usd)]
+        
+        K_c, phi_c, v_acyc_c = solve_quotient_hodge(caip_nodes_c, edges_cycle_c)
+        self.assertEqual(K_c, 3, "Case (c): 3 distinct pure-EOA nodes must yield K == 3")
         for i in range(3):
-            self.assertAlmostEqual(phi_cycle[i], 0.0, places=9,
-                                   msg=f"Node {i} potential should be ~0.0 in balanced cycle")
-        
-        self.assertEqual(v_acyc_cycle, v["expected_v_acyc_usd"],
-                         "Three-node cycle: acyclic flow must be 0.0")
+            self.assertAlmostEqual(phi_c[i], 0.0, places=9,
+                                   msg=f"Case (c): Node {i} potential should be ~0.0 in balanced cycle")
+        self.assertAlmostEqual(v_acyc_c, v["expected_v_acyc_usd"], places=9,
+                               msg="Case (c): acyclic flow must be 0.0 for balanced cycle")
 
-        # Test case 3: Two nodes with single acyclic edge 0->1
-        edges_acyclic = [(0, 1, cycle_usd)]
-        phi_acyclic, v_acyc_acyclic = solve_quotient_hodge(2, edges_acyclic)
+        # Test case (d): 2 distinct pure-EOA CAIP-10 nodes with honest edge 0->1
+        # Yields K == 2, phi[1] almostEqual cycle_usd (places=6), and v_acyc almostEqual cycle_usd (places=6)
+        caip_nodes_d = [
+            (f"{chains[0]}:tx1:{distinct_addr_0}", True),
+            (f"{chains[1]}:tx2:{distinct_addr_1}", True),
+        ]
+        edges_honest = [(0, 1, cycle_usd)]
         
-        # For a single edge, the potential difference should drive the flow
-        # phi[1] - phi[0] should be such that min(cycle_usd, phi[1]-phi[0]) = cycle_usd
-        # This means phi[1] >= cycle_usd (assuming phi[0] = 0 as anchor)
-        self.assertGreaterEqual(phi_acyclic[1], cycle_usd - 1e-9,
-                                "Two-node acyclic: potential at node 1 should be >= cycle_usd")
-        
-        self.assertAlmostEqual(v_acyc_acyclic, cycle_usd, places=6,
-                               msg="Two-node acyclic edge: flow should equal cycle_usd")
+        K_d, phi_d, v_acyc_d = solve_quotient_hodge(caip_nodes_d, edges_honest)
+        self.assertEqual(K_d, 2, "Case (d): 2 distinct pure-EOA nodes must yield K == 2")
+        self.assertAlmostEqual(phi_d[1], cycle_usd, places=6,
+                               msg="Case (d): phi[1] should equal cycle_usd for single honest edge")
+        self.assertAlmostEqual(v_acyc_d, cycle_usd, places=6,
+                               msg="Case (d): acyclic flow should equal cycle_usd for single honest edge")
 
     def test_48_t17_2_economic_hill_dust_vs_honest_commerce(self):
         """T17.2 Economic Flow Hill Subadditivity: dust spam vs honest commerce efficiency."""
