@@ -142,7 +142,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 ## Safe Harbor & Non-Investment Disclosure (2026 CLARITY Act & World App Store)
 
-Phase-1 Proof-of-Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
+Phase-1 Proof of Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
 
 ## Wave DM-1 Mathematical Extensions (T6, T7 & 30 Stdlib Proofs)
 
@@ -156,7 +156,7 @@ Dual pool notation reconciliation: v3.3 base coalitional Shapley envelope [40, 3
 ## Wave DM-2 Mathematical Extensions (T8, T9 & 34 Stdlib Proofs)
 
 ### Theorem T8: Commitment-Bound Pseudonymous PoC Attribution & Front-Running Impossibility
-A `sha256` commitment scheme over the prefix `TANDAPOC_CLAIM_SECRET_V1` and a 256-bit secret binds pseudonymous Proof-of-Contribution attribution off-chain, so no adversary can front-run a claim: every wrong preimage (empty body, missing secret, wrong prefix, swapped secret) produces verdict `REJECT` and exactly `0` wei of attributed reward (`front_run_gain_wei == 0`). Stage-0 queue weight is `0`, immediate HBS points are `0`, and `0` PII bytes ever touch chain or Git. Claims settle through the `TANDAPOC_CLAIM_V1` voucher with a `30`-day TTL. Lane 1B keeps disjoint Scout, Healer, and Evaluator lineage at `25/60/15` percent inside a `24`-hour open sniper window; self-heal collapses to Lane 1A, making sockpuppet scouting strictly negative-EV above `25` percent snipe probability.
+A `sha256` commitment scheme over the prefix `TANDAPOC_CLAIM_SECRET_V1` and a 256-bit secret binds pseudonymous Proof of Contribution attribution off-chain, so no adversary can front-run a claim: every wrong preimage (empty body, missing secret, wrong prefix, swapped secret) produces verdict `REJECT` and exactly `0` wei of attributed reward (`front_run_gain_wei == 0`). Stage-0 queue weight is `0`, immediate HBS points are `0`, and `0` PII bytes ever touch chain or Git. Claims settle through the `TANDAPOC_CLAIM_V1` voucher with a `30`-day TTL. Lane 1B keeps disjoint Scout, Healer, and Evaluator lineage at `25/60/15` percent inside a `24`-hour open sniper window; self-heal collapses to Lane 1A, making sockpuppet scouting strictly negative-EV above `25` percent snipe probability.
 
 ### Theorem T9: 104-Epoch Coupled Dynamic Equilibrium & Pure uint256 Conservation
 Under the adaptive burst-and-starve cartel regime across `104` epochs, Pool-1 six-stage weights (`w_0 = [0.06, 0.08, 0.38, 0.14, 0.12, 0.22]`) stay on the simplex (sum == 1) with per-epoch slew clamped to `|dw| <= 0.05`. The coupled vault identity conserves pure uint256 wei exactly: `TandaRiverVault_wei = 32,340,000e18` plus `POLVault_wei = 660,000e18` equals the `33,000,000e18` fixed cap with `drift_wei_every_epoch == 0`. When `I_alive_in_main == 0`, heritage revocation routes to vault burn and produces `0` wei. The seeded Monte Carlo adversarial gauntlet (7 regimes, 500 trials per regime, seed `20270118`) records `0` total breaches: sybil swarm split, directed wash rings, Pool-1 flood, whale injection, cartel slashing, commitment front-run, and T9 burst-and-starve.
@@ -211,7 +211,7 @@ For any payment request `R` with counterparty `A'`, if `A'` is in state `Quarant
 ### Non-Custodial Escrow Model
 Tanda implements a strictly non-custodial escrow model with the following structural guarantees:
 
-1. **Zero Custody Fee**: `fee_bps = 0` (no intermediary fee extraction).
+1. **Zero Protocol Fee**: `fee_bps = 0` (no intermediary fee extraction).
 
 2. **Zero Key Control**: Users retain full private key control; no admin key sweep capability exists in the protocol.
 
@@ -264,8 +264,8 @@ Falsification soak now spans **46 stdlib numerical proofs** across T1 to T16 (10
 
 ## Section 4
 3. Dual-Crown Architecture & Five Constitutional Ethical Axioms
-TandaHBS enforces a hard architectural partition between settlement custody and behavioral trust intelligence:
-Non-Custodial Escrow Custody (TandaRouter / TandaBillFactory / TandaBillV2 on World Chain 480): Holds user USDC/WLD solely inside deterministic 45 B minimal bill clones using single-use bounded PERMIT2 transfers (MAX_TTL = 300 s), pull-based settlement claims (claimSettlement()), and permissionless 72h exit (refundExpired()). Neither admins nor router code hold arbitrary sweep privileges over user escrow principal.
+TandaHBS enforces a hard architectural partition between non-custodial settlement and behavioral trust intelligence:
+Non-Custodial Escrow Settlement (TandaRouter / TandaBillFactory / TandaBillV2 on World Chain 480): Holds user USDC/WLD solely inside deterministic 45 B minimal bill clones using single-use bounded PERMIT2 transfers (MAX_TTL = 300 s), pull-based settlement claims (claimSettlement()), and permissionless 72h exit (refundExpired()). Neither admins nor router code hold arbitrary sweep privileges over user escrow principal.
 Sovereign Behavioral Trust Oracle (TandaHBS): Synthesizes read-only cross-chain hygiene (Part I) and verifiable World Chain cooperative escrow reliability (Part II) under deterministic scoring and AI-verified calibration (human_score_override_possible = false, paid_boosts_possible = false).
 The Five Ethical Axioms
 Axiom 1, Honest Weights & Measures: Standing improves monotonically only with verifiable, net-settled, arm's-length cooperative work, never with passive wallet balances, circular washes, or consecutive-day login hooks.
