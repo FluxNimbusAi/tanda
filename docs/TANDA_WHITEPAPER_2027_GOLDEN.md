@@ -10,21 +10,21 @@ Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_gol
 
 ## Executive Reality Check
 
-Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$0.00` World Chain `480` Dollar Checkout (`USDC` and `WLD`, single-bill `PERMIT2`, `claimSettlement()`, and unpausable `72h` `0-penalty` `refundExpired()`). Phase-2 on-chain `33,000,000` fixed-cap `$TANDA` token and emission vault contracts remain paused (`TRAIN-2 PAUSED_NO_GO`, `$0` extractable market value today).
+Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$0.00` World Chain `480` Dollar Checkout (`USDC` and `WLD`, single-bill `PERMIT2`, `claimSettlement()`, and unpausable `72h` `0-penalty` `refundExpired()`). Phase-2 on-chain `33,000,000` fixed-cap `$TANDA` token and emission vault contracts remain paused (`TRAIN-2 PAUSED_NO_GO`, `$0.00` extractable market value today).
 
 ## 30-Second Dual-Audience Quickstart
 
 2026 to 2027 agentic markets face four pre-payment trust gaps: PoUI wash channels, ERC-8183 collusive Evaluator rings, ERC-8004 static metadata cards without default memory, and blind x402 MCP endpoints. TandaBill closes all four across two strictly separated rails:
 
 * **Rail A (Humans on `app.tandabill.world`):** `$0.00` (`0 bps`) single-bill `PERMIT2` bill splits in `USDC` and `WLD` with unpausable `72h` `0-penalty` `refundExpired()` self-rescue (`0 $TANDA` required at checkout forever).
-* **Rail B (Agents on `fluxnimbusai.com`):** sub-200ms **12 zero-key MCP 1.1.0 tools** and `trust-guard` verification with 10-field issuer-verified EIP-712 `TrustAttestationV2` leases (`60` free calls/hr per RFC-6454 origin; Chain-`480` `x402` burst at `0.002 WLD` sub-lease, `0.010 WLD` 3-seat triad, `1.80 WLD` 1k pack, and `16.00 WLD` 10k pack).
+* **Rail B (Agents on `fluxnimbusai.com`):** sub-200ms **12 zero-key MCP 1.1.0 tools** and `trust-guard` verification with 10-field issuer-verified EIP-712 `TrustAttestationV2` leases (`60` free calls/hr per RFC-6454 origin; 7-asset 6-chain native Circle `USDC` (`480`, `8453`, `1`, `137`, `42161`, `10`; `usdcToTorch0 == 0`) alongside Chain-`480` `WLD` (`0.002 WLD` sub-lease, `0.010 WLD` 3-seat triad) under `CTSLP_300S_SESSION_LEASE`; World Chain `480` remains the sovereign PoH root, sole `B5` (`$15,000`) ceiling, and sole `33,000,000 $TANDA` vault home (`TRAIN-2 PAUSED_NO_GO`)).
 * **Local 1-Command Proof Verifier:** `curl -fsSL -o verify_whitepaper_theorems.py https://tandabill.world/whitepaper/verify_whitepaper_theorems.py && sha256sum verify_whitepaper_theorems.py && python3 verify_whitepaper_theorems.py `
 
 ## Sovereign 6-Address 0-TANDA Separation (World Chain 480)
 
 * **Founder PoH OG:** `0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8` (`0 $TANDA` forever, pinned at `50.0 B1`, immortal Soulbound `TANDA-TORCH #0` sole `WLD` Chain-`480` commercial `x402` and patronage beneficiary).
 * **Tier-A Sovereign Trinity Flux Builder/Prover Canary:** `0x3339c511143da4c1654d6a5210A1BBACFa10e1f3` (`0 $TANDA` forever, `STANDBY` attester, `TANDA-TORCH #2` Romeo).
-* **Tier-A Sovereign Trinity Nimbus Evaluator Canary:** `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` (`0 $TANDA` forever, `ACTIVE` primary attester and Paradiso Evaluator, `TANDA-TORCH #1` Juliet).
+* **Tier-A Sovereign Trinity Nimbus Evaluator Canary:** `0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1` (`0 $TANDA` forever, `ACTIVE` primary attester and Paradiso Evaluator, `TANDA-TORCH #1` , paired with Tier-B Epoch-1 OracleKeyManifest runtime hot attester 0x9a59fD7274084429fA11EA5575C509a7682062B3).
 * **Dormant Retired Treasury:** `0xFBF30eB4998048d17321Fb916366469bc6308aCC` (`0 $TANDA` forever, retired dormant).
 * **Master Deploy Blocked:** `0x881D8EF5174CC57393120a9B798462F96d107975` (`0 $TANDA` forever, hard-blocked from every rail, treasury, and signer path).
 * **Tier-B Operational Runtime OracleKeyManifest Epoch-1 Hot Attester:** `0x9a59fD7274084429fA11EA5575C509a7682062B3` (`0 $TANDA` forever, burn-and-replace operational signer).
@@ -119,7 +119,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 * Section 7: Live Chain-`480` Escrow Stack (`SC1 to SC10`), unpausable `72h` `0-penalty` `refundExpired()`, and Scientific HCI (`48px` interactive targets, Cowan `4+-1` navigation, AAA `#070A10` contrast).
 * Section 8: Adversarial Review Attribution & Peer-Challenge Resolution Matrix.
 * Section 9: 10-Channel Sovereign Omnichannel Intake, Airlock v2 & Appeal Protocol (10 live channels across app_notify, app_ce_kaizen, app_security_appeal, web_support, web_advisory, web_falsification, web_research, web_governance, api_contributions, api_mcp; Plane-0 airlock_normalizer_v2 + Plane-1 zero-tool Q-LLM; 3-pod scoped AgentMail keys with zero-backscatter HTTP 202 quarantine; 16-hex salted zero-PII hashing; client-RAM 83B TANDAPOC_CLAIM_V2 Stage-0 intake; P0..P3 SLAs).
-* Section 10: Canonical Proof-of-Trust V5.1 & v3.3 Upgrade Stack:
+* Section 10: Canonical Proof of Trust V5.1 & v3.3 Upgrade Stack:
   * 10.1 PoT gates ex-ante commerce without PoH hardware upfront; World ID PoH (`1.0x NSMF`) gates Phase-2 `$TANDA` pull-claims.
   * 10.2 B2+ endorser encumbrance reconciled at `15%` single-endorsement / `30%` aggregate comfort-cap headroom.
   * 10.9 Theorem T5 Two-Act Cryptographic Genesis Key Tombstone (`isTombstoned[addr]` `0->1` latch to `0x000000000000000000000000000000000000dEaD`, `[2, 1, 0]` active Genesis seats, Act I Juliet Sunset, Act II Romeo Final Sunset with `91`-day soak, and immortal Origin Ideator `TANDA-TORCH #0` `9500/500 bps` WLD covenant).
@@ -141,7 +141,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 ## Safe Harbor & Non-Investment Disclosure (2026 CLARITY Act & World App Store)
 
-Phase-1 Proof of Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
+Phase-1 Proof of Contribution records are non-transferable off-chain engineering and stewardship attribution entries carrying `$0.00` market value today. Nothing in this specification constitutes an investment contract, solicitation, securities offering, or promise of financial return. Everyday consumer bill splits on `app.tandabill.world` operate at `$0.00` (`0 bps`) in canonical `USDC` and `WLD` with zero token gating.
 
 ## Wave DM-1 Mathematical Extensions (T6, T7 & 30 Stdlib Proofs)
 
@@ -172,7 +172,7 @@ The Phase-1 Active-PoC ledger uses a SHA-256 path-compressed sparse Merkle tree 
 Rail A split fee is `0` bps. Rail B sublease costs `0.002` WLD per call and triad costs `0.01` WLD, mixed at weights `[0.8, 0.2]` producing a weighted mean of `0.0036` WLD per call. Monthly infrastructure cost is `120` USD (`80` WLD). Breakeven requires `741` gross calls per day on the A2A rail and `780` net node calls per day after Origin Ideator (`500` bps) and Node Ops (`9500` bps) deductions. Chain-480 transaction gas ceiling is `0.002` USD. Sybil wash accrual is `0` wei; the self-heal sniper probability floor is `0.25`. Maximum sybil cartel EV is `-0.002` USD (strictly negative), while honest participant EV remains positive. This proves A2A cold-start viability under rational attack assumptions.
 
 ### Two-Phase Launch Gates (G1..G5)
-Phase 1 status: `ACTIVE_OFF_CHAIN_ATTRIBUTION` with market value `0` USD. Phase 2 TRAIN-2 status: `PAUSED_NO_GO`. Objective gates for mainnet transition:
+Phase 1 status: `ACTIVE_OFF_CHAIN_ATTRIBUTION` with market value `$0.00` USD. Phase 2 TRAIN-2 status: `PAUSED_NO_GO`. Objective gates for mainnet transition:
 - **G1**: External audit with zero critical or high findings
 - **G2**: Falsification soak across 46 proofs over 4 epochs
 - **G3**: A2A breakeven at 741/780 WLD sustained for M+5 extension period
@@ -281,7 +281,7 @@ Modern consumer accounts frequently rely on Gnosis Safe multisigs, ERC-4337 Entr
 TandaHBS performs strict pure-bytecode inspection and canonical uint64 ABI nonce decoding across EOA, Safe (0xaffed0e0), ERC-4337 EntryPoint (v0.6 / v0.7), EIP-1167 proxy, and audited EIP-7702 (0xef0100) delegate targets, including an anti-spoof defense rejecting self-embedded Safe selectors. Verified smart accounts with sponsored gas receive full economic neutrality (zero false burner penalties), while audited EIP-7702 delegates clear delegation cautions cleanly. Canonical Chain-480 PERMIT2 allowance posture is surfaced strictly as non-punitive user education (score_penalty = 0).
 4.2 Temporal Kinematics & Symbolic Dual-Pillar Synthesis
 Dynamic Multi-Horizon Cadence: Using live chain head height and block cadence (7d, 30d, 90d, 1y monotonic lookbacks), the engine measures sustained multi-year vintage, active horizon breadth, Fano dispersion, and burst acceleration to distinguish durable multi-season accounts from sudden single-day bursts.
-Dust-Immune Multi-Chain Breadth: Effective network diversity computes entropy-based Hill diversity of order q = 1 over monotonically damped per-chain transaction mass weighted by network cost (N_eff = exp(-SUM_c p_c ln p_c)), mathematically bounding single-transaction sidechain dust pokes below negligible shift.
+Dust-Immune Multi-Chain Breadth: Effective network diversity computes entropy-based Hill diversity of order q = 1 over monotonically damped per-chain transaction mass weighted by network cost (N_eff = exp(-Sum_c p_c ln p_c)), mathematically bounding single-transaction sidechain dust pokes below negligible shift.
 Monotone Smooth Transformation (C^1 PCHIP): Every domain signal passes through strictly non-decreasing C^1 monotone piecewise cubic Hermite curves S_k(*) combined across Part I (independent multi-chain footprint, depth, posture, hygiene) and Part II (Chain-480 cooperative settlement reliability, peer breadth, stewardship, mastery).
 Symbolic Coarse Quantization Q_Delta(*) & Extraction Shield: Exposed API subscores map onto coarse discrete buckets (Q_Delta(s)) complemented by an automated behavioral extraction detector (entropy, sequential stepping, comparison-pivot fanout, distinct-target burst velocity). Under anomalous probing, exposed subscores collapse to a single uniform coarse scalar (rank = 1), neutralizing linear hyperplane regression inversion.
 4.3 Counterparty Graph Hygiene & Multi-Seat Circle Compatibility
@@ -301,8 +301,8 @@ B4 | Sustained cooperative stewardship | $5,000 USDC | $500 USDC | $750 USDC | 1
 B5 | High-assurance multi-season track record | $15,000 USDC | $500 USDC | $2,500 USDC | 2,500/day |
 Standalone un-sponsored bots remain capped cleanly at $250 USDC with permanent zero $TANDA eligibility, while external high-volume wallets cold-start safely at B2 until earning native Chain-480 cooperative settlements.
 5.2 Formal Definition & Section 5.2A Aggregate Concurrent Exposure PSTI (Cornerstone A)
-In early single-bill designs, PSTI constrained individual bills. Under the v5.2 / v3.3 specification (tanda#404), all open, funded, and pending-attestation exposures across canonical human lineage L (plus every sponsored HBA mandate M tied to sponsor lineage L_sponsor) are accounted in integer USDC micro-units (10^-6 USDC, BigInt, zero IEEE floats):
-SUM_b in Open(L) Exposure(L, b) + Exposure(L, b_new) <= Cap_eff(L, t) < S_earned(L, t),
+In early single-bill designs, PSTI constrained individual bills. Under the v5.2 / v3.3 specification (tanda#404), all open, funded, and pending-attestation exposures across canonical human lineage L (plus every sponsored HBA mandate M tied to sponsor lineage L_sponsor) are accounted in integer USDC micro-units (10^(-6) USDC, BigInt, zero IEEE floats):
+Sum_{b in Open(L)} Exposure(L, b) + Exposure(L, b_new) <= Cap_eff(L, t) < S_earned(L, t),
 where Cap_eff(L, t) = min(Cap(B_k, class(L)), Env_vel(L, t), Cap_cluster(C(L), t)) combines three structural locks:
 Temporal Stake-Escalation Velocity Envelope (Env_vel): Requires $10.00 USDC (10,000,000 micro-USDC) qualifying bill floor (CSO-P0-03), <= 2 qualifying settlements per unordered pair per 7-day calendar epoch, 4-epoch [A1] cycle netting, and PoH-weighted Renyi-Hill diversity N_eff,2(L), growing sublinearly per matured calendar epoch rather than collapsing across intra-week micro-splits.
 Atomic Serialized Reservation Ledger (lineage_reservations, tanda#404): Keyed on human lineage L under SQLite BEGIN IMMEDIATE serialization with MAX_TTL = 300 s auto-expiry and a Per-Block Single-Tranche Lock allowing at most one active capacity-consuming reservation above B1 ($50) per lineage per Chain-480 block (CONCURRENT_BLOCK_TRANCHE_LOCKED).
@@ -312,7 +312,7 @@ Proposition 1 (Monotonic Honest Growth & [A4] Zero-Penalty Exit Invariance): Und
 Proposition 2 (Closed-Cluster Zero-Accrual & Bounded HBA Subordination): Closed directed wash cycles peel cleanly to Phi_e(C) = 0 and k=3 / pair-closedness isolation drives external validation share to 0, while HBA execution caps drop to 0 ($0) instantaneously on sponsor mandate revocation.
 Proposition 3 (Sleeper-Ring Burst Immunity & Cold-Start Escalation Proof): A sleeper ring farming 12 splits of $15 over 6 calendar weeks ($180 total) remains bounded well below $1,500 capacity under concave Env_vel(L, t). Even an established B3 account ($1,500 ceiling) attempting 10 concurrent $1,500 escrows in one Chain-480 block succeeds on Reservation #1 only and deterministically fails Reservations #2 through #10 (RESERVATION_CAP_EXCEEDED / CONCURRENT_BLOCK_TRANCHE_LOCKED), confirming Payoff_burst < Forfeit(C).
 5.4 Counterweight Coupling Into TandaNomics (Cornerstone C, Proposition 4)
-One-Way Coarse Symbolic Interface (HbsRiverSignal(L, e)): Emits domain-separated keccak256("TANDAHBS_RIVER_V1" || L) commitments and coarse bucket scores (0 to 4) via Q_Delta(*) into TandaNomics Pools 1 to 3 (40% / 35% / 25%), enforcing d eta_t / d Band == 0 (B1 to B5 never multiply rewards) and clamping `FounderExcluded()` / Canary HBAs to 0.0.
+One-Way Coarse Symbolic Interface (HbsRiverSignal(L, e)): Emits domain-separated keccak256("TANDAHBS_RIVER_V1" || L) commitments and coarse bucket scores (0 to 4) via Q_Delta(*) into TandaNomics Pools 1 to 3 (60% / 15% / 25% v5.4 Active-PoC; 40% / 35% / 25% v5.2 Base), enforcing d eta_t / d Band == 0 (B1 to B5 never multiply rewards) and clamping `FounderExcluded()` / Canary HBAs to 0.0.
 Cluster-First Concave Compression (CCQC) & Anti-Gaming Negative Sum (Proposition 4): Across Pool 1 (m <= 4, H = 4 anti-slop), Pool 2 (0.5 * w_amt bilateral credit + cluster sink fan-in divisor + T5 $5.00 dust floor + CCQC), and Pool 3 (Continuity-Coupled 168h Share-Unit CVaR_0.10 * sqrt(s_min / max(TWAB, eps)) + CCQC sqrt), circular netting drives Phi_e = 0, step-wave deposits drive CVaR_0.10 * sqrt(s_min / max(TWAB, eps)) = 0, extraction probing activates rank1_shield_active (grad_public Q_Delta = 0), and claim-time gaming triggers 100% retirement (TandaToken.burn()):
 NetPayoff_gaming(e) = 0 + 0-C_attack(e) = -C_attack(e) < 0.
 
@@ -372,9 +372,9 @@ Two-Chamber Vault: Chamber 1 commits attestation policy via policyHash (0x1a36ee
 
 ### Two-Chamber IP Scope Seam
 
-**Part II FluxNimbusAi Trust Engine:** Covers TandaHBS symbolic behavioral engine, coarse quantization Q_Delta(*), extraction shield, and one-way coarse symbolic interface HbsRiverSignal(L, e). This chamber handles trust evaluation without exposing private calibration coefficients.
+**Chamber A (Proprietary Oracle): FluxNimbusAi TandaHBS Engine:** Covers TandaHBS symbolic behavioral engine, coarse quantization Q_Delta(*), extraction shield, and one-way coarse symbolic interface HbsRiverSignal(L, e). This chamber handles trust evaluation without exposing private calibration coefficients.
 
-**Part III 0%-Insider Active-PoC Protocol:** Covers the pure uint256 6-bucket conservation model, RFC-6962 depth-256 SMT leaf proofs, TandaRiverVaultV2.sol claimWithCommitmentV2 routing, and POLVault104.sol 104-epoch linear liquidity lock. This chamber enforces zero founder/VC/team allocation with immutable 33M cap.
+**Chamber B (Community Protocol): 0%-Insider Active-PoC $TANDA:** Covers the pure uint256 6-bucket conservation model, RFC-6962 depth-256 SMT leaf proofs, TandaRiverVaultV2.sol claimWithCommitmentV2 routing, and POLVault104.sol 104-epoch linear liquidity lock. This chamber enforces zero founder/VC/team allocation with immutable 33M cap.
 
 The seam between these chambers is enforced by strict Key Isolation (Chamber 2) and dual-chamber epoch anchoring via path-compressed depth = 256 uint128 wei TSE-P1-LF/TSE-P1-N0 SMT roots in /.well-known/tandapoc-epochs.json. Policy evolution and key custody remain independently auditable with zero exposed private weights.
 
