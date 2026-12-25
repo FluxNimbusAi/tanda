@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Standalone stdlib theorem verifier for TANDA WhitePaper v3.4 (46 stdlib proofs across T1 to T16).
+"""Standalone stdlib theorem verifier for TANDA WhitePaper v3.6 (50 stdlib proofs across T1 to T17).
 
 Zero pip dependencies, zero network calls. Runs identically from disk or via:
   curl -fsSL https://tandabill.world/whitepaper/verify_whitepaper_theorems.py | python3
 Pinned upstream commit: FluxNimbusAi/tanda@46cb41729e58
 Suite: 27 numerical proofs across T1 to T7, AV-SBCC, Lane 1A/1B, Red-Queen, depth-256 uint128 wei SMT, Law S0, Two-Act Genesis Key Tombstone, Origin Ideator WLD Covenant, Wave-2 forgetting/canary, sliding straddle + concave AV-SBCC, and unified PoT x PoC v5.4 8-link chain.
 """
+from __future__ import annotations
+
 import hashlib
 import json
 import math
@@ -14,6 +16,7 @@ import sys
 import time
 import unicodedata
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 EMBEDDED_VECTORS_JSON = r'''{
