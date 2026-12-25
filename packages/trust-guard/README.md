@@ -210,3 +210,15 @@ The repo root ships a `context7.json` discovery manifest that points Context7 at
 npm install
 npm test   # node --test, ethers v6
 ```
+
+## Whitepaper Alignment & Installation
+
+This package is synchronized with **Whitepaper v3.6** (17 Theorems, 50/50 Proofs, 6-chain 7-asset x402 integration). 
+
+For installation, we currently support a verified GitHub tarball fallback via local cloning and packing:
+```bash
+git clone https://github.com/FluxNimbusAi/tanda.git
+npm pack ./tanda/packages/trust-guard
+```
+
+Future releases will be available directly from npmjs.org.

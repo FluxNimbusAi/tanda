@@ -12,7 +12,7 @@
  * - verifyRfc9421PostageRequest(): Ed25519 verification
  */
 
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Content-Digest helpers (RFC 9421 §3.3)
@@ -285,15 +285,12 @@ export async function signRfc9421PostageRequest({ signatureBase, privateKey }) {
  * @returns {boolean} True if signature is valid
  */
 export function verifyRfc9421PostageRequest({ signatureBase, publicKey, signature }) {
-  // Dynamic import to avoid top-level await issues
-  const { verify } = require("node:crypto");
-  
   const keyObject = Buffer.from(publicKey);
   const message = Buffer.from(signatureBase, "utf8");
   const sigBuffer = Buffer.from(signature, "base64");
-  
+
   try {
-    return verify(null, message, keyObject, sigBuffer);
+    return cryptoVerify(null, message, keyObject, sigBuffer);
   } catch (err) {
     // Invalid key format or other crypto error
     return false;
