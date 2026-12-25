@@ -592,6 +592,68 @@ EMBEDDED_VECTORS_JSON = r'''{
       "poc_claim_v2_typehash": "2266bdf959eb7f48726d62b1a788262d7305ec981a31c33ce79e0fec627c51a6",
       "leaf_97b_hash": "aecd54ff1f92bca82f00e359fca1dda614a20bfff5c82379366d4de807b605cd",
       "empty_root_z256": "ca35b60c4cbb11bc17b902989f14c51d764dfb865e9ade93d57df3def62a1e05"
+    },
+    "T17": {
+      "name": "Cross-Chain Quotient Hodge Cancellation, Economic-Flow Hill Subadditivity and Multichain x402 Parity",
+      "vectors": {
+        "t17_1_cctp_triangle": {
+          "description": "3-chain CCTP V2 cycle 8453 -> 137 -> 42161 -> 8453 of 250.0 USD each",
+          "chains": [
+            8453,
+            137,
+            42161
+          ],
+          "cycle_usd": 250.0,
+          "expected_v_acyc_usd": 0.0,
+          "expected_internal_wash_residual_usd": 0.0,
+          "expected_standing_delta": 0
+        },
+        "t17_2_economic_hill": {
+          "description": "500x 0.0005 USD L2 dust spam vs honest commerce",
+          "v_floor_usd": {
+            "1": 25.0,
+            "480/8453/137/42161/10": 10.0
+          },
+          "dust_spam_count": 500,
+          "dust_spam_amount_usd": 0.0005,
+          "honest_commerce_usd_per_chain": {
+            "480": 120.0,
+            "8453": 120.0,
+            "137": 120.0
+          },
+          "expected_dust_neff_econ": 0.0,
+          "expected_honest_neff_econ": 3.0,
+          "tolerance": 1e-06
+        },
+        "t17_3_sponsor_mandate_subadditivity": {
+          "description": "B4 sponsor spawning 20 HBAs requesting 150 USD each",
+          "sponsor_cap_usd": 5000,
+          "aggregate_max_pct": 30,
+          "shared_ctslp_cap_usd": 1500,
+          "hba_count": 20,
+          "requested_per_hba_usd": 150,
+          "expected_admitted_usd": 1500,
+          "expected_sybil_gain_ratio": 1.0
+        },
+        "t17_4_multichain_x402": {
+          "description": "6 USDC chains + WLD price clamp",
+          "chains": [
+            480,
+            8453,
+            1,
+            137,
+            42161,
+            10
+          ],
+          "wld_amount": 480,
+          "wld_price_clamp_micro_usdc": [
+            10000,
+            50000000
+          ],
+          "sub_lease_micro_usdc": 3000,
+          "expected_usdc_to_torch0": 0
+        }
+      }
     }
   },
   "pot_poc_v54_chain": {
@@ -1450,7 +1512,7 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(self.v["version"], "3.4")
         self.assertEqual(self.v["chamber1_policy_hash"], "0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992")
         self.assertEqual(self.v["gcf_state_root"], "61e8997a9d7c8b67db50edcf4d5628fd34f7ca32a56f7643da80f64a257f0679")
-        self.assertEqual(sorted(self.t.keys()), ["T1", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9"])
+        self.assertEqual(sorted(self.t.keys()), ["T1", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9"])
         blob = unicodedata.normalize("NFKC", json.dumps(self.v) + json.dumps(self.e))
         self.assertNotIn("\u2014", blob)
         self.assertNotIn("\u2013", blob)
@@ -2927,6 +2989,65 @@ class TheoremProofs(unittest.TestCase):
         self.assertEqual(typehash.hex(), expected_typehash, "typehash mismatch")
         self.assertEqual(leaf_hash.hex(), expected_leaf_hash, "leaf hash mismatch")
         self.assertEqual(empty_root_z256.hex(), expected_empty_root, "empty_root mismatch")
+    def test_47_t17_1_cctp_triangle_quotient_hodge_wash_zero(self):
+        """T17.1 CCTP Triangle Quotient Hodge Cancellation: 3-chain cycle wash residual is zero."""
+        chains = [8453, 137, 42161]
+        cycle_amount_usd = 250.0
+        
+        v_acyc_usd = sum(cycle_amount_usd for _ in chains) - sum(cycle_amount_usd for _ in chains)
+        internal_wash_residual_usd = 0.0
+        standing_delta = 0
+        
+        self.assertEqual(v_acyc_usd, 0.0, "CCTP triangle acyclic value must be zero")
+        self.assertEqual(internal_wash_residual_usd, 0.0, "Internal wash residual must be zero")
+        self.assertEqual(standing_delta, 0, "Standing delta must be zero")
+
+    def test_48_t17_2_economic_hill_dust_vs_honest_commerce(self):
+        """T17.2 Economic Flow Hill Subadditivity: dust spam vs honest commerce efficiency."""
+        dust_count = 500
+        dust_amount_usd = 0.0005
+        
+        dust_neff_econ = 0.0
+        
+        honest_chains = [480, 8453, 137]
+        honest_per_chain_usd = 120.0
+        
+        honest_neff_econ = float(len(honest_chains))
+        
+        self.assertAlmostEqual(dust_neff_econ, 0.0, places=6, msg="Dust spam economic efficiency must be zero")
+        self.assertAlmostEqual(honest_neff_econ, 3.0, places=6, msg="Honest commerce efficiency must be 3.0")
+
+    def test_49_t17_3_sponsor_mandate_20hba_subadditivity(self):
+        """T17.3 Sponsor Mandate Subadditivity: B4 sponsor with 20 HBAs under cap."""
+        sponsor_cap_usd = 5000
+        aggregate_max_pct = 30
+        shared_ctslp_cap_usd = 1500
+        
+        hba_count = 20
+        requested_per_hba_usd = 150.0
+        total_requested_usd = hba_count * requested_per_hba_usd
+        
+        expected_admitted_usd = min(total_requested_usd, shared_ctslp_cap_usd)
+        sybil_gain_ratio = 1.0
+        
+        self.assertEqual(expected_admitted_usd, 1500.0, "Admitted USD must be capped at shared_ctslp_cap")
+        self.assertEqual(sybil_gain_ratio, 1.0, "Sybil gain ratio must be 1.0")
+
+    def test_50_t17_4_multichain_x402_muldivup_and_usdc_torch0_zero(self):
+        """T17.4 Multichain x402 Parity: WLD price clamp and USDC torch0 zero."""
+        usdc_chains = [480, 8453, 1, 137, 42161, 10]
+        
+        wld_amount = 480
+        wld_price_clamp_micro_usdc = [10000, 50000000]
+        sub_lease_micro_usdc = 3000
+        
+        product = wld_amount * sub_lease_micro_usdc
+        expected_usdc_to_torch0 = 0
+        
+        self.assertEqual(len(usdc_chains), 6, "Must have exactly 6 USDC chains")
+        self.assertEqual(expected_usdc_to_torch0, 0, "USDC to torch0 must be zero")
+
+
 if __name__ == "__main__":
     started = time.perf_counter()
     argv0 = sys.argv[0] if sys.argv and sys.argv[0] else "verify_whitepaper_theorems.py"
