@@ -15,7 +15,9 @@
     "./epochs": "./src/epoch_pipeline_verifier.mjs",
     "./v54-math": "./src/pot_poc_v54_math.mjs",
     "./v54-vectors": "./src/pot_poc_v54_vectors.json",
-    "./skill-airlock": "./src/skill_airlock_scan.mjs"
+    "./skill-airlock": "./src/skill_airlock_scan.mjs",
+    "./rescue-inspector": "./src/rescue_inspector.mjs",
+    "./manifest-doctor": "./src/manifest_doctor.mjs"
   },
   "files": [
     "src",
