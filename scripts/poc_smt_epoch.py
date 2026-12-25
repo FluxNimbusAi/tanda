@@ -782,6 +782,7 @@ def build_rfc6962_epoch_manifest(
 # Stage-2 leaf origin taxonomy (card t_9d122802-partA).
 LEAF_ORIGIN_SYNTHETIC = "synthetic_genesis_sample"
 LEAF_ORIGIN_COMMUNITY = "verified_community_poc"
+LEAF_ORIGIN_DOGFOOD = "internal_swarm_dogfood"
 
 
 def compile_stage2_epoch_manifest(
@@ -800,7 +801,7 @@ def compile_stage2_epoch_manifest(
     and verified_community_count in the output.
     """
     # Validate default_leaf_origin before hashing.
-    if default_leaf_origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY):
+    if default_leaf_origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY, LEAF_ORIGIN_DOGFOOD):
         raise ValueError(f"invalid default_leaf_origin: {default_leaf_origin}")
 
     # Build the base manifest using the existing function (preserves all guards).
@@ -813,21 +814,33 @@ def compile_stage2_epoch_manifest(
     synthetic_count = 0
     community_count = 0
 
-    for i, leaf_entry in enumerate(leaves):
-        # Determine origin: use per-leaf if present, else default.
+    # Map each input leaf's claim_commitment (lowercased) to its validated leaf_origin.
+    # This fixes the ordering bug: base_manifest['leaves'] are sorted ascending by 
+    # int(claim_commitment, 16), so we must match by commitment, not index.
+    origin_by_commitment: Dict[str, str] = {}
+    for leaf_entry in leaves:
+        claim_hex = leaf_entry.get("claim_commitment", "").lower()
         origin = leaf_entry.get("leaf_origin", default_leaf_origin)
         
-        # Validate against the two constants.
-        if origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY):
-            raise ValueError(f"invalid leaf_origin for entry {i}: {origin}")
+        # Validate against the three constants.
+        if origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY, LEAF_ORIGIN_DOGFOOD):
+            raise ValueError(f"invalid leaf_origin for claim {claim_hex}: {origin}")
+        
+        origin_by_commitment[claim_hex] = origin
 
+    # Now iterate over base_manifest['leaves'] (which are sorted) and attach origins.
+    dogfood_count = 0
+    for base_leaf in base_manifest["leaves"]:
+        claim_hex = base_leaf["claim_commitment"].lower()
+        origin = origin_by_commitment.get(claim_hex, default_leaf_origin)
+        
         if origin == LEAF_ORIGIN_SYNTHETIC:
             synthetic_count += 1
+        elif origin == LEAF_ORIGIN_DOGFOOD:
+            dogfood_count += 1
         else:
             community_count += 1
 
-        # Copy the base manifest's leaf data and add origin.
-        base_leaf = base_manifest["leaves"][i]
         annotated_leaves.append({
             "claim_commitment": base_leaf["claim_commitment"],
             "leaf_hash": base_leaf["leaf_hash"],
@@ -841,6 +854,11 @@ def compile_stage2_epoch_manifest(
     result["leaves"] = annotated_leaves
     result["synthetic_sample_count"] = synthetic_count
     result["verified_community_count"] = community_count
+    result["internal_dogfood_count"] = dogfood_count
+    
+    # Emit genesis_zero_pin_burn when internal_dogfood_count > 0 or vault is in SIX_ZERO_PINNED_ADDRESSES.
+    if dogfood_count > 0 or vault_address.lower() in SIX_ZERO_PINNED_ADDRESSES:
+        result["genesis_zero_pin_burn"] = "0_claimable"
     
     return result
 
@@ -974,7 +992,38 @@ def self_test_rfc6962_smt() -> None:
     )
     assert not bad, "Tampered RFC6962 root should fail verification"
 
-    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip).")
+    # Test LEAF_ORIGIN_DOGFOOD with unsorted input leaves for order-safe mapping.
+    # Create unsorted leaves with mixed origins including DOGFOOD.
+    dogfood_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "ff" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_DOGFOOD},
+        {"claim_commitment": "0x" + "11" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_SYNTHETIC},
+        {"claim_commitment": "0x" + "aa" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_DOGFOOD},
+    ]
+    # Use a non-pinned vault address to avoid zero-pin interference.
+    test_vault = "0x1234567890123456789012345678901234567890"
+    dogfood_manifest = compile_stage2_epoch_manifest(
+        99, test_vault, dogfood_leaves, chain_id=480, default_leaf_origin=LEAF_ORIGIN_SYNTHETIC
+    )
+    
+    # Verify order-safe mapping: leaves should be sorted by claim_commitment.
+    sorted_commits = sorted([l["claim_commitment"].lower() for l in dogfood_manifest["leaves"]])
+    actual_commits = [l["claim_commitment"].lower() for l in dogfood_manifest["leaves"]]
+    assert sorted_commits == actual_commits, f"Leaves not sorted: {actual_commits}"
+    
+    # Verify internal_dogfood_count == 1 (we have 2 DOGFOOD leaves but need to check the logic)
+    # Actually we have 2 DOGFOOD leaves in the test, so count should be 2.
+    assert dogfood_manifest["internal_dogfood_count"] == 2, f"Expected internal_dogfood_count=2, got {dogfood_manifest['internal_dogfood_count']}"
+    
+    # Verify genesis_zero_pin_burn is emitted when dogfood_count > 0.
+    assert dogfood_manifest.get("genesis_zero_pin_burn") == "0_claimable", "Missing genesis_zero_pin_burn for dogfood leaves"
+    
+    # Verify leaf_origin mapping is correct for each leaf.
+    origin_map = {l["claim_commitment"].lower(): l["leaf_origin"] for l in dogfood_manifest["leaves"]}
+    assert origin_map.get("0x" + "ff" * 32) == LEAF_ORIGIN_DOGFOOD, "DOGFOOD origin not preserved for 0xff...ff"
+    assert origin_map.get("0x" + "11" * 32) == LEAF_ORIGIN_SYNTHETIC, "SYNTHETIC origin not preserved for 0x11...11"
+    assert origin_map.get("0x" + "aa" * 32) == LEAF_ORIGIN_DOGFOOD, "DOGFOOD origin not preserved for 0xaa...aa"
+
+    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip + dogfood origin).")
 
 
 def main() -> int:
