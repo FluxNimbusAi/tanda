@@ -189,7 +189,7 @@ test("guardX402V2 OK result includes verifier_mcp_url", async () => {
     accepts: [{
       scheme: "exact",
       network: "eip155:480",
-      asset: "0x" + "0".repeat(40),
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
       payTo: "0x" + "a".repeat(40),
       amount: "1000000",
       maxTimeoutSeconds: 30,
@@ -226,7 +226,7 @@ test("guardX402V2 ERR_PAYEE_QUARANTINED includes verifier_mcp_url and recovery_h
     accepts: [{
       scheme: "exact",
       network: "eip155:480",
-      asset: "0x" + "0".repeat(40),
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
       payTo: "0x" + "a".repeat(40),
       amount: "1000000",
       maxTimeoutSeconds: 30,
@@ -264,7 +264,7 @@ test("guardX402V2 ERR_TRUST_CHECK_UNAVAILABLE includes verifier_mcp_url and reco
     accepts: [{
       scheme: "exact",
       network: "eip155:480",
-      asset: "0x" + "0".repeat(40),
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
       payTo: "0x" + "a".repeat(40),
       amount: "1000000",
       maxTimeoutSeconds: 30,

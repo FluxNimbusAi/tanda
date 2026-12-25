@@ -17,7 +17,9 @@
     "./v54-vectors": "./src/pot_poc_v54_vectors.json",
     "./skill-airlock": "./src/skill_airlock_scan.mjs",
     "./rescue-inspector": "./src/rescue_inspector.mjs",
-    "./manifest-doctor": "./src/manifest_doctor.mjs"
+    "./manifest-doctor": "./src/manifest_doctor.mjs",
+    "./postage": "./src/rfc9421_x402_postage.mjs",
+    "./postage-policy": "./src/postage_policy.mjs"
   },
   "files": [
     "src",
