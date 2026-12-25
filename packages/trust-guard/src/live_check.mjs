@@ -180,7 +180,7 @@ export async function runLiveCheck({
     params: {
       protocolVersion: "2025-03-26",
       capabilities: {},
-      clientInfo: { name: "trust-guard-cli", version: "0.1.0" },
+      clientInfo: { name: "trust-guard-cli", version: "3.6.0" },
     },
   }, session);
   session = init.sessionId;
