@@ -1,12 +1,12 @@
-# TANDA_WHITEPAPER_GOLDEN: v3.5 (2027 Go-To-Market Cornerstone Edition)
+# TANDA_WHITEPAPER_GOLDEN: v3.6 (2027 Go-To-Market Cornerstone Edition)
 
-Document Class: Public Canonical Specification (`$TANDA_Whitepaper_v3.5`).
+Document Class: Public Canonical Specification (`$TANDA_Whitepaper_v3.6`).
 Edition: 2027 Go-To-Market Cornerstone Edition.
 Release Date: 2026-12-24.
-Upstream Git Anchor: FluxNimbusAi/tanda@f1d06bcd6ab762e5481c0869e3fabfab68d38017.
+Canonical Manifest Anchor: https://tandabill.world/whitepaper/manifest.sha256.json (pins live tanda_git_sha, gcf_state_root, and SHA-256 artifact digests).
 Chamber-1 policyHash: `0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992`.
 GCF State Root: `9c221ca147161d08bca0d5e6f4b9318dacb258937b6ec8e7cf8bebf21c855c5b`.
-Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (46 stdlib numerical proofs across T1 to T16, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
+Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (50 stdlib numerical proofs across T1 to T17, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
 
 ## Executive Reality Check
 
@@ -29,7 +29,7 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 * **Master Deploy Blocked:** `0x881D8EF5174CC57393120a9B798462F96d107975` (`0 $TANDA` forever, hard-blocked from every rail, treasury, and signer path).
 * **Tier-B Operational Runtime OracleKeyManifest Epoch-1 Hot Attester:** `0x9a59fD7274084429fA11EA5575C509a7682062B3` (`0 $TANDA` forever, burn-and-replace operational signer).
 
-## Canonical 14-Row Master Notation Table (Newton Golden v3.5 Hygiene Reconciled)
+## Canonical 14-Row Master Notation Table (Golden v3.6 Hygiene Reconciled)
 
 | Symbol | Value/Range | Location | Description |
 |--------|-------------|----------|-------------|
@@ -52,10 +52,10 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 ## v3.3 Cornerstone Theorems (T1 to T5, 20 Stdlib Proofs)
 
 ### Theorem T1: Rail-Separated Dual-Engine Sustainability
-Rail A keeps `$0.00` P2P split fees forever. Rail B pairs `13`-epoch mass-decayed on-rail capital savings with explicit `rail_b_microfee`: `0.002 WLD` per sub-lease verification and `0.010 WLD` per 3-seat ERC-8183 triad check. At an `80/20` call mix, the weighted mean is `0.0036 WLD/call`, covering `$120/mo` (`80 WLD/mo` at `$1.50/WLD`) in `741` paid calls/day system-wide (`780` calls/day at `95%` node retention; `1,334` calls/day sub-lease-only). Bilateral actuarial margin computes strictly on gross `jobMicros` (never `sliceMicros` minus `jobMicros`), locking cold `1200 bp` callers at `100%` margin with 10-field issuer-verified `TrustAttestationV2` leases.
+Rail A keeps `$0.00` P2P split fees forever. Rail B pairs `13`-epoch mass-decayed on-rail capital savings with explicit `rail_b_microfee`: `$0.0030 = 3,000` micro-USDC sub-lease verification and `$0.0150 = 15,000` micro-USDC 3-seat ERC-8183 triad check. At an `80/20` call mix, the mean is `$0.005400` USD-eq/call, covering `$120/mo` in `741` gross calls/day across all 7 assets (`741` net/day on 0-Torch 6-chain native Circle USDC `usdcToTorch0 == 0`, and `780` net/day on `9500/500 bps` Chain-480 WLD via `mulDivUp` under `T16` Dual-Window TWAP). Bilateral actuarial margin computes strictly on gross `jobMicros` (never `sliceMicros` minus `jobMicros`), locking cold `1200 bp` callers at `100%` margin with 10-field issuer-verified `TrustAttestationV2` leases.
 
 ### Theorem T2: Stake-Weighted Burn-Gated Beta-Binomial Youden J_hat & Wave-2 Forgetting
-Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+FP+2)` alongside `TPR = (TP+1)/(TP+FN+2)`. A skilled evaluator `(TP=36, FN=4, TN=38, FP=2)` achieves `J_hat = 0.80952 >= 0.35` (`ALLOW`), while an Always-Approve evaluator `(TP=40, FN=0, TN=0, FP=40)` collapses to `J_hat = 0.00000 < 0.35` (`REVOKED`). Wave-2 Proof 19 adds exponential forgetting `gamma = 2**(-0.25)` (`4`-epoch half-life) and Poisson-canary penalty `psi_fp = 2.0`, cutting `20`-epoch veteran rogue Always-Approve survival from `37` epochs down to `4` epochs (`<= H = 4` maturation window). Paired with Hodge `4`-cluster triad cancellation and `6000 bp` Paradiso evaluator floor.
+Beta-binomial Youden `J_hat = TPR+TNR-1` includes `FP` inside `TNR = (TN+1)/(TN+FP+2)` alongside `TPR = (TP+1)/(TP+FN+2)`. A skilled evaluator `(TP=36, FN=4, TN=38, FP=2)` achieves `J_hat = 0.80952 >= 0.35` (`ALLOW`), while an Always-Approve evaluator `(TP=40, FN=0, TN=0, FP=40)` collapses to `J_hat = 0.00000 < 0.35` (`REVOKED`). Wave-2 Proof 19 adds exponential forgetting `gamma_J = 2^(-1/4) = 0.840896415254` (`4`-epoch half-life) and Poisson-canary penalty `psi_fp = 2.0`, cutting `20`-epoch veteran rogue Always-Approve survival from `37` epochs down to `4` epochs (`<= H = 4` maturation window). Paired with Hodge `4`-cluster triad cancellation and `6000 bp` Paradiso evaluator floor.
 
 ### Theorem T3: Sleeper-Burst Scale-Jump Clamp, Dual-Kernel Straddle & Concave AV-SBCC
 Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP and `168h Share-Unit CVaR_0.10`. Four-line AV-SBCC provenance computes `$25 + 1.85*(F/100)*V_clean`:
@@ -64,7 +64,7 @@ Sleeper-burst scale jumps stay clamped under sponsor-shared CTSLP and `168h Shar
 * Wave-2 Proof 20 adds the continuous dual-kernel `168h+24h` sliding straddle window `V_eff = max(V_168h, 2*V_24h-V_base)` (closing midnight epoch-boundary straddles at `Lambda = 3.0`, `P_extrap = 3.4225` with `0.0` penalty on honest weekly lump bills) and C1-continuous concave upper-tail damping above `F_0 = 100/1.85 = 54.054054` (`m(F) = 1 + 0.35*ln(1+(1.85*(F-F_0)/100)/0.35)`) and `V_knee = $5,000` (`V_damped(V) = 5000*(1+ln(V/5000))`), cutting `$100k` whale exposure at `F = 90` from `$166,525.00` to `$27,448.68` while preserving `$26.21` and `$1,288.47` to the cent.
 
 ### Theorem T4: Unified Pool 1 (Lane 1A Direct Build & Lane 1B Sealed-Epoch MDL Kaizen)
-Pool 1 (`60%` v5.4 Active-PoC effective share of weekly budget `E_t`, evolved from the `40%` v3.3/v5.2 coalitional base; saturation valve `W_p/(W_p+K_1)` with `K_1 = 25` and `T15` per-bucket `K_b = 300 * w_{0,b}`, followed by CCQC `ln(1+x)` compression) unifies two lanes:
+Pool 1 (`60%` v5.4 Active-PoC effective share, from `40%` v3.3/v5.2 base) decouples queue-depth backpressure target `tau_b = Q_target = 25` open backlog items (`|Delta w_b| <= 0.05` slew cap) from per-bucket 6-stage effort saturation `K_b = 300 * w_{0,b} in {18, 24, 114, 42, 36, 66}` summing to `300` work units.
 * **Lane 1A (Direct Build):** `70%` Builder (`phi_b = 0.70`), `15%` Evaluator weighted by reciprocity damping `w_j = 1/(1+kappa*r^2)`, and `15%` `H = 4` Antibody Reserve.
 * **Lane 1B (Falsification & Healing):** `25%` Scout, `60%` Healer, and `15%` Evaluator under disjoint lineage (`L_scout != L_healer != L_evaluator`) and a `24h` open-registry sniper window. Self-heals collapse to Lane 1A, making sockpuppet scouting strictly negative-EV above `25%` snipe probability.
 * **Red-Queen Escape Bound:** `P_escape = exp(-H/tau_d) = 0.0335%` (`H = 4`, `tau_d = 0.5`).
@@ -169,13 +169,13 @@ Verifier Suite: 34 stdlib numerical proofs (`scripts/verify_whitepaper_theorems.
 The Phase-1 Active-PoC ledger uses a SHA-256 path-compressed sparse Merkle tree (SMT) at depth `256` with leaf tag `TSE-P1-LF` and node tag `TSE-P1-N0`. Each leaf preimage is exactly `97` bytes in LSB-first key bit order. The empty root at depth 256 and the epoch-1 sample root are committed as redacted constants. Conservation drift is `0` wei, sovereign trinity balance is `0` wei forever, and PII bytes onchain is `0`. Double-claim verdict produces `ERR_ALREADY_CLAIMED`; tampered leaf proof produces `ERR_INVALID_MERKLE_PROOF`. Claim horizon spans `26` epochs with a `90`-day recovery hold and `365`-day recycle window for expired claims. This establishes structural isomorphism between the off-chain Phase-1 attribution ledger and the Phase-2 TandaRiverVaultV2 claim interface without any onchain secret exposure.
 
 ### Theorem T11: A2A Economic Cold-Start Viability & Strictly Negative Sybil Cartel Expected Value
-Rail A split fee is `0` bps. Rail B sublease costs `0.002` WLD per call and triad costs `0.01` WLD, mixed at weights `[0.8, 0.2]` producing a weighted mean of `0.0036` WLD per call. Monthly infrastructure cost is `120` USD (`80` WLD). Breakeven requires `741` gross calls per day on the A2A rail and `780` net node calls per day after Origin Ideator (`500` bps) and Node Ops (`9500` bps) deductions. Chain-480 transaction gas ceiling is `0.002` USD. Sybil wash accrual is `0` wei; the self-heal sniper probability floor is `0.25`. Maximum sybil cartel EV is `-0.002` USD (strictly negative), while honest participant EV remains positive. This proves A2A cold-start viability under rational attack assumptions.
+Rail A split fee is `0` bps. Rail B sublease costs `$0.0030 = 3,000` micro-USDC and triad costs `$0.0150 = 15,000` micro-USDC, mixed at weights `[0.8, 0.2]` producing a mean of `$0.005400` USD-eq/call. Monthly infrastructure cost is `120` USD. Breakeven requires `741` gross calls/day across all 7 assets (`741` net/day on 0-Torch 6-chain native Circle USDC `usdcToTorch0 == 0`, and `780` net/day on `9500/500 bps` Chain-480 WLD via `mulDivUp` under `T16` Dual-Window TWAP). Chain-480 transaction gas ceiling is `0.002` USD. Sybil wash accrual is `0` wei; the self-heal sniper probability floor is `0.25`. Maximum sybil cartel EV is `-0.002` USD (strictly negative), while honest participant EV remains positive. This proves A2A cold-start viability under rational attack assumptions.
 
 ### Two-Phase Launch Gates (G1..G5)
 Phase 1 status: `ACTIVE_OFF_CHAIN_ATTRIBUTION` with market value `$0.00` USD. Phase 2 TRAIN-2 status: `PAUSED_NO_GO`. Objective gates for mainnet transition:
 - **G1**: External audit with zero critical or high findings
-- **G2**: Falsification soak across 46 proofs over 4 epochs
-- **G3**: A2A breakeven at 741/780 WLD sustained for M+5 extension period
+- **G2**: Falsification soak across 50 proofs over 4 epochs
+- **G3**: A2A breakeven at `$0.005400` USD-eq/call, `741` gross/day and `780` net/day sustained for M+5 extension period
 - **G4**: Post-2027-01-18 GENIUS Act legal sign-off
 - **G5**: Founder D3B0M3N human gate approval
 
@@ -205,7 +205,7 @@ The proof follows from the structural properties of Keccak-256 collision resista
 For any payment request `R` with counterparty `A'`, if `A'` is in state `Quarantined_B0` or has stale heartbeat (`L_{hb} = 0`), then `R` is vetoed pre-settlement with zero economic loss to the payer (max_buyer_drain_usdc = 0.0).
 
 
-## OCC 12 C.F.R. Part 15 Compliance Proofs (46/46)
+## OCC 12 C.F.R. Part 15 Compliance Proofs (50/50)
 
 ### Non-Custodial Escrow Model
 Tanda implements a strictly non-custodial escrow model with the following structural guarantees:
@@ -236,10 +236,10 @@ The system enforces INV_P15_1 through INV_P15_5:
 ### Genesis Cap Conservation
 The genesis cap of 33M tokens (`33,000,000 * 10**18` wei) is conserved across all state transitions with zero drift (`Delta_{wei} = 0`). The Active Proof-of-Burn Ratio `APBR_t = 100.0%` ensures complete alignment between burned value and minted supply.
 
-All 46 theorem proofs (T1-T16 plus OCC Part 15 invariants) have been verified by TOTAL_RUNTIME_MS=31.3 with exit code 0.
+All 50 theorem proofs (T1 to T17 plus OCC Part 15 invariants) have been verified by TOTAL_RUNTIME_MS=31.3 with exit code 0.
 
 
-## Wave DM-5 Mathematical Extensions (T13 to T16 & 46 Stdlib Proofs)
+## Wave DM-5 Mathematical Extensions (T13 to T17 & 50 Stdlib Proofs)
 
 ### Theorem T13: V5.2-F3R Dirichlet Vacuum Epsilon Isolation & Viete Gram Spectral Floor
 Under the screened Helmholtz-Dirichlet PoH grounding with vacuum permittivity `epsilon_0 = 1e-3`, the effective conductance regularization produces `min_newcomer_psi >= 0.90` while keeping `max_dust_psi < 0.01`. The ERC-8183 sponsor-lineage Viete `3x3` Gram matrix spectral floor enforces `lambda_min >= 0.20`, rejecting collusive triads whose determinant collapses below threshold. Verified across T13 proofs with real keccak256 hash chains and deterministic epsilon bounds.
@@ -253,11 +253,55 @@ Pool 1 Kaizen routing uses largest-remainder atom conservation with `K_b = 300 *
 ### Theorem T16: Dual-Window TWAP Oracle & RFC-6962 Client-ZK SMT Vesting
 Dual-window TWAP price oracle operates over effective range `$0.01 to $50.00` with `9500/500 USDC` zap routing (Node Ops / Origin Ideator split). Atomic CTSLP cap enforces `300s` sliding window with integer-atom conservation across all 6 asset buckets (`0` wei drift). Client-side zero-knowledge claim voucher bundles 83B TANDAPOC_CLAIM_V2 preimage commitment plus 97B RFC-6962 keccak256 depth-256 SMT leaf proof, verifying on TandaRiverVaultV2.sol via claimWithCommitmentV2 (with O(1) sweepExpiredEpoch dormant burn), while POLVault104.sol independently enforces the 660,000e18 104-epoch linear liquidity lock.
 
+### Theorem T17: Cross-Chain Quotient Hodge Cancellation, Economic-Flow Hill Subadditivity & Multichain x402 Parity
+
+**Status**: PROVEN (test_47 through test_50)
+**Source**: `artifacts/wp_golden_vectors.json#theorems.T17`
+
+**(a) 6-Chain CAIP-10 Account DSU Quotient Contraction & Hodge Projection:**
+The multi-chain wash decomposition operates on the quotient graph induced by the disjoint-set union of CAIP-2 chain identifiers across Ethereum L1, Base, Arbitrum, Optimism, Polygon PoS, and Chain-480. Two-pass anti-parallel plus incidence-Laplacian Hodge projection cancels 3-chain CCTP V2 `$250` triangles and 2-cycles to `0.0 USD` acyclic volume while preserving honest `250.0 USD` settlement:
+
+```
+V_acyc(3-chain CCTP V2 $250 triangle + 2-node anti-parallel cycle) == 0.0 USD
+Honest single-edge transfer preserved == 250.0 USD
+```
+
+**(b) Gas-Normalized Economic Hill q=1 Breadth:**
+The economic effective-count function `N_eff^(econ)` applies hard L1/L2 gas floors (`$25` Ethereum L1, `$10` L2) before counting chain breadth:
+
+```
+500x $0.0005 L2 dust spam + $20 Ethereum L1 sub-floor transfer => N_eff^(econ) == 0.0
+3x $120 honest chains (all above floor)                        => N_eff^(econ) == 3.000000
+```
+
+This decouples the economic Hill breadth parameter `tau_b = Q_target = 25` from the per-chain work unit budget `K_b = 300 * w_{0,b} in {18, 24, 114, 42, 36, 66}` (summing to `300` work units), ensuring that sub-floor dust spam cannot inflate chain diversity metrics.
+
+**(c) B4 Sponsor CTSLP Subadditivity Across 20 HBAs:**
+The B4 sponsor tier (`$5,000` commitment) spawning 20 HBA wallets at `$150` each clamps aggregate admitted exposure to `$1,500` (1.0x Sybil gain ratio):
+
+```
+B4_sponsor($5,000)→ 20 HBAs x $150 => aggregate_admitted == $1,500 (1.0x cap)
+```
+
+This validates the CTSLP subadditivity property: a single sponsor's total admitted exposure cannot exceed its commitment regardless of HBA fanout count.
+
+**(d) 6-Chain Native Circle USDC + Chain-480 WLD mulDivUp Parity:**
+All 7 x402 settlement assets (6-chain native Circle USDC with `usdcToTorch0 == 0` plus Chain-480 WLD) use `mulDivUp` rounding that exceeds floor division by exactly `+1` wei at `$0.2446` spot within the `[$0.01, $50.00]` clamp:
+
+```
+Chain-480 WLD x402 at $0.2446 spot => mulDivUp−floor_div == +1 wei
+All 6 USDC rails route 0 bps to Torch #0 (usdcToTorch0 == 0)
+```
+
+This guarantees zero seller underpayment across all supported chains while maintaining the fee routing invariant that no USDC settlement routes to the legacy Torch #0 address.
+
+**(e) v3.6 First-Things-First Book Order & Formal Algorithms:**
+Theorem T17 integrates with the First-Things-First book order: Part I Section 1.3 Live Chain-480 non-custodial escrow ahead of Part II TandaHBS Proof of Trust and Two-Chamber IP Seam, Part III `$TANDA` Active-PoC, and Part IV Verifier Workbench. Three formal algorithms govern settlement: Algorithm 1 Quotient Hodge Netting, Algorithm 2 `verifyTandaStanding` 9-Step Pre-Settlement Verifier, and Algorithm 3 `verifyStewardPocNInfo` & 97-Byte RFC 6962 Bitmap Claim.
 ### G2 Gate Update
-Falsification soak now spans **46 stdlib numerical proofs** across T1 to T16 (10-regime adversarial Monte Carlo gauntlet, seed `20270118`, `500` trials per regime, `0` total breaches). All proofs verified by `scripts/verify_whitepaper_theorems.py` with exit code `0` and runtime `< 35ms`.
+Falsification soak now spans **50 stdlib numerical proofs** across T1 to T17 (10-regime adversarial Monte Carlo gauntlet, seed `20270118`, `500` trials per regime, `0` total breaches). All proofs verified by `scripts/verify_whitepaper_theorems.py` with exit code `0` and runtime `< 35ms`.
 
 
-## Unified v3.5 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=`496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f` bind_0=`599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0` + INV_P15_3 constant-time hmac.compare_digest parity note).
+## Unified v3.6 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=`496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f` bind_0=`599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0` + INV_P15_3 constant-time hmac.compare_digest parity note).
 
 ## Part II Consolidated TandaHBS Monograph Specification
 
@@ -404,3 +448,5 @@ The seam between these chambers is enforced by strict Key Isolation (Chamber 2) 
 20. IETF RFC 6962: Certificate Transparency (97-byte SMT leaf inclusion proof).
 21. IETF RFC 8785: JSON Canonicalization Scheme (JCS).
 22. Coinbase x402: HTTP 402 Payment Required Protocol Specification.
+23. Rockafellar, R. T., Uryasev, S. (2000). "Optimization of conditional value-at-risk." Journal of Risk, 2(3), 21 to 41.
+24. Ville, J. (1939). Etude critique de la notion de collectif. Gauthier-Villars, Paris.
