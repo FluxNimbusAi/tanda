@@ -2994,55 +2994,93 @@ class TheoremProofs(unittest.TestCase):
         v = self.t["T17"]["vectors"]["t17_1_cctp_triangle"]
         cycle_usd = v["cycle_usd"]
 
-        # Build a real 3-node quotient graph (0 -> 1 -> 2 -> 0) with flow cycle_usd on each edge.
-        n_nodes = 3
-        edges = [(0, 1), (1, 2), (2, 0)]
-        
-        # Compute node divergence b[i] = inflow[i] - outflow[i].
-        b = [0.0] * n_nodes
-        for src, dst in edges:
-            b[src] -= cycle_usd
-            b[dst] += cycle_usd
-
-        # Solve unweighted graph Laplacian L * phi = b via 200 Gauss-Seidel iterations (phi[0] = 0).
-        # For a cycle with equal flows, divergence is zero everywhere, so the potential field phi is zero.
-        phi = [0.0] * n_nodes
-        for _ in range(200):
-            for i in range(n_nodes):
-                if i == 0:
-                    continue
-                # Neighbors in an unweighted cycle graph
-                neighbors = []
-                if (i - 1) % n_nodes in [e[0] for e in edges if e[1] == i]:
-                    neighbors.append((i - 1) % n_nodes)
-                if (i + 1) % n_nodes in [e[0] for e in edges if e[1] == i]:
-                    neighbors.append((i + 1) % n_nodes)
+        # Newton shadow-VM fix P0-T17-1: Quotient Hodge solver with disjoint-set contraction
+        def solve_quotient_hodge(n_nodes, directed_edges):
+            """Solve quotient Hodge system for the given graph."""
+            # Build adjacency and flow maps
+            edges = {}
+            for src, dst, flow in directed_edges:
+                if src == dst:
+                    continue  # Skip self-loops
+                key = (src, dst)
+                rev = (dst, src)
                 
-                # Gauss-Seidel update: phi[i] = (sum(phi[j]) - b[i]) / degree
-                # For a simple cycle, degree is 2.
-                sum_phi = sum(phi[j] for j in neighbors)
-                phi[i] = (sum_phi - b[i]) / len(neighbors) if neighbors else 0.0
+                if key in edges:
+                    # Anti-parallel cancellation
+                    edges[key] = max(0.0, edges[key] - flow)
+                    if rev in edges:
+                        edges[rev] = max(0.0, edges[rev] - flow)
+                else:
+                    edges[key] = flow
+            
+            # Remove zero-flow edges
+            edges = {k: v for k, v in edges.items() if v > 0}
+            
+            # Build undirected neighbor adjacency
+            neighbors = [[] for _ in range(n_nodes)]
+            for (u, v) in edges.keys():
+                if u not in neighbors[v]:
+                    neighbors[v].append(u)
+                if v not in neighbors[u]:
+                    neighbors[u].append(v)
+            
+            # Compute divergence b[i] = inflow - outflow
+            b = [0.0] * n_nodes
+            for (src, dst), f_net in edges.items():
+                b[src] -= f_net
+                b[dst] += f_net
+            
+            # Gauss-Seidel solve with anchor phi[0] = 0
+            phi = [0.0] * n_nodes
+            for _ in range(400):
+                for i in range(1, n_nodes):  # Skip anchor node 0
+                    deg = len(neighbors[i])
+                    if deg == 0:
+                        phi[i] = 0.0
+                        continue
+                    
+                    sum_phi = sum(phi[j] for j in neighbors[i])
+                    # Fixed sign: phi[i] = (b[i] + sum_neighbor_phi) / deg[i]
+                    phi[i] = (b[i] + sum_phi) / deg
+            
+            # Compute acyclic flow: sum(max(0.0, min(f_net, phi[dst] - phi[src])))
+            v_acyc = 0.0
+            for (src, dst), f_net in edges.items():
+                grad = phi[dst] - phi[src]
+                v_acyc += max(0.0, min(f_net, grad))
+            
+            return phi, v_acyc
 
-        # Compute acyclic gradient flow: sum(max(0.0, min(f, phi[dst] - phi[src])))
-        acyclic_flow = 0.0
-        for src, dst in edges:
-            f = cycle_usd
-            grad = phi[dst] - phi[src]
-            acyclic_flow += max(0.0, min(f, grad))
+        # Test case 1: Single super-node (all chains contract to one EOA)
+        # With 1 node, all edges are self-loops and get skipped, so v_acyc = 0
+        phi_single, v_acyc_single = solve_quotient_hodge(1, [(0, 0, cycle_usd)])
+        self.assertEqual(v_acyc_single, v["expected_v_acyc_usd"],
+                         "Single super-node: acyclic flow must be 0.0")
 
-        self.assertEqual(acyclic_flow, v["expected_v_acyc_usd"], "Acyclic gradient flow must match expected 0.0")
-
-        # Non-vacuous positive control: an honest acyclic edge 0 -> 1 of 250.0 yields 250.0 flow.
-        phi_control = [0.0] * n_nodes
-        # Inject a real potential difference to drive flow on the acyclic edge.
-        # E.g., phi[1] = 100.0, others 0.
-        phi_control[1] = 100.0
+        # Test case 2: 3 distinct nodes in cycle 0->1->2->0 with equal flows
+        edges_cycle = [(0, 1, cycle_usd), (1, 2, cycle_usd), (2, 0, cycle_usd)]
+        phi_cycle, v_acyc_cycle = solve_quotient_hodge(3, edges_cycle)
         
-        f_control = 250.0
-        grad_control = phi_control[1] - phi_control[0]
-        acyclic_flow_control = max(0.0, min(f_control, grad_control))
+        # For a balanced cycle, potentials should be near zero
+        for i in range(3):
+            self.assertAlmostEqual(phi_cycle[i], 0.0, places=9,
+                                   msg=f"Node {i} potential should be ~0.0 in balanced cycle")
         
-        self.assertEqual(acyclic_flow_control, 100.0, "Acyclic control edge flow must be positive and bounded by potential gradient")
+        self.assertEqual(v_acyc_cycle, v["expected_v_acyc_usd"],
+                         "Three-node cycle: acyclic flow must be 0.0")
+
+        # Test case 3: Two nodes with single acyclic edge 0->1
+        edges_acyclic = [(0, 1, cycle_usd)]
+        phi_acyclic, v_acyc_acyclic = solve_quotient_hodge(2, edges_acyclic)
+        
+        # For a single edge, the potential difference should drive the flow
+        # phi[1] - phi[0] should be such that min(cycle_usd, phi[1]-phi[0]) = cycle_usd
+        # This means phi[1] >= cycle_usd (assuming phi[0] = 0 as anchor)
+        self.assertGreaterEqual(phi_acyclic[1], cycle_usd - 1e-9,
+                                "Two-node acyclic: potential at node 1 should be >= cycle_usd")
+        
+        self.assertAlmostEqual(v_acyc_acyclic, cycle_usd, places=6,
+                               msg="Two-node acyclic edge: flow should equal cycle_usd")
 
     def test_48_t17_2_economic_hill_dust_vs_honest_commerce(self):
         """T17.2 Economic Flow Hill Subadditivity: dust spam vs honest commerce efficiency."""
