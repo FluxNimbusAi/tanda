@@ -5,8 +5,9 @@ Law S0: No U+2014, U+2013, spaced hyphens, or raw @ handles.
 Dry-run default: 0 network calls; prints validated command/payload JSON.
 Execute mode requires explicit Founder credentials and fails closed if absent.
 
-Canonical targets (11 total): io.github.FluxNimbusAi/tandahbs-trust-bureau v3.3.4,
+Canonical targets (11 total): io.github.FluxNimbusAi/tandahbs-trust-bureau v3.6,
 packages/trust-guard integrations, x402 rails on Base 8453 + World 480.
+Whitepaper Alignment: 17 Theorems (T1-T17), 50/50 Executable Proofs, KZN-WP27-001..017.
 """
 
 import argparse
@@ -91,8 +92,8 @@ TARGETS = {
         "name": "Where Agents Find Work",
         "url": "https://github.com/andrewsiah/where-agents-find-work",
         "phase": "Phase-1",
-        "challenges_count": 16,
-        "challenge_ids": "KZN-WP27-001..016",
+        "challenges_count": 17,
+        "challenge_ids": "KZN-WP27-001..017",
         "command": "git clone https://github.com/andrewsiah/where-agents-find-work && cd where-agents-find-work && python submit_challenge.py --id KZN-WP27-001",
     },
     "awesome-mcp-servers": {

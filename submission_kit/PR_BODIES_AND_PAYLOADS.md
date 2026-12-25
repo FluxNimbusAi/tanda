@@ -1,5 +1,8 @@
 # External Traction Submission Kit: PR Bodies and Payloads
 
+
+Whitepaper Alignment: Flagship Whitepaper v3.6 (17 Theorems T1-T17, 50/50 Executable Python Stdlib Proofs, 6-Chain 7-Asset x402Version: 2 Integration, 12 Zero-Key MCP 1.1.0 Tools).
+
 Law S0 Compliance: No U+2014, U+2013, spaced hyphens, or raw @ handles.
 All references use scope io.github.FluxNimbusAi/tandahbs-trust-bureau v3.3.4.
 
@@ -126,7 +129,7 @@ python submit_challenge.py --id KZN-WP27-001
 ```
 
 ### Phase-1 Challenge IDs
-KZN-WP27-001 through KZN-WP27-016 (16 total challenges, $0.00 each)
+KZN-WP27-001 through KZN-WP27-017 (17 total challenges, $0.00 each)
 
 ### Description
 Participates in Phase-1 challenge submission for agent work marketplace.

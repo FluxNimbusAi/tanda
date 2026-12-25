@@ -1,7 +1,7 @@
 {
   "name": "@tandabill/trust-guard",
   "version": "0.1.0",
-  "description": "Pre-payment middleware verifying EIP-712 TrustAttestationV2 (v4) capacity leases — explicit DEGRADED vs QUARANTINED separation; verification only, zero scoring internals.",
+  "description": "Pre-payment middleware verifying EIP-712 TrustAttestationV2 (v4) leases with explicit DEGRADED vs QUARANTINED separation; verification only, zero scoring internals.",
   "type": "module",
   "main": "src/index.js",
   "bin": {
@@ -19,12 +19,18 @@
     "./rescue-inspector": "./src/rescue_inspector.mjs",
     "./manifest-doctor": "./src/manifest_doctor.mjs",
     "./postage": "./src/rfc9421_x402_postage.mjs",
-    "./postage-policy": "./src/postage_policy.mjs"
+    "./postage-policy": "./src/postage_policy.mjs",
+    "./integrations/elizaos": "./integrations/elizaos_plugin.mjs",
+    "./integrations/langgraph": "./integrations/langgraph_tool.mjs",
+    "./integrations/openclaw": "./integrations/openclaw_skill.mjs",
+    "./integrations/*": "./integrations/*"
   },
   "files": [
     "src",
     "bin",
-    "README.md"
+    "integrations",
+    "README.md",
+    "SKILL.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.js test/*.test.mjs"
