@@ -1,7 +1,7 @@
-# External Traction Submission Kit - PR Bodies and Payloads
+# External Traction Submission Kit: PR Bodies and Payloads
 
 Law S0 Compliance: No U+2014, U+2013, spaced hyphens, or raw @ handles.
-All references use scope tandabill/trust-guard.
+All references use scope io.github.FluxNimbusAi/tandahbs-trust-bureau v3.3.4.
 
 ---
 
@@ -9,30 +9,33 @@ All references use scope tandabill/trust-guard.
 
 ### Command
 ```bash
-python -m mcp_publisher publish --registry https://registry.modelcontextprotocol.io --manifest trust_guard_manifest.json
+cd C:/Users/dbvis/agent-bench/fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish
 ```
 
 ### Payload Summary
-- Publisher: tandabill/trust-guard
+- Publisher: io.github.FluxNimbusAi/tandahbs-trust-bureau
 - Version: 3.3.4
 - Tools Count: 12
-- Manifest File: trust_guard_manifest.json
+- Manifest File: server.json
 
 ---
 
-## 2. Glama OAuth Claim
+## 2. Glama OAuth Claim ($0 free)
 
 ### Command
 ```bash
-curl -X POST https://glama.ai/api/claim \
-  -H "Authorization: Bearer $GLAMA_TOKEN" \
-  -d '{"repo": "tandabill/trust-guard", "scope": "public"}'
+# Visit https://glama.ai/mcp/servers and claim io.github.FluxNimbusAi/tandahbs-trust-bureau
+# Backed by:
+#   https://fluxnimbusai.com/glama.json
+#   https://fluxnimbusai.com/well-known/mcp/server-card.json
 ```
 
 ### Payload Summary
-- Repository: tandabill/trust-guard
-- Scope: public
-- Auth Method: OAuth claim flow
+- Server Name: io.github.FluxNimbusAi/tandahbs-trust-bureau
+- Auth Method: OAuth claim flow ($0 free)
+**Backing URLs:**
+  * https://fluxnimbusai.com/glama.json
+  * https://fluxnimbusai.com/well-known/mcp/server-card.json
 
 ---
 
@@ -40,32 +43,31 @@ curl -X POST https://glama.ai/api/claim \
 
 ### Command
 ```bash
-curl -X POST https://api.clawhub.ai/v1/skills \
-  -H "Authorization: Bearer $CLAWHUB_TOKEN" \
-  -d @skill_payload.json
+# Submit skills/tandahbs-trust-bureau/SKILL.md listing submission
 ```
 
 ### skill_payload.json
 ```json
 {
-  "skill_name": "trust-guard",
-  "repository": "tandabill/trust-guard",
-  "description": "Trust verification and governance guard for agent systems",
+  "skill_name": "tandahbs-trust-bureau",
+  "repository": "FluxNimbusAi/fluxnimbusai-web",
+  "description": "12-tool 6-chain trust, ERC-8183 triads, Base 8453 USDC + Chain-480 WLD x402, and $0 splits.",
   "tags": ["security", "governance", "trust"]
 }
 ```
 
 ---
 
-## 4. BetterClaw Review + Airlock Scan
+## 4. BetterClaw 4-Layer Security Review
 
 ### Command
 ```bash
-python betterclaw_review.py --repo tandabill/trust-guard --scan skill-airlock-scan
+node --test packages/trust-guard/test/skill_airlock_scan.test.mjs
 ```
 
 ### Description
-Submits trust-guard for BetterClaw review and automated airlock security scan.
+Submits tandahbs-trust-bureau for BetterClaw review and automated airlock security scan.
+Real scanner: packages/trust-guard/src/skill_airlock_scan.mjs, export ./skill-airlock
 
 ---
 
@@ -73,15 +75,13 @@ Submits trust-guard for BetterClaw review and automated airlock security scan.
 
 ### Command
 ```bash
-curl -X POST https://api.bazaar.cdp.coinbase.com/v1/listings \
-  -H "Authorization: Bearer $CDP_API_KEY" \
-  -d @listing.json
+curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'
 ```
 
 ### listing.json
 ```json
 {
-  "asset": "tandabill/trust-guard",
+  "asset": "io.github.FluxNimbusAi/tandahbs-trust-bureau",
   "chains": [
     {
       "chain_id": "eip155:8453",
@@ -108,11 +108,11 @@ curl -X POST https://api.bazaar.cdp.coinbase.com/v1/listings \
 
 ### Command
 ```bash
-python payai_quote.py --rails x402,stripe,crypto --amount 10.00
+curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'
 ```
 
 ### Description
-Generates pricing quote across three payment rails: x402 protocol, Stripe, and crypto.
+Generates pricing quote across three payment rails: Base 8453 USDC, World 480 USDC, World 480 WLD.
 
 ---
 
@@ -126,7 +126,7 @@ python submit_challenge.py --id KZN-WP27-001
 ```
 
 ### Phase-1 Challenge IDs
-KZN-WP27-001 through KZN-WP27-016 (16 total challenges)
+KZN-WP27-001 through KZN-WP27-016 (16 total challenges, $0.00 each)
 
 ### Description
 Participates in Phase-1 challenge submission for agent work marketplace.
@@ -139,21 +139,23 @@ Participates in Phase-1 challenge submission for agent work marketplace.
 ```bash
 gh pr create \
   --repo punkpeye/awesome-mcp-servers \
-  --title "Add tandabill/trust-guard" \
+  --title "Add tandahbs-trust-bureau" \
   --body-file PR_BODY.md
 ```
 
 ### PR_BODY.md Content
 ```markdown
-## Add trust-guard to Awesome MCP Servers
+## Add tandahbs-trust-bureau to Awesome MCP Servers
 
-**Repository:** https://github.com/tandabill/trust-guard
+**Repository:** https://github.com/FluxNimbusAi/fluxnimbusai-web
 
-**Description:** Trust verification and governance guard for Model Context Protocol servers. Provides audit trails, policy enforcement, and compliance checking.
-
-**Installation:** `pip install trust-guard`
+**Description:** 12-tool 6-chain trust, ERC-8183 triads, Base 8453 USDC + Chain-480 WLD x402, and $0 splits.
 
 **MCP Integration:** Compatible with MCP 3.3.4+
+
+**Citations:**
+- https://fluxnimbusai.com/mcp
+- https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json
 ```
 
 ---
@@ -164,21 +166,21 @@ gh pr create \
 ```bash
 gh pr create \
   --repo openclaw-ai/awesome-openclaw-skills \
-  --title "Add trust-guard skill" \
+  --title "Add tandahbs-trust-bureau skill" \
   --body-file PR_BODY.md
 ```
 
 ### PR_BODY.md Content
 ```markdown
-## Add trust-guard skill
+## Add tandahbs-trust-bureau skill
 
-**Repository:** https://github.com/tandabill/trust-guard
+**Repository:** https://github.com/FluxNimbusAi/tanda
 
 **Category:** Security and Governance
 
 **Description:** OpenClaw skill for trust verification, policy enforcement, and audit logging in multi-agent systems.
 
-**Usage:** Load via OpenClaw skill registry with `openclaw add trust-guard`
+**Citation:** packages/trust-guard/integrations/openclaw_skill.mjs
 ```
 
 ---
@@ -189,15 +191,15 @@ gh pr create \
 ```bash
 gh pr create \
   --repo elizaOS/eliza \
-  --title "Add trust-guard plugin" \
+  --title "Add tandahbs-trust-bureau plugin" \
   --body-file PR_BODY.md
 ```
 
 ### PR_BODY.md Content
 ```markdown
-## Add trust-guard plugin for ElizaOS
+## Add tandahbs-trust-bureau plugin for ElizaOS
 
-**Repository:** https://github.com/tandabill/trust-guard
+**Repository:** https://github.com/FluxNimbusAi/tanda
 
 **Plugin Type:** Governance and Security
 
@@ -207,7 +209,7 @@ gh pr create \
 - Audit trail generation
 - Compliance reporting
 
-**Installation:** `npm install @tandabill/trust-guard-plugin`
+**Citation:** packages/trust-guard/integrations/elizaos_plugin.mjs
 
 **Configuration:** Add to eliza.config.ts plugins array
 ```
@@ -220,29 +222,21 @@ gh pr create \
 ```bash
 gh pr create \
   --repo langchain-ai/langgraph \
-  --title "Add trust-guard tool" \
+  --title "Add tandahbs-trust-bureau tool" \
   --body-file PR_BODY.md
 ```
 
 ### PR_BODY.md Content
 ```markdown
-## Add trust-guard tool for LangGraph
+## Add tandahbs-trust-bureau tool for LangGraph
 
-**Repository:** https://github.com/tandabill/trust-guard
+**Repository:** https://github.com/FluxNimbusAi/tanda
 
 **Tool Type:** Graph Node Decorator
 
 **Purpose:** Wrap LangGraph nodes with trust verification and policy checks.
 
-**Example Usage:**
-```python
-from langgraph import StateGraph
-from trust_guard import TrustGuardTool
-
-graph = StateGraph()
-guard = TrustGuardTool(policy="strict")
-graph.add_node("process", guard.wrap(process_function))
-```
+**Citation:** packages/trust-guard/integrations/langgraph_tool.mjs
 
 **Benefits:**
 - Zero-config trust enforcement
@@ -271,7 +265,7 @@ Execute mode (--execute) requires explicit Founder credentials and fails closed 
 This document contains:
 - Zero U+2014 (em-dash)
 - Zero U+2013 (en-dash)
-- Zero spaced hyphens (" - ")
-- Zero raw @ handles (all references use scope format: tandabill/trust-guard)
+- Zero spaced hyphens (pattern: whitespace-hyphen-whitespace)
+- Zero raw @ handles (all references use scope format: io.github.FluxNimbusAi/tandahbs-trust-bureau)
 
 Verified by automated checker in submit_external_traction.py.
