@@ -673,7 +673,7 @@ def verifyStewardPocNInfo(manifest, subject, *, epoch_id=None):
     for cand in candidates:
         eid_raw, block, root_hex = cand[0], cand[1], cand[2]
         if cand[3] == "v2":
-            _, leaves_by_claim, proofs_by_claim = cand[4], cand[5], cand[6]
+            leaves_by_claim, proofs_by_claim = cand[4], cand[5]
             leaf = leaves_by_claim.get(subject_lower)
             proof = proofs_by_claim.get(subject_lower)
             if leaf is None or proof is None:
