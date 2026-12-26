@@ -405,3 +405,48 @@ test("WLD amount 0.002 (2e15 wei) does not trip $50 cap when normalized", async 
   // Should pass because normalized USD amount is under cap
   assert.equal(result.allowPaymentSignature, true);
 });
+
+test("createTrustedX402Fetch honors verifierMcpUrl option, flat extra.verifier_mcp_url and amountMicros", async () => {
+  const FLAT_URL = "http://127.0.0.1:47803/mcp";
+  const b64 = encodeX402V2Header({
+    x402Version: 2,
+    accepts: [{
+      scheme: "exact",
+      network: "eip155:480",
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+      payTo: PAYEE,
+      amountMicros: "1000",
+      extra: { verifier_mcp_url: FLAT_URL },
+    }],
+  });
+
+  const calls = [];
+  let settled = false;
+  const mockFetchFn = async (url, init) => {
+    calls.push(String(url));
+    if (String(url).includes("/mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 95 }, band: { effective_cap_usdc: 50 } } }
+      });
+    }
+    if (!init?.headers || !new Headers(init.headers).get("PAYMENT-SIGNATURE")) {
+      return mockFetchResponse(402, { "PAYMENT-REQUIRED": b64 });
+    }
+    settled = true;
+    return mockFetchResponse(200);
+  };
+
+  const trustedFetch = createTrustedX402Fetch({
+    fetchFn: mockFetchFn,
+    verifierMcpUrl: FLAT_URL,
+    minScore100: 50,
+    signPaymentPayload: async () => ({ txHash: "0xdeadbeef" }),
+  });
+
+  const result = await trustedFetch("https://api.example.com/pay");
+
+  assert.equal(result.status, 200);
+  assert.equal(settled, true);
+  assert.ok(calls.some((u) => u === FLAT_URL), "must dial the flat extra verifier URL");
+  assert.equal(calls.filter((u) => u.includes("/mcp")).length, 1);
+});
