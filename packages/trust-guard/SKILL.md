@@ -15,6 +15,13 @@ reference equations (trust_guard_reference.py plus tests/
 test_pot_v4_invariants.py) are a ground-truth oracle lane only and are
 never wired into src.
 
+## Cold Install (GitHub Release v3.6.0 Tarball)
+
+```bash
+npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz
+npx trust-guard selftest
+```
+
 ## Bands
 
 ALLOW (recoverable false), DEGRADED (recoverable true), QUARANTINED
