@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TANDA G1 Audit Suite. One-Command Reproducible Verification."""
 import subprocess
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -81,12 +82,18 @@ def main():
                       list(root.glob("test/TandaRouterPhase2A.t.sol"))
         
         if forge_tests:
-            test_files = " ".join([str(f) for f in forge_tests])
-            success, msg = run_test(
-                f"cd {root} && forge test --match-path '{test_files}'",
-                f"Forge Tests ({len(forge_tests)} files)"
+            forge_bin = shutil.which("forge") or str(Path.home() / ".foundry" / "bin" / ("forge.exe" if sys.platform == "win32" else "forge"))
+            cd_cmd = f'cd /d "{root}" && ' if sys.platform == "win32" else f'cd "{root}" && '
+            result = subprocess.run(
+                f'{cd_cmd}"{forge_bin}" test --match-contract "TandaTokenRehearsal|TandaRiverVaultV2|TandaHyperstructureInvariants|TandaRouterPhase2A"',
+                shell=True, capture_output=True, text=True, timeout=120
             )
-            results.append(msg)
+            if result.returncode == 0:
+                print(f"[OK] Forge Tests ({len(forge_tests)} files): PASS")
+            else:
+                print(f"[!!] Forge Tests ({len(forge_tests)} files): FAIL")
+                print(result.stderr)
+                sys.exit(1)
         else:
             results.append("Forge Tests: SKIP (no matching test files found)")
     else:
