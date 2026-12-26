@@ -555,6 +555,8 @@ contract TandaRiverVaultV2 is EIP712("TandaRiverVaultV2", "1") {
         uint128 amountWei = uint128(uint256(input.p1Wei) + uint256(input.p2Wei) + uint256(input.p3Wei));
         if (amountWei < SUBDUST_FLOOR_WEI) revert SubdustAmount(amountWei);
 
+        // TRAIN-2 auditor note (WIW3): epoch cap check intentionally precedes claimedBitmap lookup;
+        // identical replay on a fully exhausted epoch reverts EpochCapExceeded before AlreadyClaimedCommitment.
         uint256 totalClaim = uint256(ep.claimed) + amountWei;
         if (totalClaim > uint256(ep.epochNetMinted)) revert EpochCapExceeded(totalClaim, ep.epochNetMinted);
         
