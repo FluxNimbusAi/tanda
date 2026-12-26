@@ -437,8 +437,68 @@ def verify_compressed_inclusion(
         return False
 
 
+def _verify_steward_poc_ninfo_v2_rfc6962(manifest, subject):
+    """EX2-B (t_9d124102): v2 RFC-6962 chain-480 manifest verification path.
+
+    Zero-wei dogfood leaves verify with ok=True, n_info=1, claimable_wei=0 and
+    carry leaf_origin/flags; any invalid proof or missing commitment returns
+    {"ok": False, "n_info": 0, "reason": ...}. Never throws.
+    """
+    try:
+        smt = manifest.get("smt") or {}
+        root_hex = str(smt.get("epoch_root", "")).lower()
+        if not root_hex.startswith("0x"):
+            return {"ok": False, "n_info": 0, "reason": "bad_root"}
+        leaves_by_claim: Dict[str, Any] = {}
+        for leaf in manifest.get("leaves", []):
+            claim_hex = str(leaf.get("claim_commitment", "")).lower()
+            if claim_hex.startswith("0x"):
+                leaves_by_claim[claim_hex] = leaf
+        proofs_by_claim: Dict[str, Any] = {}
+        for proof in manifest.get("proofs", []):
+            claim_hex = str(proof.get("claim_commitment", "")).lower()
+            if claim_hex.startswith("0x"):
+                proofs_by_claim[claim_hex] = proof
+        subject_lower = subject.lower()
+        leaf = leaves_by_claim.get(subject_lower)
+        proof = proofs_by_claim.get(subject_lower)
+        if leaf is None or proof is None:
+            return {"ok": False, "n_info": 0, "reason": "not_found"}
+        flags = int(leaf.get("flags", 0))
+        if not (0 <= flags < 256):
+            return {"ok": False, "n_info": 0, "reason": "bounds"}
+        origin = leaf.get("leaf_origin")
+        if origin is None:
+            return {"ok": False, "n_info": 0, "reason": "bad_leaf_origin"}
+        ok = verify_rfc6962_inclusion_proof(
+            str(proof.get("leaf_hash", "")),
+            str(proof.get("claim_commitment", "")),
+            proof.get("non_empty_bitmap", []),
+            root_hex,
+        )
+        if not ok:
+            return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
+        return {
+            "ok": True,
+            "n_info": 1,
+            "claimable_wei": 0,
+            "excluded": False,
+            "leaf_origin": origin,
+            "flags": flags,
+        }
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
+
+
 def verifyStewardPocNInfo(manifest, subject):
     if not isinstance(subject, str) or not subject.startswith(("0x", "0X")): return {"ok": False, "n_info": 0, "reason": "bad_subject"}
+    smt_meta = manifest.get("smt") if isinstance(manifest.get("smt"), dict) else {}
+    is_v2_rfc6962 = (
+        manifest.get("schema") == "smt_v2_rfc6962_chain480"
+        or smt_meta.get("leaf_tag") == "RFC6962-LEAF-00"
+        or ("proofs" in manifest and str(subject).lower() in {str(p.get("claim_commitment", "")).lower() for p in manifest["proofs"]})
+    )
+    if is_v2_rfc6962: return _verify_steward_poc_ninfo_v2_rfc6962(manifest, subject)
     if subject.lower() in {e["address"].lower() for e in manifest.get("sovereign_trinity_exclusions", [])}: return {"ok": True, "n_info": 0, "excluded": True}
     row = next((r for r in manifest.get("stewards", []) if r.get("nullifier_commitment", "").lower() == subject.lower()), None)
     if not row: return {"ok": False, "n_info": 0, "reason": "not_found"}
@@ -453,9 +513,6 @@ def verifyStewardPocNInfo(manifest, subject):
         run, k = leaf, int.from_bytes(raw_n, "big")
         for lv in range(depth): run = hashlib.sha256(n_tag + (sibs.get(lv, empty[lv]) + run if (k >> lv) & 1 else run + sibs.get(lv, empty[lv]))).digest()
         return {"ok": "0x" + run.hex() == smt["epoch_root"].lower(), "n_info": row["n_info"], "excluded": False}
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
-
-
     except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
 
 
@@ -584,7 +641,8 @@ def hash_rfc6962_chain480_leaf_97b(
     p3_wei: int,
     ascent_mask: int,
     flags: int,
-    chain_id: int = 480
+    chain_id: int = 480,
+    claimer_signer: Optional[str] = None
 ) -> bytes:
     """Compute RFC6962 leaf hash for chain 480 (97-byte preimage)."""
     # Validate inputs.
@@ -595,8 +653,23 @@ def hash_rfc6962_chain480_leaf_97b(
     if len(claim_commitment) != 32:
         raise ValueError("claim_commitment must be 32 bytes")
 
+    # EX2-B (t_9d124102): strict numeric bounds (uint80 wei, uint8 mask/flags, uint32 epoch).
+    for name, value in (("p1_wei", p1_wei), ("p2_wei", p2_wei), ("p3_wei", p3_wei)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{name} must be an int")
+        if not (0 <= value < (1 << 80)):
+            raise ValueError(f"{name} must be within uint80 range")
+    if isinstance(ascent_mask, bool) or not isinstance(ascent_mask, int) or not (0 <= ascent_mask < 256):
+        raise ValueError("ascent_mask must be within uint8 range")
+    if isinstance(flags, bool) or not isinstance(flags, int) or not (0 <= flags < 256):
+        raise ValueError("flags must be within uint8 range")
+    if isinstance(epoch_id, bool) or not isinstance(epoch_id, int) or not (0 <= epoch_id < (1 << 32)):
+        raise ValueError("epoch_id must be within uint32 range")
+
     # Check zero-pinned constraint.
     assert_not_zero_pinned_nonzero_wei(vault, p1_wei, p2_wei, p3_wei)
+    if claimer_signer is not None:
+        assert_not_zero_pinned_nonzero_wei(claimer_signer, p1_wei, p2_wei, p3_wei)
 
     # Build 97-byte payload.
     payload = (
@@ -696,13 +769,30 @@ def build_rfc6962_epoch_manifest(
             raise ValueError("duplicate claim commitment: double spend attempt")
         seen_keys.add(key)
         claim_bytes = bytes.fromhex(claim_hex[2:] if claim_hex.startswith(("0x", "0X")) else claim_hex)
+        # EX2-B (t_9d124102): optional per-leaf wei/mask/flags/signer instead of hardcoded zeros.
+        p1_wei = int(leaf.get("p1_wei", 0))
+        p2_wei = int(leaf.get("p2_wei", 0))
+        p3_wei = int(leaf.get("p3_wei", 0))
+        ascent_mask = int(leaf.get("ascent_mask", 0))
+        flags = int(leaf.get("flags", 0))
+        claimer_signer = leaf.get("claimer_signer")
+        if not (0 <= p1_wei < (1 << 80) and 0 <= p2_wei < (1 << 80) and 0 <= p3_wei < (1 << 80)):
+            raise ValueError("p1_wei/p2_wei/p3_wei must be within uint80 range")
+        if not (0 <= ascent_mask < 256):
+            raise ValueError("ascent_mask must be within uint8 range")
+        if not (0 <= flags < 256):
+            raise ValueError("flags must be within uint8 range")
+        assert_not_zero_pinned_nonzero_wei(vault_address, p1_wei, p2_wei, p3_wei)
+        if claimer_signer is not None:
+            assert_not_zero_pinned_nonzero_wei(claimer_signer, p1_wei, p2_wei, p3_wei)
         leaf_hash = hash_rfc6962_chain480_leaf_97b(
-            vault_address, epoch_id, claim_bytes, 0, 0, 0, 0, 0, chain_id
+            vault_address, epoch_id, claim_bytes, p1_wei, p2_wei, p3_wei, ascent_mask, flags, chain_id,
+            claimer_signer=claimer_signer
         )
         if leaf.get("leaf_hash"):
             if leaf["leaf_hash"].lower() != "0x" + leaf_hash.hex():
                 raise ValueError("leaf_hash does not match recomputed RFC6962 leaf hash")
-        entries.append((key, claim_hex.lower(), leaf_hash))
+        entries.append((key, claim_hex.lower(), leaf_hash, flags))
 
     # Sort leaves ascending by int(claim_commitment, 16).
     entries.sort(key=lambda item: item[0])
@@ -713,7 +803,7 @@ def build_rfc6962_epoch_manifest(
         empty.append(hash_rfc6962_node_65b(empty[-1], empty[-1]))
 
     # Build levels bottom-up; level L nodes keyed by subtree start (pos >> 1).
-    cur: Dict[int, bytes] = {key: leaf_hash for key, _, leaf_hash in entries}
+    cur: Dict[int, bytes] = {key: leaf_hash for key, _, leaf_hash, _flags in entries}
     levels: List[Dict[int, bytes]] = [cur]
     if not cur:
         for level in range(depth):
@@ -740,7 +830,7 @@ def build_rfc6962_epoch_manifest(
 
     # Per-leaf sparse inclusion proofs (non-empty siblings only).
     proofs: List[Rfc6962InclusionProof] = []
-    for key, claim_hex, leaf_hash in entries:
+    for key, claim_hex, leaf_hash, _flags in entries:
         bitmap: List[Rfc6962SparseSibling] = []
         pos = key
         for level in range(depth):
@@ -772,8 +862,9 @@ def build_rfc6962_epoch_manifest(
                 "leaf_hash": "0x" + leaf_hash.hex(),
                 "market_value_usd": 0,
                 "pii_bytes": 0,
+                **({"flags": flags} if flags != 0 else {}),
             }
-            for _, claim_hex, leaf_hash in entries
+            for _, claim_hex, leaf_hash, flags in entries
         ],
         "proofs": proofs,
     }
@@ -783,6 +874,10 @@ def build_rfc6962_epoch_manifest(
 LEAF_ORIGIN_SYNTHETIC = "synthetic_genesis_sample"
 LEAF_ORIGIN_COMMUNITY = "verified_community_poc"
 LEAF_ORIGIN_DOGFOOD = "internal_swarm_dogfood"
+
+# EX2-B (t_9d124102): canonical origin tuple + dogfood leaf flag bit.
+VALID_LEAF_ORIGINS = (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY, LEAF_ORIGIN_DOGFOOD)
+FLAG_INTERNAL_SWARM_DOGFOOD = 0x02
 
 
 def compile_stage2_epoch_manifest(
@@ -801,11 +896,48 @@ def compile_stage2_epoch_manifest(
     and verified_community_count in the output.
     """
     # Validate default_leaf_origin before hashing.
-    if default_leaf_origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY, LEAF_ORIGIN_DOGFOOD):
+    if default_leaf_origin not in VALID_LEAF_ORIGINS:
         raise ValueError(f"invalid default_leaf_origin: {default_leaf_origin}")
 
+    # EX2-B (t_9d124102): meta_by_comm keyed by lowercased claim_commitment; dogfood or
+    # zero-pinned claimer_signer leaves are forced to zero wei and flagged 0x02.
+    meta_by_comm: Dict[str, Tuple[str, Optional[str], int, int, int, int, int]] = {}
+    for leaf_entry in leaves:
+        claim_hex = leaf_entry.get("claim_commitment", "").lower()
+        origin = leaf_entry.get("leaf_origin", default_leaf_origin)
+        if origin not in VALID_LEAF_ORIGINS:
+            raise ValueError(f"invalid leaf_origin for claim {claim_hex}: {origin}")
+        claimer_signer = leaf_entry.get("claimer_signer")
+        p1 = int(leaf_entry.get("p1_wei", 0))
+        p2 = int(leaf_entry.get("p2_wei", 0))
+        p3 = int(leaf_entry.get("p3_wei", 0))
+        ascent_mask = int(leaf_entry.get("ascent_mask", 0))
+        flags = int(leaf_entry.get("flags", 0))
+        if origin == LEAF_ORIGIN_DOGFOOD or (claimer_signer and claimer_signer.lower() in SIX_ZERO_PINNED_ADDRESSES):
+            if p1 + p2 + p3 > 0:
+                raise ValueError(f"dogfood or zero-pinned claim {claim_hex} must have zero wei")
+            origin = LEAF_ORIGIN_DOGFOOD
+            flags |= FLAG_INTERNAL_SWARM_DOGFOOD
+        meta_by_comm[claim_hex] = (origin, claimer_signer, p1, p2, p3, ascent_mask, flags)
+
+    # Pass normalized leaf dicts (including adjusted flags) into the builder.
+    normalized_leaves: List[Rfc6962LeafEntry] = []
+    for leaf_entry in leaves:
+        claim_hex = leaf_entry.get("claim_commitment", "").lower()
+        origin, claimer_signer, p1, p2, p3, ascent_mask, flags = meta_by_comm[claim_hex]
+        normalized_leaves.append({
+            "claim_commitment": leaf_entry["claim_commitment"],
+            "leaf_hash": "",
+            "p1_wei": p1,
+            "p2_wei": p2,
+            "p3_wei": p3,
+            "ascent_mask": ascent_mask,
+            "flags": flags,
+            "claimer_signer": claimer_signer,
+        })
+
     # Build the base manifest using the existing function (preserves all guards).
-    base_manifest = build_rfc6962_epoch_manifest(epoch_id, vault_address, leaves, chain_id=chain_id)
+    base_manifest = build_rfc6962_epoch_manifest(epoch_id, vault_address, normalized_leaves, chain_id=chain_id)
 
     # Attach leaf_origin to each leaf entry. The order of leaves in the input
     # matches the order after sorting in build_rfc6962_epoch_manifest (ascending
@@ -822,8 +954,8 @@ def compile_stage2_epoch_manifest(
         claim_hex = leaf_entry.get("claim_commitment", "").lower()
         origin = leaf_entry.get("leaf_origin", default_leaf_origin)
         
-        # Validate against the three constants.
-        if origin not in (LEAF_ORIGIN_SYNTHETIC, LEAF_ORIGIN_COMMUNITY, LEAF_ORIGIN_DOGFOOD):
+        # Validate against the canonical origin tuple.
+        if origin not in VALID_LEAF_ORIGINS:
             raise ValueError(f"invalid leaf_origin for claim {claim_hex}: {origin}")
         
         origin_by_commitment[claim_hex] = origin
@@ -847,6 +979,7 @@ def compile_stage2_epoch_manifest(
             "market_value_usd": base_leaf["market_value_usd"],
             "pii_bytes": base_leaf["pii_bytes"],
             "leaf_origin": origin,
+            **({"flags": base_leaf["flags"]} if base_leaf.get("flags") else {}),
         })
 
     # Return a new dict with annotated leaves and counts.
@@ -1023,7 +1156,56 @@ def self_test_rfc6962_smt() -> None:
     assert origin_map.get("0x" + "11" * 32) == LEAF_ORIGIN_SYNTHETIC, "SYNTHETIC origin not preserved for 0x11...11"
     assert origin_map.get("0x" + "aa" * 32) == LEAF_ORIGIN_DOGFOOD, "DOGFOOD origin not preserved for 0xaa...aa"
 
-    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip + dogfood origin).")
+    # EX2-B (t_9d124102): unsorted 3-origin mapping keeps exact origin assignment.
+    three_origin_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "cc" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_COMMUNITY},
+        {"claim_commitment": "0x" + "bb" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_DOGFOOD},
+        {"claim_commitment": "0x" + "dd" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_SYNTHETIC},
+    ]
+    three_origin_manifest = compile_stage2_epoch_manifest(98, test_vault, three_origin_leaves, chain_id=480)
+    three_origin_map = {l["claim_commitment"].lower(): l["leaf_origin"] for l in three_origin_manifest["leaves"]}
+    assert three_origin_map.get("0x" + "dd" * 32) == LEAF_ORIGIN_SYNTHETIC, "unsorted synthetic mapping broken"
+    assert three_origin_map.get("0x" + "bb" * 32) == LEAF_ORIGIN_DOGFOOD, "unsorted dogfood mapping broken"
+    assert three_origin_map.get("0x" + "cc" * 32) == LEAF_ORIGIN_COMMUNITY, "unsorted community mapping broken"
+    assert three_origin_manifest["verified_community_count"] == 1, "verified_community_count must count community only"
+
+    # EX2-B: dogfood leaf with p1_wei=1 must raise ValueError (zero-wei enforcement).
+    bad_dogfood_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "ee" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_DOGFOOD, "p1_wei": 1},
+    ]
+    try:
+        compile_stage2_epoch_manifest(97, test_vault, bad_dogfood_leaves, chain_id=480)
+        raise AssertionError("dogfood leaf with p1_wei=1 should have been rejected")
+    except ValueError:
+        pass  # Expected.
+
+    # EX2-B: zero-pinned claimer_signer with nonzero wei must raise ValueError.
+    pinned_signer_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "12" * 32, "leaf_hash": "", "claimer_signer": zero_pinned_addr, "p1_wei": 1},
+    ]
+    try:
+        compile_stage2_epoch_manifest(96, test_vault, pinned_signer_leaves, chain_id=480)
+        raise AssertionError("zero-pinned claimer_signer with p1_wei=1 should have been rejected")
+    except ValueError:
+        pass  # Expected.
+
+    # EX2-B: zero-wei dogfood leaf sets flags == 2 and verifies via verifyStewardPocNInfo.
+    flag_dogfood_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "ab" * 32, "leaf_hash": "", "leaf_origin": LEAF_ORIGIN_DOGFOOD},
+    ]
+    flag_manifest = compile_stage2_epoch_manifest(95, test_vault, flag_dogfood_leaves, chain_id=480)
+    flag_leaf = next(l for l in flag_manifest["leaves"] if l["claim_commitment"].lower() == "0x" + "ab" * 32)
+    assert int(flag_leaf.get("flags", 0)) == FLAG_INTERNAL_SWARM_DOGFOOD, f"dogfood leaf flags != 2: {flag_leaf}"
+    assert flag_manifest["verified_community_count"] == 0, "dogfood leaf must not count toward verified_community_count"
+    assert flag_manifest.get("genesis_zero_pin_burn") == "0_claimable", "missing genesis_zero_pin_burn for dogfood leaf"
+    steward_result = verifyStewardPocNInfo(flag_manifest, "0x" + "ab" * 32)
+    assert steward_result["ok"] is True, f"v2 dogfood verification failed: {steward_result}"
+    assert steward_result["n_info"] == 1, f"expected n_info=1, got {steward_result}"
+    assert steward_result["claimable_wei"] == 0, f"expected claimable_wei=0, got {steward_result}"
+    assert steward_result.get("leaf_origin") == LEAF_ORIGIN_DOGFOOD, "v2 result missing leaf_origin"
+    assert int(steward_result.get("flags", -1)) == FLAG_INTERNAL_SWARM_DOGFOOD, "v2 result missing flags=2"
+
+    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip + dogfood origin + EX2-B bounds/v2 verify).")
 
 
 def main() -> int:
