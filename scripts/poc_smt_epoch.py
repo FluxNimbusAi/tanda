@@ -949,10 +949,13 @@ def compile_stage2_epoch_manifest(
     # Map each input leaf's claim_commitment (lowercased) to its validated leaf_origin.
     # This fixes the ordering bug: base_manifest['leaves'] are sorted ascending by 
     # int(claim_commitment, 16), so we must match by commitment, not index.
+    # EX2-B2 (t_9d124104): Use normalized origin from meta_by_comm to ensure zero-pinned
+    # claimer_signer leaves always get LEAF_ORIGIN_DOGFOOD regardless of declared origin.
     origin_by_commitment: Dict[str, str] = {}
     for leaf_entry in leaves:
         claim_hex = leaf_entry.get("claim_commitment", "").lower()
-        origin = leaf_entry.get("leaf_origin", default_leaf_origin)
+        # EX2-B2: Get normalized origin from meta_by_comm (already forced to DOGFOOD if zero-pinned)
+        origin, _, _, _, _, _, _ = meta_by_comm[claim_hex]
         
         # Validate against the canonical origin tuple.
         if origin not in VALID_LEAF_ORIGINS:
@@ -1205,7 +1208,19 @@ def self_test_rfc6962_smt() -> None:
     assert steward_result.get("leaf_origin") == LEAF_ORIGIN_DOGFOOD, "v2 result missing leaf_origin"
     assert int(steward_result.get("flags", -1)) == FLAG_INTERNAL_SWARM_DOGFOOD, "v2 result missing flags=2"
 
-    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip + dogfood origin + EX2-B bounds/v2 verify).")
+    # EX2-B2 (t_9d124104): zero-pinned claimer_signer with declared leaf_origin="verified_community_poc"
+    # must be forced to internal_swarm_dogfood, flags==2, verified_community_count==0, internal_dogfood_count==1.
+    pinned_signer_declared_community_leaves: List[Rfc6962LeafEntry] = [
+        {"claim_commitment": "0x" + "cd" * 32, "leaf_hash": "", "claimer_signer": zero_pinned_addr, "leaf_origin": LEAF_ORIGIN_COMMUNITY},
+    ]
+    pinned_signer_manifest = compile_stage2_epoch_manifest(94, test_vault, pinned_signer_declared_community_leaves, chain_id=480)
+    pinned_signer_leaf = next(l for l in pinned_signer_manifest["leaves"] if l["claim_commitment"].lower() == "0x" + "cd" * 32)
+    assert pinned_signer_leaf["leaf_origin"] == LEAF_ORIGIN_DOGFOOD, f"zero-pinned claimer with declared community origin must be forced to dogfood: {pinned_signer_leaf}"
+    assert int(pinned_signer_leaf.get("flags", 0)) == FLAG_INTERNAL_SWARM_DOGFOOD, f"zero-pinned claimer leaf flags != 2: {pinned_signer_leaf}"
+    assert pinned_signer_manifest["verified_community_count"] == 0, "zero-pinned claimer must not count toward verified_community_count"
+    assert pinned_signer_manifest["internal_dogfood_count"] == 1, "zero-pinned claimer must count toward internal_dogfood_count"
+
+    print("RFC6962 SMT self-test passed (Newton B.1 vectors + 3-steward round-trip + dogfood origin + EX2-B bounds/v2 verify + EX2-B2 zero-pin origin override).")
 
 
 def main() -> int:
