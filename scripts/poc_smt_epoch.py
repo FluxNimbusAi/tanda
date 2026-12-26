@@ -490,30 +490,235 @@ def _verify_steward_poc_ninfo_v2_rfc6962(manifest, subject):
         return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
 
 
-def verifyStewardPocNInfo(manifest, subject):
-    if not isinstance(subject, str) or not subject.startswith(("0x", "0X")): return {"ok": False, "n_info": 0, "reason": "bad_subject"}
-    smt_meta = manifest.get("smt") if isinstance(manifest.get("smt"), dict) else {}
-    is_v2_rfc6962 = (
-        manifest.get("schema") == "smt_v2_rfc6962_chain480"
-        or smt_meta.get("leaf_tag") == "RFC6962-LEAF-00"
-        or ("proofs" in manifest and str(subject).lower() in {str(p.get("claim_commitment", "")).lower() for p in manifest["proofs"]})
-    )
-    if is_v2_rfc6962: return _verify_steward_poc_ninfo_v2_rfc6962(manifest, subject)
-    if subject.lower() in {e["address"].lower() for e in manifest.get("sovereign_trinity_exclusions", [])}: return {"ok": True, "n_info": 0, "excluded": True}
-    row = next((r for r in manifest.get("stewards", []) if r.get("nullifier_commitment", "").lower() == subject.lower()), None)
-    if not row: return {"ok": False, "n_info": 0, "reason": "not_found"}
+def _coerce_manifest(raw):
+    """Accept a parsed dict or raw JSON str/bytes; invalid input -> None."""
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, (str, bytes, bytearray)):
+        try:
+            text = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw
+            parsed = __import__("json").loads(text)
+        except (ValueError, TypeError, UnicodeDecodeError):
+            return None
+        return parsed if isinstance(parsed, dict) else None
+    return None
+
+
+def _manifest_exclusion_addresses(manifest):
+    """Union of zero-pinned exclusion lists carried on the manifest.
+
+    Covers zero_pinned_exclusions_v34 and sovereign_trinity_exclusions;
+    each entry may be a bare 0x address string or an {"address": ...} object.
+    """
+    addrs = set()
+    for key in ("zero_pinned_exclusions_v34", "sovereign_trinity_exclusions"):
+        entries = manifest.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, str):
+                addr = entry
+            elif isinstance(entry, dict):
+                addr = entry.get("address")
+            else:
+                continue
+            if isinstance(addr, str) and addr.lower().startswith("0x"):
+                addrs.add(addr.lower())
+    return addrs
+
+
+def _flatten_epoch_blocks(node, out, depth=0):
+    """Recursively collect epoch blocks from a manifest tree.
+
+    Walks epochs[] lists, smt_v2_rfc6962_chain480 rollup carriers
+    (epoch1_dogfood_rollup, epoch1_3steward_sample, epoch_rollup,
+    current_rollup, epochs), and any nested dict/list. A dict qualifies as an
+    epoch block when it carries an epoch_id plus an SMT root, leaves/proofs
+    (v2), or stewards/smt (v1). The manifest root itself is included when it
+    qualifies, so single-epoch v1/v2 manifests flatten to exactly one block.
+    """
+    if depth > 12 or not isinstance(node, (dict, list)):
+        return
+    if isinstance(node, dict):
+        has_epoch_id = "epoch_id" in node
+        if has_epoch_id and (
+            "smt" in node
+            or "epoch_root" in node
+            or "leaves" in node
+            or "proofs" in node
+            or "stewards" in node
+        ):
+            out.append(node)
+        for value in node.values():
+            _flatten_epoch_blocks(value, out, depth + 1)
+    else:
+        for item in node:
+            _flatten_epoch_blocks(item, out, depth + 1)
+
+
+def _epoch_block_root_hex(block):
+    """root_hex = block.smt.epoch_root || block.epoch_root (0x-prefixed or None)."""
+    smt = block.get("smt")
+    root = None
+    if isinstance(smt, dict):
+        root = smt.get("epoch_root")
+    if root is None:
+        root = block.get("epoch_root")
+    if not isinstance(root, str) or not root.startswith(("0x", "0X")):
+        return None
+    return root.lower()
+
+
+def _verify_v1_steward_row(row, smt, root_hex):
+    """Legacy v1 steward-row SMT recompute. Returns (ok, n_info). Never throws."""
     try:
-        smt, n_tag = manifest["smt"], manifest["smt"]["node_tag"].encode()
-        depth, raw_n, ps = int(smt["depth"]), bytes.fromhex(row["nullifier_commitment"][2:]), [int(row[f"pool{i}_wei"]) for i in (1, 2, 3)]
-        if depth != 256 or len(raw_n) != 32 or not (0 <= int(row["epoch_id"]) < (1 << 64)) or not all(0 <= v < (1 << 128) for v in ps): return {"ok": False, "n_info": 0, "reason": "bounds"}
-        empty = [b"\x00" * 32]; [empty.append(hashlib.sha256(n_tag + empty[-1] + empty[-1]).digest()) for _ in range(depth)]
-        leaf = hashlib.sha256(smt["leaf_tag"].encode() + int(row["epoch_id"]).to_bytes(8, "big") + raw_n + b"".join(v.to_bytes(16, "big") for v in ps)).digest()
-        sibs = {int(s["level"]): bytes.fromhex(s["hash"][2:]) for s in row["siblings"]}
-        if "0x" + leaf.hex() != row["leaf"].lower() or len(sibs) != len(row["siblings"]) or not all(0 <= lv < depth and len(h) == 32 for lv, h in sibs.items()): return {"ok": False, "n_info": 0, "reason": "leaf_or_sib"}
-        run, k = leaf, int.from_bytes(raw_n, "big")
-        for lv in range(depth): run = hashlib.sha256(n_tag + (sibs.get(lv, empty[lv]) + run if (k >> lv) & 1 else run + sibs.get(lv, empty[lv]))).digest()
-        return {"ok": "0x" + run.hex() == smt["epoch_root"].lower(), "n_info": row["n_info"], "excluded": False}
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError): return {"ok": False, "n_info": 0, "reason": "invalid_proof"}
+        n_tag = str(smt["node_tag"]).encode()
+        depth = int(smt["depth"])
+        raw_n = bytes.fromhex(str(row["nullifier_commitment"])[2:])
+        pools = [int(row[f"pool{i}_wei"]) for i in (1, 2, 3)]
+        if depth != 256 or len(raw_n) != 32:
+            return False, 0
+        if not (0 <= int(row["epoch_id"]) < (1 << 64)) or not all(0 <= v < (1 << 128) for v in pools):
+            return False, 0
+        empty = [b"\x00" * 32]
+        for _ in range(depth):
+            empty.append(hashlib.sha256(n_tag + empty[-1] + empty[-1]).digest())
+        leaf = hashlib.sha256(
+            str(smt["leaf_tag"]).encode()
+            + int(row["epoch_id"]).to_bytes(8, "big")
+            + raw_n
+            + b"".join(v.to_bytes(16, "big") for v in pools)
+        ).digest()
+        sibs = {int(s["level"]): bytes.fromhex(str(s["hash"])[2:]) for s in row["siblings"]}
+        if "0x" + leaf.hex() != str(row["leaf"]).lower():
+            return False, 0
+        if len(sibs) != len(row["siblings"]) or not all(0 <= lv < depth and len(h) == 32 for lv, h in sibs.items()):
+            return False, 0
+        run = leaf
+        k = int.from_bytes(raw_n, "big")
+        for lv in range(depth):
+            sib = sibs.get(lv, empty[lv])
+            run = hashlib.sha256(n_tag + ((sib + run) if (k >> lv) & 1 else (run + sib))).digest()
+        return "0x" + run.hex() == str(root_hex).lower(), int(row.get("n_info", 0))
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        return False, 0
+
+
+def verifyStewardPocNInfo(manifest, subject, *, epoch_id=None):
+    """Verify a subject's PoC n_info claim across every epoch block in a manifest.
+
+    Accepts a parsed manifest dict or raw JSON str/bytes (invalid -> bad_manifest).
+    Rejects non-0x subjects (bad_subject). Subjects inside the union of
+    SIX_ZERO_PINNED_ADDRESSES, manifest zero_pinned_exclusions_v34 and
+    sovereign_trinity_exclusions are excluded at 0 TANDA
+    ({ok: True, n_info: 0, claimable_wei: 0, excluded: True}).
+
+    Epoch blocks are recursively flattened from epochs[],
+    smt_v2_rfc6962_chain480.{epoch1_dogfood_rollup, epoch1_3steward_sample,
+    epoch_rollup, current_rollup, epochs}, top-level proofs/leaves (v2) and
+    top-level stewards/smt (v1), optionally filtered by epoch_id, then sorted
+    descending by epoch_id. Each matched epoch resolves root_hex from
+    block.smt.epoch_root || block.epoch_root and must verify its inclusion
+    proof; any tampered matching epoch halts fail-closed immediately with no
+    fallback to older epochs. Returns the latest match plus matched_epochs
+    (sorted unique ascending) and cumulative_n_info (sum of n_info).
+    """
+    manifest = _coerce_manifest(manifest)
+    if manifest is None:
+        return {"ok": False, "n_info": 0, "reason": "bad_manifest"}
+    if not isinstance(subject, str) or not subject.startswith(("0x", "0X")):
+        return {"ok": False, "n_info": 0, "reason": "bad_subject"}
+    subject_lower = subject.lower()
+    if subject_lower in SIX_ZERO_PINNED_ADDRESSES or subject_lower in _manifest_exclusion_addresses(manifest):
+        return {"ok": True, "n_info": 0, "claimable_wei": 0, "excluded": True}
+
+    blocks: List[Dict[str, Any]] = []
+    _flatten_epoch_blocks(manifest, blocks)
+    candidates = []
+    for block in blocks:
+        eid_raw = block.get("epoch_id")
+        if isinstance(eid_raw, bool) or not isinstance(eid_raw, int) or eid_raw < 0 or eid_raw >= (1 << 64):
+            continue
+        if epoch_id is not None and eid_raw != epoch_id:
+            continue
+        root_hex = _epoch_block_root_hex(block)
+        if root_hex is None:
+            continue
+        leaves = block.get("leaves") if isinstance(block.get("leaves"), list) else []
+        proofs = block.get("proofs") if isinstance(block.get("proofs"), list) else []
+        leaves_by_claim = {
+            str(l.get("claim_commitment", "")).lower(): l
+            for l in leaves
+            if isinstance(l, dict) and str(l.get("claim_commitment", "")).lower().startswith("0x")
+        }
+        proofs_by_claim = {
+            str(p.get("claim_commitment", "")).lower(): p
+            for p in proofs
+            if isinstance(p, dict) and str(p.get("claim_commitment", "")).lower().startswith("0x")
+        }
+        if subject_lower in leaves_by_claim or subject_lower in proofs_by_claim:
+            candidates.append((eid_raw, block, root_hex, "v2", leaves_by_claim, proofs_by_claim))
+            continue
+        stewards = block.get("stewards") if isinstance(block.get("stewards"), list) else []
+        rows = [
+            r for r in stewards
+            if isinstance(r, dict) and str(r.get("nullifier_commitment", "")).lower() == subject_lower
+        ]
+        if rows:
+            candidates.append((eid_raw, block, root_hex, "v1", rows))
+
+    # Newest-first: any tampered matching epoch halts fail-closed immediately.
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    matched = []
+    for cand in candidates:
+        eid_raw, block, root_hex = cand[0], cand[1], cand[2]
+        if cand[3] == "v2":
+            _, leaves_by_claim, proofs_by_claim = cand[4], cand[5], cand[6]
+            leaf = leaves_by_claim.get(subject_lower)
+            proof = proofs_by_claim.get(subject_lower)
+            if leaf is None or proof is None:
+                return {"ok": False, "n_info": 0, "reason": "invalid_proof", "epoch_id": eid_raw}
+            flags = int(leaf.get("flags", 0))
+            if not (0 <= flags < 256):
+                return {"ok": False, "n_info": 0, "reason": "bounds", "epoch_id": eid_raw}
+            origin = leaf.get("leaf_origin")
+            if origin is None:
+                return {"ok": False, "n_info": 0, "reason": "bad_leaf_origin", "epoch_id": eid_raw}
+            ok = verify_rfc6962_inclusion_proof(
+                str(proof.get("leaf_hash", "")),
+                str(proof.get("claim_commitment", "")),
+                proof.get("non_empty_bitmap", []),
+                root_hex,
+            )
+            if not ok:
+                return {"ok": False, "n_info": 0, "reason": "invalid_proof", "epoch_id": eid_raw}
+            matched.append((eid_raw, root_hex, 1, {"leaf_origin": origin, "flags": flags}))
+        else:
+            rows = cand[4]
+            smt = block.get("smt") if isinstance(block.get("smt"), dict) else {}
+            row = rows[0]
+            ok, n_info = _verify_v1_steward_row(row, smt, root_hex)
+            if not ok:
+                return {"ok": False, "n_info": 0, "reason": "invalid_proof", "epoch_id": eid_raw}
+            matched.append((eid_raw, root_hex, n_info, {}))
+
+    if not matched:
+        return {"ok": False, "n_info": 0, "reason": "not_found"}
+
+    matched.sort(key=lambda item: item[0], reverse=True)
+    latest_eid, latest_root, latest_n_info, latest_extra = matched[0]
+    result = {
+        "ok": True,
+        "n_info": latest_n_info,
+        "claimable_wei": 0,
+        "excluded": False,
+        "epoch_id": latest_eid,
+        "root_hex": latest_root,
+        "matched_epochs": sorted({m[0] for m in matched}),
+        "cumulative_n_info": sum(m[2] for m in matched),
+    }
+    result.update(latest_extra)
+    return result
 
 
 # --- WAVE DM7: Pure-stdlib RFC6962 SMT additions (keccak256 + dual-root epoch rollup) ---
@@ -582,14 +787,14 @@ def keccak256(data: bytes) -> bytes:
     return bytes(out[:32])
 
 
-SIX_ZERO_PINNED_ADDRESSES = {
+SIX_ZERO_PINNED_ADDRESSES = frozenset({
     "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
-    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
     "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
+    "0x9a59fd7274084429fa11ea5575c509a7682062b3",
     "0xfbf30eb4998048d17321fb916366469bc6308acc",
     "0x881d8ef5174cc57393120a9b798462f96d107975",
-    "0x9a59fd7274084429fa11ea5575c509a7682062b3"
-}
+})
 
 RFC6962_EMPTY_ROOT_Z256 = "0xca35b60c4cbb11bc17b902989f14c51d764dfb865e9ade93d57df3def62a1e05"
 
@@ -1032,6 +1237,8 @@ def verify_rfc6962_inclusion_proof(
                 return False
             h_bytes = bytes.fromhex(h_hex[2:])
             if len(h_bytes) != 32:
+                return False
+            if h_bytes == empty[lv]:
                 return False
             sib_map[lv] = h_bytes
         for lv in range(depth):

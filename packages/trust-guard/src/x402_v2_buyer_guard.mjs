@@ -100,11 +100,12 @@ function extractStandingFromMcpPayload(payload) {
   const sc = payload?.result?.structuredContent ?? payload?.structuredContent ?? payload ?? {};
   const quarantined = Boolean(
     sc.quarantined ||
+    sc.veto_zero ||
     sc.trust_score?.quarantined ||
     (sc.band?.display_tier === "quarantined" && sc.quarantined === true)
   );
   const score100 = Number(sc.trust_score?.score_100 ?? sc.trustScore?.score100 ?? sc.score_100 ?? 0);
-  const effectiveCapUsdc = Number(sc.band?.effective_cap_usdc ?? sc.band?.effectiveCapUsdc ?? sc.effective_cap_usdc ?? 0);
+  const effectiveCapUsdc = Number(sc.band?.effective_cap_usdc ?? sc.band?.effectiveCapUsdc ?? sc.effective_cap_usdc ?? 0) || (sc.admissibility?.lease_slice_usdc_micros ? Number(sc.admissibility.lease_slice_usdc_micros)/1e6 : 0);
   return { quarantined, score100, effectiveCapUsdc, raw: sc };
 }
 
@@ -383,7 +384,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
         method: "tools/call",
         params: {
           name: "tandahbs_check_wallet",
-          arguments: { query: selected.payTo },
+          arguments: { query: selected.payTo, x402_fast: true },
         },
       }),
       signal: controller.signal,
@@ -596,8 +597,8 @@ export function createTrustedX402Fetch(options) {
       retryHeaders.set("PAYMENT-SIGNATURE", guardResult.paymentSignatureHeader);
     }
     const verifierUrl = String(
-      resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
       guardResult.verifier_mcp_url ||
+      resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
       opts.verifierMcpUrl ||
       VERIFIER_MCP_URL
     );
@@ -663,8 +664,8 @@ export function attachTrustedX402Axios(axiosInstance, options) {
         headers.set("PAYMENT-SIGNATURE", guardResult.paymentSignatureHeader);
       }
       const verifierUrl = String(
-        resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
         guardResult.verifier_mcp_url ||
+        resolveVerifierMcpUrl(guardResult.selectedAccept ? [guardResult.selectedAccept.raw] : []) ||
         opts.verifierMcpUrl ||
         VERIFIER_MCP_URL
       );

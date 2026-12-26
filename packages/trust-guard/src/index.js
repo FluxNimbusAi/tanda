@@ -18,6 +18,9 @@
 
 import { createHash } from "node:crypto";
 import { keccak256, verifyTypedData } from "ethers";
+import { verifyStewardPocNInfo } from "./epoch_pipeline_verifier.mjs";
+
+export { verifyStewardPocNInfo };
 
 export const ATTESTATION_TYPES = {
   TrustAttestationV2: [
@@ -1328,7 +1331,7 @@ export function verifyRfc6962SmtInclusionV2({ chainId = 480, vaultAddress, epoch
         return { ok: false, code: "ERR_INVALID_SIBLING_LENGTH" };
       }
       // Canonical sibling check: sibling must NOT equal curZ (zero bytes).
-      if (sibHex.toLowerCase() === "0x" + "0".repeat(64)) {
+      if (sibRaw.equals(curZ)) {
         return { ok: false, code: "ERR_NON_CANONICAL_DEFAULT_SIBLING" };
       }
       sibBuf = sibRaw;

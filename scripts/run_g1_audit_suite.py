@@ -30,14 +30,14 @@ def main():
     results = []
     
     print("=" * 70)
-    print("TANDA V3.4 GATE G1 AUDIT SUITE")
+    print("TANDA V3.6 GATE G1 AUDIT SUITE")
     print("=" * 70)
     print()
     
     # Test 1: Whitepaper theorems (46/46)
     success, msg = run_test(
         f"cd {root} && python scripts/verify_whitepaper_theorems.py",
-        "Whitepaper Theorems (46 proofs)"
+        "Whitepaper Theorems (50 proofs)"
     )
     results.append(msg)
     
@@ -99,7 +99,7 @@ def main():
     print("=" * 70)
     for r in results:
         status = "PASS" if "PASS" in r else ("FAIL" if "FAIL" in r else "SKIP")
-        icon = {"PASS": "[OK]", "FAIL": "[X]", "SKIP": "[- -]"}[status]
+        icon = {"PASS": "[OK]", "FAIL": "[X]", "SKIP": "[SKIP]"}[status]
         print(f"{icon} {r}")
     
     # Exit code logic
