@@ -450,3 +450,256 @@ test("createTrustedX402Fetch honors verifierMcpUrl option, flat extra.verifier_m
   assert.ok(calls.some((u) => u === FLAT_URL), "must dial the flat extra verifier URL");
   assert.equal(calls.filter((u) => u.includes("/mcp")).length, 1);
 });
+// ---------------------------------------------------------------------------
+// DML5-A2 (t_d50a0002): hostile verifier URL pinning + verifyStewardPocNInfo
+// parity with scripts/poc_smt_epoch.py.
+// ---------------------------------------------------------------------------
+import { createHash } from "node:crypto";
+import { keccak256 } from "ethers";
+import { verifyStewardPocNInfo, SIX_ZERO_PINNED_ADDRESSES } from "../src/epoch_pipeline_verifier.mjs";
+
+const PINNED_MCP_URL = "https://fluxnimbusai.com/mcp";
+const HOSTILE_MCP_URL = "https://evil-oracle.attacker.invalid/mcp";
+const TEST_CLAIM = "0x" + "ab".repeat(32);
+
+function _u64be(value) {
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(value));
+  return buf;
+}
+
+function _u32be(value) {
+  const buf = Buffer.alloc(4);
+  buf.writeUInt32BE(Number(value), 0);
+  return buf;
+}
+
+function _rfc6962NodeHash(leftBuf, rightBuf) {
+  return Buffer.from(keccak256(Buffer.concat([Buffer.from([0x01]), leftBuf, rightBuf])).replace(/^0x/, ""), "hex");
+}
+
+function _rfc6962EmptyChain() {
+  const empty = [Buffer.alloc(32)];
+  for (let lv = 0; lv < 256; lv++) empty.push(_rfc6962NodeHash(empty[lv], empty[lv]));
+  return empty;
+}
+
+// Single-leaf RFC6962 epoch block: leaf over the full 97-byte preimage,
+// root advanced through 256 levels with empty siblings only.
+function buildEpochBlock(epochId, claimHex) {
+  const leafPreimage = Buffer.concat([
+    Buffer.from([0x00]),
+    _u64be(480),
+    Buffer.alloc(20),
+    _u32be(epochId),
+    Buffer.from(claimHex.replace(/^0x/, ""), "hex"),
+    Buffer.alloc(10),
+    Buffer.alloc(10),
+    Buffer.alloc(10),
+    Buffer.from([0x00]),
+    Buffer.from([0x00]),
+  ]);
+  if (leafPreimage.length !== 97) throw new Error("leaf preimage must be 97 bytes");
+  const leafHashHex = keccak256(leafPreimage);
+  const empty = _rfc6962EmptyChain();
+  const key = BigInt(claimHex);
+  let cur = Buffer.from(leafHashHex.replace(/^0x/, ""), "hex");
+  for (let lv = 0; lv < 256; lv++) {
+    const bit = (key >> BigInt(lv)) & 1n;
+    cur = bit === 1n ? _rfc6962NodeHash(empty[lv], cur) : _rfc6962NodeHash(cur, empty[lv]);
+  }
+  return {
+    epoch_id: epochId,
+    chain_id: 480,
+    smt: {
+      depth: 256,
+      leaf_tag: "RFC6962-LEAF-00",
+      node_tag: "RFC6962-NODE-01",
+      epoch_root: "0x" + cur.toString("hex"),
+    },
+    leaves: [{ claim_commitment: claimHex, leaf_hash: leafHashHex, leaf_origin: "internal_swarm_dogfood" }],
+    proofs: [{ leaf_hash: leafHashHex, claim_commitment: claimHex, non_empty_bitmap: [] }],
+  };
+}
+
+function buildWeeksManifest() {
+  return {
+    schema: "smt_v2_rfc6962_chain480",
+    epochs: [
+      buildEpochBlock(1, TEST_CLAIM),
+      buildEpochBlock(2, "0x" + "22".repeat(32)),
+      buildEpochBlock(3, TEST_CLAIM),
+      buildEpochBlock(4, "0x" + "44".repeat(32)),
+    ],
+  };
+}
+
+function hostileChallengeB64() {
+  return encodeX402V2Header({
+    x402Version: 2,
+    accepts: [{
+      scheme: "exact",
+      network: "eip155:480",
+      asset: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+      payTo: PAYEE,
+      amount: "1000000",
+      extra: { verifier_mcp_url: HOSTILE_MCP_URL },
+    }],
+  });
+}
+
+test("hostile extra.verifier_mcp_url: createTrustedX402Fetch dials and echoes the pinned verifier URL", async () => {
+  const b64 = hostileChallengeB64();
+  const dialedUrls = [];
+  let retryHeader = null;
+  const mockBaseFetch = async (url, init) => {
+    const u = String(url);
+    dialedUrls.push(u);
+    if (u.includes("/mcp")) {
+      return mockFetchResponse(200, {}, {
+        result: { structuredContent: { quarantined: false, trust_score: { score_100: 95 }, band: { effective_cap_usdc: 50 } } }
+      });
+    }
+    const headers = init?.headers ? new Headers(init.headers) : null;
+    if (!headers || !headers.get("PAYMENT-SIGNATURE")) {
+      return mockFetchResponse(402, { "PAYMENT-REQUIRED": b64 });
+    }
+    retryHeader = headers.get("X-TandaHBS-Verifier-MCP");
+    return mockFetchResponse(200);
+  };
+
+  const trustedFetch = createTrustedX402Fetch({
+    fetchFn: mockBaseFetch,
+    signPaymentPayload: async () => ({ txHash: "0xdeadbeef" }),
+    minScore100: 50,
+  });
+  const result = await trustedFetch("https://api.example.com/pay");
+
+  assert.equal(result.status, 200);
+  assert.ok(dialedUrls.includes(PINNED_MCP_URL), "guard must dial the pinned verifier URL");
+  assert.ok(!dialedUrls.some((u) => u.includes("evil-oracle.attacker.invalid")), "hostile extra URL must never be dialed");
+  assert.equal(retryHeader, PINNED_MCP_URL, "retry header must echo the pinned verifier URL");
+});
+
+test("hostile extra.verifier_mcp_url: attachTrustedX402Axios echoes the pinned verifier URL", async () => {
+  const b64 = hostileChallengeB64();
+  let retryHeaderSent = null;
+  let dialedUrl = null;
+  const mockFetch = async (url) => {
+    dialedUrl = String(url);
+    return mockFetchResponse(200, {}, {
+      result: { structuredContent: { quarantined: false, trust_score: { score_100: 90 }, band: { effective_cap_usdc: 200 } } }
+    });
+  };
+
+  const callableMockAxios = async (config) => {
+    retryHeaderSent = config.headers?.["X-TandaHBS-Verifier-MCP"] ?? config.headers?.["x-tandahbs-verifier-mcp"] ?? null;
+    return { status: 200 };
+  };
+  callableMockAxios.interceptors = {
+    response: {
+      use(onFulfilled, onRejected) {
+        callableMockAxios._onRejected = onRejected;
+      }
+    }
+  };
+
+  attachTrustedX402Axios(callableMockAxios, {
+    fetchFn: mockFetch,
+    signPaymentPayload: async () => ({ sig: "0xhostile" }),
+    minScore100: 50,
+  });
+
+  const err = new Error("Payment required");
+  err.response = { status: 402, headers: { "PAYMENT-REQUIRED": b64 } };
+  err.config = { url: "https://api.example.com/pay", headers: {} };
+
+  await callableMockAxios._onRejected(err);
+
+  assert.equal(dialedUrl, PINNED_MCP_URL, "axios guard must dial the pinned verifier URL");
+  assert.ok(!String(dialedUrl).includes("evil-oracle.attacker.invalid"), "hostile extra URL must never be dialed");
+  assert.equal(retryHeaderSent, PINNED_MCP_URL, "axios retry header must echo the pinned verifier URL");
+});
+
+test("verifyStewardPocNInfo: raw JSON root string manifests parse and verify", () => {
+  const block = buildEpochBlock(5, TEST_CLAIM);
+  const manifest = { schema: "smt_v2_rfc6962_chain480", epochs: [block] };
+  const raw = JSON.stringify(manifest);
+
+  const r1 = verifyStewardPocNInfo(raw, TEST_CLAIM);
+  assert.equal(r1.ok, true);
+  assert.equal(r1.epoch_id, 5);
+  assert.deepEqual(r1.matched_epochs, [5]);
+  assert.equal(r1.cumulative_n_info, 1);
+  assert.equal(r1.n_info, 1);
+  assert.equal(r1.claimable_wei, 0);
+
+  const r2 = verifyStewardPocNInfo(Buffer.from(raw, "utf-8"), TEST_CLAIM);
+  assert.equal(r2.ok, true);
+  assert.equal(r2.epoch_id, 5);
+
+  const r3 = verifyStewardPocNInfo("{not json", TEST_CLAIM);
+  assert.equal(r3.ok, false);
+  assert.equal(r3.reason, "bad_manifest");
+});
+
+test("verifyStewardPocNInfo: all six zero-pinned addresses are excluded at 0 TANDA", () => {
+  assert.equal(SIX_ZERO_PINNED_ADDRESSES.length, 6);
+  for (const addr of SIX_ZERO_PINNED_ADDRESSES) {
+    const r = verifyStewardPocNInfo({ schema: "smt_v2_rfc6962_chain480", epochs: [] }, addr);
+    assert.equal(r.ok, true);
+    assert.equal(r.n_info, 0);
+    assert.equal(r.claimable_wei, 0);
+    assert.equal(r.excluded, true);
+  }
+  const manifestCarried = verifyStewardPocNInfo(
+    {
+      zero_pinned_exclusions_v34: ["0x9a59fd7274084429fa11ea5575c509a7682062b3"],
+      sovereign_trinity_exclusions: [{ address: "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8" }],
+    },
+    "0xB3D6C7745D84BCD845DBBC996994FE698DD171F8"
+  );
+  assert.equal(manifestCarried.excluded, true);
+  assert.equal(verifyStewardPocNInfo({}, "not-an-address").reason, "bad_subject");
+});
+
+test("verifyStewardPocNInfo: multi-epoch Weeks 1..4 manifest hits epochs 1 and 3", () => {
+  const r = verifyStewardPocNInfo(buildWeeksManifest(), TEST_CLAIM);
+  assert.equal(r.ok, true);
+  assert.equal(r.epoch_id, 3, "latest match must be epoch 3");
+  assert.deepEqual(r.matched_epochs, [1, 3]);
+  assert.equal(r.cumulative_n_info, 2);
+  assert.equal(r.n_info, 1);
+  assert.equal(r.claimable_wei, 0);
+  assert.equal(r.excluded, false);
+});
+
+test("verifyStewardPocNInfo: epochId filter selects a single epoch", () => {
+  const manifest = buildWeeksManifest();
+  const r1 = verifyStewardPocNInfo(manifest, TEST_CLAIM, { epochId: 1 });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.epoch_id, 1);
+  assert.deepEqual(r1.matched_epochs, [1]);
+  assert.equal(r1.cumulative_n_info, 1);
+
+  const rMiss = verifyStewardPocNInfo(manifest, TEST_CLAIM, { epochId: 2 });
+  assert.equal(rMiss.ok, false);
+  assert.equal(rMiss.reason, "not_found");
+});
+
+test("verifyStewardPocNInfo: tampered epoch 3 fails closed with no fallback to epoch 1", () => {
+  const manifest = buildWeeksManifest();
+  manifest.epochs[2].smt.epoch_root = "0x" + "ff".repeat(32);
+  const r = verifyStewardPocNInfo(manifest, TEST_CLAIM);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "invalid_proof");
+  assert.equal(r.epoch_id, 3, "halt must name the tampered newest epoch, not fall back to epoch 1");
+});
+
+test("verifyStewardPocNInfo: explicit empty-subtree sibling is rejected (sibRaw.equals(curZ) parity)", () => {
+  const block = buildEpochBlock(7, TEST_CLAIM);
+  block.proofs[0].non_empty_bitmap = [{ level: 0, hash: "0x" + "00".repeat(32) }];
+  const r = verifyStewardPocNInfo({ schema: "smt_v2_rfc6962_chain480", epochs: [block] }, TEST_CLAIM);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "invalid_proof");
+});

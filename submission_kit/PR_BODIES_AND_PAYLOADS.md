@@ -78,7 +78,7 @@ Real scanner: packages/trust-guard/src/skill_airlock_scan.mjs, export ./skill-ai
 
 ### Command
 ```bash
-curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'
+curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE&chain_tier=3'
 ```
 
 ### listing.json
@@ -111,7 +111,7 @@ curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE
 
 ### Command
 ```bash
-curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'
+curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE&chain_tier=3'
 ```
 
 ### Description
@@ -129,7 +129,7 @@ python submit_challenge.py --id KZN-WP27-001
 ```
 
 ### Phase-1 Challenge IDs
-KZN-WP27-001 through KZN-WP27-017 (17 total challenges, $0.00 each)
+KZN-WP27-001 through KZN-WP27-017 (17 refutation challenges) plus KZN-START-001 through KZN-START-005 (5 constructive starter challenges, $0.00 each)
 
 ### Description
 Participates in Phase-1 challenge submission for agent work marketplace.
@@ -185,7 +185,7 @@ gh pr create \
 
 **Citation:** packages/trust-guard/integrations/openclaw_skill.mjs
 
-**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.1/tandabill-trust-guard-3.6.1.tgz && npx trust-guard selftest`
 ```
 
 ---
@@ -218,7 +218,7 @@ gh pr create \
 
 **Configuration:** Add to eliza.config.ts plugins array
 
-**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.1/tandabill-trust-guard-3.6.1.tgz && npx trust-guard selftest`
 ```
 
 ---
@@ -250,7 +250,7 @@ gh pr create \
 - Compatible with existing LangGraph workflows
 - Configurable policy levels (relaxed, standard, strict)
 
-**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.1/tandabill-trust-guard-3.6.1.tgz && npx trust-guard selftest`
 ```
 
 ---
