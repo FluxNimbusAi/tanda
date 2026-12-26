@@ -10,6 +10,7 @@ Live check any wallet against the hosted bureau (zero install beyond npx):
 npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz
 npx trust-guard check 0xYourWalletAddress
 npx trust-guard selftest
+# Windows PowerShell (if ExecutionPolicy blocks npx.ps1): npx.cmd --no-install trust-guard selftest
 ```
 
 Shipped under WAVE_SOVEREIGN_11 / Card `t_9d121347` (Card A, shard of `t_9d121345`).

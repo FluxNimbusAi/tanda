@@ -70,7 +70,7 @@ export function decodeX402V2PaymentRequired(input) {
 
   const accepts = parsed.accepts.map((item) => {
     const payTo = String(item?.payTo || "").trim();
-    const rawAmt = item?.amount ?? item?.maxAmountRequired ?? "0";
+    const rawAmt = item?.amount ?? item?.maxAmountRequired ?? item?.maxPaymentAmount ?? item?.amountMicros ?? "0";
     const amountMicros = String(rawAmt).trim();
     return {
       scheme: String(item?.scheme || "exact"),
@@ -320,7 +320,7 @@ export async function guardX402V2BeforePaymentSignature(options) {
   }
 
   // Determine MCP URL: strictly use opts.mcpUrl or DEFAULT_MCP_URL unless origin is allowed
-  let mcpUrl = String(opts.mcpUrl || DEFAULT_MCP_URL);
+  let mcpUrl = String(opts.mcpUrl || opts.verifierMcpUrl || DEFAULT_MCP_URL);
   
   const rejectUntrusted = opts.rejectUntrustedVerifierOrigin === true;
   const allowedOrigins = Array.isArray(opts.allowedVerifierOrigins) ? opts.allowedVerifierOrigins : [];
@@ -512,7 +512,7 @@ const DEFAULT_TIMEOUT_MS = 1500;
 function resolveVerifierMcpUrl(accepts) {
   if (!Array.isArray(accepts)) return null;
   for (const item of accepts) {
-    const url = item?.extra?.tandahbs?.verifier_mcp_url || item?.raw?.extra?.tandahbs?.verifier_mcp_url;
+    const url = item?.extra?.tandahbs?.verifier_mcp_url || item?.extra?.verifier_mcp_url || item?.raw?.extra?.tandahbs?.verifier_mcp_url || item?.raw?.extra?.verifier_mcp_url;
     if (typeof url === "string" && url.trim().length > 0) {
       return url.trim();
     }
@@ -568,7 +568,7 @@ export function createTrustedX402Fetch(options) {
       minScore100,
       timeoutMs,
       fetchFn: opts.fetchFn || baseFetch,
-      mcpUrl: opts.mcpUrl || undefined,
+      mcpUrl: opts.mcpUrl || opts.verifierMcpUrl || undefined,
       signPaymentPayload: opts.signPaymentPayload,
       preferredNetwork: opts.preferredNetwork,
       preferredAsset: opts.preferredAsset,
@@ -634,7 +634,7 @@ export function attachTrustedX402Axios(axiosInstance, options) {
         minScore100,
         timeoutMs,
         fetchFn: opts.fetchFn || globalThis.fetch,
-        mcpUrl: opts.mcpUrl || undefined,
+        mcpUrl: opts.mcpUrl || opts.verifierMcpUrl || undefined,
         signPaymentPayload: opts.signPaymentPayload,
         preferredNetwork: opts.preferredNetwork,
         preferredAsset: opts.preferredAsset,
