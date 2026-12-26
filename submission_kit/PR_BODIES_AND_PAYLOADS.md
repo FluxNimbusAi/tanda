@@ -184,6 +184,8 @@ gh pr create \
 **Description:** OpenClaw skill for trust verification, policy enforcement, and audit logging in multi-agent systems.
 
 **Citation:** packages/trust-guard/integrations/openclaw_skill.mjs
+
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
 ```
 
 ---
@@ -215,6 +217,8 @@ gh pr create \
 **Citation:** packages/trust-guard/integrations/elizaos_plugin.mjs
 
 **Configuration:** Add to eliza.config.ts plugins array
+
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
 ```
 
 ---
@@ -245,6 +249,8 @@ gh pr create \
 - Zero-config trust enforcement
 - Compatible with existing LangGraph workflows
 - Configurable policy levels (relaxed, standard, strict)
+
+**Cold Install:** `npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz && npx trust-guard selftest`
 ```
 
 ---

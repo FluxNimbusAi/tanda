@@ -7,7 +7,9 @@ Pre-payment verification middleware for **EIP-712 TrustAttestationV2 (v4) capaci
 Live check any wallet against the hosted bureau (zero install beyond npx):
 
 ```bash
-npx @tandabill/trust-guard check 0xYourWalletAddress
+npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz
+npx trust-guard check 0xYourWalletAddress
+npx trust-guard selftest
 ```
 
 Shipped under WAVE_SOVEREIGN_11 / Card `t_9d121347` (Card A, shard of `t_9d121345`).
@@ -215,10 +217,9 @@ npm test   # node --test, ethers v6
 
 This package is synchronized with **Whitepaper v3.6** (17 Theorems, 50/50 Proofs, 6-chain 7-asset x402 integration). 
 
-For installation, we currently support a verified GitHub tarball fallback via local cloning and packing:
+For installation, use the pinned GitHub Release v3.6.0 tarball:
 ```bash
-git clone https://github.com/FluxNimbusAi/tanda.git
-npm pack ./tanda/packages/trust-guard
+npm install https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz
 ```
 
 Future releases will be available directly from npmjs.org.
