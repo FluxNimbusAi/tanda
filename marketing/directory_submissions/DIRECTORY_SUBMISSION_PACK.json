@@ -1,6 +1,6 @@
 {
   "schema": "tandabill-directory-submission-pack/v1",
-  "updated_utc": "2026-12-17T08:25:48Z",
+  "updated_utc": "2026-12-26T02:10:00Z",
   "directive": "t_9d121234",
   "governance_note": "Zero autonomous external submissions, zero unsolicited upstream PRs, zero CAPTCHA bypass. Human operator executes external 1-click commands or pastes directory forms directly.",
   "canonical_assets": {
@@ -8,9 +8,9 @@
     "miniapp_learn": "https://app.tandabill.world/learn",
     "miniapp_create": "https://app.tandabill.world/create",
     "miniapp_save": "https://app.tandabill.world/save",
-    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/",
-    "circle_invite_kit": "https://fluxnimbusai.com/tandabill/invite/",
-    "support_changelog": "https://fluxnimbusai.com/tandabill/support/#shipped",
+    "trust_bureau": "https://tandabill.world/trust/",
+    "circle_invite_kit": "https://tandabill.world/invite/",
+    "support_changelog": "https://tandabill.world/support/#shipped",
     "mcp_endpoint": "https://fluxnimbusai.com/mcp",
     "server_json_source": "https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json",
     "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
@@ -29,7 +29,8 @@
       "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
       "re7_usdc_vault": "0xb1E80387EbE53Ff75a89736097D34dC8D9E9045B",
       "re7_wld_vault": "0x348831b46876d3dF2Db98BdEc5E3B4083329Ab9f"
-    }
+    },
+    "whitepaper": "https://tandabill.world/whitepaper/"
   },
   "submissions": [
     {
@@ -40,7 +41,8 @@
       "method": "Standalone CLI (owner GitHub auth)",
       "command": "cd fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish",
       "payload_file": "fluxnimbusai-web/server.json",
-      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 6-chain wallet trust oracle and non-custodial USDC/WLD escrow advisor for AI agents."
+      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 12 zero-key MCP 1.1.0 tools, 6-chain wallet trust oracle, 17 Kaizen challenges (KZN-WP27-001 to KZN-WP27-017), and World Chain 480 USDC/WLD escrow advisor for AI agents.",
+      "live_status": "PUBLISHED_3.6.0_GITHUB_OIDC"
     },
     {
       "id": "awesome-mcp-servers",
@@ -48,7 +50,7 @@
       "target": "punkpeye/awesome-mcp-servers & TensorBlock/awesome-mcp-servers",
       "channel_number": 25,
       "method": "Owner-gated PR (awesome list Finance/Crypto section)",
-      "markdown_entry": "- [TandaHBS Trust & TandaBill Escrow](https://fluxnimbusai.com/mcp) - Zero-paywall Streamable HTTP MCP server checking any World `@username` or `0x` wallet across 6 EVM chains (zero indexing APIs) with fair comfort caps and non-custodial World Chain (`480`) `$0.00`-fee `USDC`/`WLD` group split advice. [server.json](https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json)"
+      "markdown_entry": "- [TandaHBS Trust & TandaBill Escrow](https://fluxnimbusai.com/mcp): Zero-paywall Streamable HTTP MCP server checking any World `@username` or `0x` wallet across 6 EVM chains (zero indexing APIs) with fair comfort caps and non-custodial World Chain (`480`) `$0.00`-fee `USDC`/`WLD` group split advice. [server.json](https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json) Flagship Whitepaper v3.6 (50/50 stdlib proofs)."
     },
     {
       "id": "glama-mcp-directory",
@@ -94,7 +96,7 @@
       "method": "Web form submit by owner",
       "name": "TandaBill",
       "tagline": "Non-custodial group bill splitting and cultural savings circles on World Chain ($0.00 protocol fee, USDC & WLD).",
-      "description": "Split dinner tabs, travel expenses, tandas, vaquinhas, and arisan circles in seconds. Escrow funds stay locked in immutable World Chain (480) contracts, release only via explicit claimSettlement(), and auto-unlock full permissionless refunds after 72h via refundExpired(). Paired with TandaHBS, a 6-chain zero-API behavioral counterparty comfort check, and TandaSave non-custodial Morpho Re7 vaults.",
+      "description": "Split dinner tabs, travel expenses, tandas, vaquinhas, and arisan circles in seconds. Escrow funds stay locked in immutable World Chain (480) contracts, release only via explicit claimSettlement(), and enable full permissionless self-rescue refunds after 72h via refundExpired(). Paired with TandaHBS, a 6-chain zero-API behavioral counterparty comfort check, and TandaSave non-custodial Morpho Re7 vaults.",
       "categories": [
         "Payments",
         "Consumer",
@@ -169,8 +171,12 @@
     }
   ],
   "x402_networks": [
+    "eip155:480",
     "eip155:8453",
-    "eip155:480"
+    "eip155:1",
+    "eip155:137",
+    "eip155:42161",
+    "eip155:10"
   ],
   "mcp_tool_count": 12,
   "wave_gtm2_targets": [
@@ -181,6 +187,12 @@
     "where-agents-find-work",
     "elizaos-plugin-pr",
     "langgraph-tool-pr",
-    "openclaw-skill-pr"
-  ]
+    "openclaw-skill-pr",
+    "voltagent-awesome-openclaw-skills"
+  ],
+  "whitepaper_version": "3.6",
+  "theorem_count": 17,
+  "proof_count": 50,
+  "trust_guard_release_tgz": "https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz",
+  "x402_commercial_asset_count": 7
 }
