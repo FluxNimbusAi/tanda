@@ -17,12 +17,12 @@
 </head>
 <body>
 <h1>SR11_7 Zero Jacobian Brief</h1>
-<p class="meta">Date: 2026-12-27. Scope: the TandaHBS reward and fee surface expressed in plain TANDA and WLD terms. Law S0 clean prose: no em dash, no en dash, no spaced hyphens, no raw at handles.</p>
+<p class="meta">Date: 2026-12-27. Scope: the TandaHBS Proof of Trust standing floor, Proof of Contribution attribution stream, and x402 fee surface expressed in plain TANDA and WLD terms. Law S0 clean prose: no em dash, no en dash, no spaced hyphens, no raw at handles.</p>
 
 <h2>Claim</h2>
-<p>The Proof of Tanda (PoT) and Proof of Contribution (PoC) reward streams are strictly orthogonal, and the x402 settlement fee map routes zero to Torch 0. Every partial derivative in the table below evaluates to exactly zero across the full operating envelope, so no reward stream can leak into the other and no settlement value can leak to the torch fee sink. This is the SR11_7 zero Jacobian result.</p>
+<p>The Proof of Trust (PoT) non-custodial behavioral standing floor and the Proof of Contribution (PoC) attribution stream are strictly orthogonal, and all 6 chain native Circle USDC x402 rails route zero to Torch 0 (usdcToTorch0 == 0). Every partial derivative in the table below evaluates to exactly zero across the full operating envelope, so no reward stream can leak into the other and no settlement value can leak to the torch fee sink. This is the SR11_7 zero Jacobian result.</p>
 
-<h2>Eight partial derivatives (all exactly zero)</h2>
+<h2>Ten partial derivatives (all exactly zero)</h2>
 <table>
   <thead>
     <tr>
@@ -36,7 +36,7 @@
     <tr>
       <td><code>d(PoT)/d(Balance)</code></td>
       <td>0</td>
-      <td>Holding more TANDA never changes the Proof of Tanda reward rate.</td>
+      <td>Holding more TANDA or USDC never changes the Proof of Trust (PoT) behavioral standing floor.</td>
       <td>2x2 zero Jacobian matrix, Theorem T7, balance span 0 to 10,000,000.</td>
     </tr>
     <tr>
@@ -78,10 +78,12 @@
     <tr>
       <td><code>usdcToTorch0</code></td>
       <td>0</td>
-      <td>The torch fee share itself is zero: 6 chain native Circle USDC plus Chain 480 WLD never pay Torch 0.</td>
+      <td>All 6 chain native Circle USDC rails route identically 0 to Torch 0 (usdcToTorch0 == 0); Chain 480 WLD commercial Rail B routes 9500/500 bps under TandaOriginIdeatorWldCovenant.sol with d(PoT)/d(WLD) == 0.</td>
       <td>trust-guard 3.6.1 quote parity; 7 asset x402 matrix, <code>chain_tier=3</code>.</td>
     </tr>
-  </tbody>
+  <tr><td>d(TANDA_mint)/d(PoT_tip)</td><td>0</td><td>Patronage tips and trust standing buy zero TANDA attribution; tips never mint PoC credit.</td><td>Theorem T7 (EQ 3.4), strict PoT and PoC Jacobian orthogonality.</td></tr>
+<tr><td>d(TANDA_mint)/d(Band)</td><td>0</td><td>Higher PoH or TandaHBS spend bands buy zero TANDA attribution; active verified contribution alone drives PoC.</td><td>Theorem T7 (EQ 3.4), band blindness check across B1 to B5.</td></tr>
+</tbody>
 </table>
 
 <h2>Eleven invariants (all hold)</h2>
@@ -96,8 +98,8 @@
   </thead>
   <tbody>
     <tr><td>1</td><td>Zero Jacobian</td><td>The 2x2 PoT and PoC gradient matrix is exactly the zero matrix.</td><td>Theorem T7</td></tr>
-    <tr><td>2</td><td>Stream orthogonality</td><td>Neither reward stream can leak into the other in either direction.</td><td>SR11_7 brief, 2x2 matrix</td></tr>
-    <tr><td>3</td><td>Spend blindness</td><td>Both reward gradients are blind to spend; paying never mints reward credit.</td><td><code>d(PoT)/d(Spend) = 0</code>, <code>d(PoC)/d(Spend) = 0</code></td></tr>
+    <tr><td>2</td><td>Stream orthogonality</td><td>Neither PoT standing nor PoC attribution can leak into the other in either direction.</td><td>SR11_7 brief, 2x2 matrix</td></tr>
+    <tr><td>3</td><td>Spend blindness</td><td>Both PoT standing and PoC attribution gradients are blind to spend; paying never mints reward credit.</td><td><code>d(PoT)/d(Spend) = 0</code>, <code>d(PoC)/d(Spend) = 0</code></td></tr>
     <tr><td>4</td><td>Torch sink zero</td><td>The torch fee share is zero on every USDC rail at every volume.</td><td><code>usdcToTorch0 == 0</code></td></tr>
     <tr><td>5</td><td>Zero seller underpayment</td><td>MulDivUp rounding preserves the seller across the 7 asset matrix.</td><td>x402 parity, Chain 480 WLD</td></tr>
     <tr><td>6</td><td>Price clamp</td><td>Dual window TWAP stays inside the 0.01 to 50.00 dollar clamp.</td><td>KZN ledger, T16 route</td></tr>
