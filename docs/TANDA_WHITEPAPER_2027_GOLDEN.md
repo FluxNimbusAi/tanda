@@ -1,12 +1,12 @@
-# TANDA_WHITEPAPER_GOLDEN: v3.6 (2027 Go-To-Market Cornerstone Edition)
+# TANDA_WHITEPAPER_GOLDEN: v3.6.1 (2027 Go-To-Market Cornerstone Edition)
 
-Document Class: Public Canonical Specification (`$TANDA_Whitepaper_v3.6`).
+Document Class: Public Canonical Specification (`$TANDA_Whitepaper_v3.6.1`).
 Edition: 2027 Go-To-Market Cornerstone Edition.
-Release Date: 2026-12-24.
+Release Date: 2026-12-27.
 Canonical Manifest Anchor: https://tandabill.world/whitepaper/manifest.sha256.json (pins live tanda_git_sha, gcf_state_root, and SHA-256 artifact digests).
 Chamber-1 policyHash: `0x1a36eef1bbff87463f9853de058ff32b586ba5e9c02a386cf9f45507d2f07992`.
 GCF State Root: `9c221ca147161d08bca0d5e6f4b9318dacb258937b6ec8e7cf8bebf21c855c5b`.
-Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (50 stdlib numerical proofs across T1 to T17, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json`, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
+Machine-Readable Artifacts: `scripts/wp_golden_vectors.json` / `artifacts/wp_golden_vectors.json`, `whitepaper/pot_poc_v54_vectors.json`, `whitepaper/verify_whitepaper_theorems.py` / `scripts/verify_whitepaper_theorems.py` (50 stdlib numerical proofs across T1 to T17, 10-regime Monte Carlo gauntlet), `.well-known/kaizen-challenges.json` (22 open Kaizen challenges: 17 KZN-WP27 theorem falsification bounties and 5 KZN-START constructive starter challenges), cold-install verifier package tandabill-trust-guard-3.6.1.tgz, `.well-known/tandapoc-epochs.json`, and `llms-full.txt`.
 
 ## Executive Reality Check
 
@@ -29,7 +29,7 @@ Phase-1 PoC River Ledger attribution is active off-chain today alongside live `$
 * **Master Deploy Blocked:** `0x881D8EF5174CC57393120a9B798462F96d107975` (`0 $TANDA` forever, hard-blocked from every rail, treasury, and signer path).
 * **Tier-B Operational Runtime OracleKeyManifest Epoch-1 Hot Attester:** `0x9a59fD7274084429fA11EA5575C509a7682062B3` (`0 $TANDA` forever, burn-and-replace operational signer).
 
-## Canonical 14-Row Master Notation Table (Golden v3.6 Hygiene Reconciled)
+## Canonical 14-Row Master Notation Table (Golden v3.6.1 Hygiene Reconciled)
 
 | Symbol | Value/Range | Location | Description |
 |--------|-------------|----------|-------------|
@@ -295,13 +295,13 @@ All 6 USDC rails route 0 bps to Torch #0 (usdcToTorch0 == 0)
 
 This guarantees zero seller underpayment across all supported chains while maintaining the fee routing invariant that no USDC settlement routes to the legacy Torch #0 address.
 
-**(e) v3.6 First-Things-First Book Order & Formal Algorithms:**
+**(e) v3.6.1 First-Things-First Book Order & Formal Algorithms:**
 Theorem T17 integrates with the First-Things-First book order: Part I Section 1.3 Live Chain-480 non-custodial escrow ahead of Part II TandaHBS Proof of Trust and Two-Chamber IP Seam, Part III `$TANDA` Active-PoC, and Part IV Verifier Workbench. Three formal algorithms govern settlement: Algorithm 1 Quotient Hodge Netting, Algorithm 2 `verifyTandaStanding` 9-Step Pre-Settlement Verifier, and Algorithm 3 `verifyStewardPocNInfo` & 97-Byte RFC 6962 Bitmap Claim.
 ### G2 Gate Update
 Falsification soak now spans **50 stdlib numerical proofs** across T1 to T17 (10-regime adversarial Monte Carlo gauntlet, seed `20270118`, `500` trials per regime, `0` total breaches). All proofs verified by `scripts/verify_whitepaper_theorems.py` with exit code `0` and runtime `< 35ms`.
 
 
-## Unified v3.6 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=`496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f` bind_0=`599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0` + INV_P15_3 constant-time hmac.compare_digest parity note).
+## Unified v3.6.1 Four-Part Canonical Book Architecture (Parts I..IV + T12 85-byte keccak256(owner20 || compressedPubkey33 || domainHash32) dom_0=`496f0e951ff2f7cd68a357c0f2dc9df686a0d4a859eaa635e0e97526cf82720f` bind_0=`599b4dc707e047a00650e923b1bd91f0100e18baf0701ffcdfe547f2b2d035b0` + INV_P15_3 constant-time hmac.compare_digest parity note).
 
 ## Part II Consolidated TandaHBS Monograph Specification
 
@@ -349,7 +349,7 @@ In early single-bill designs, PSTI constrained individual bills. Under the v5.2 
 Sum_{b in Open(L)} Exposure(L, b) + Exposure(L, b_new) <= Cap_eff(L, t) < S_earned(L, t),
 where Cap_eff(L, t) = min(Cap(B_k, class(L)), Env_vel(L, t), Cap_cluster(C(L), t)) combines three structural locks:
 Temporal Stake-Escalation Velocity Envelope (Env_vel): Requires $10.00 USDC (10,000,000 micro-USDC) qualifying bill floor (CSO-P0-03), <= 2 qualifying settlements per unordered pair per 7-day calendar epoch, 4-epoch [A1] cycle netting, and PoH-weighted Renyi-Hill diversity N_eff,2(L), growing sublinearly per matured calendar epoch rather than collapsing across intra-week micro-splits.
-Atomic Serialized Reservation Ledger (lineage_reservations, tanda#404): Keyed on human lineage L under SQLite BEGIN IMMEDIATE serialization with MAX_TTL = 300 s auto-expiry and a Per-Block Single-Tranche Lock allowing at most one active capacity-consuming reservation above B1 ($50) per lineage per Chain-480 block (CONCURRENT_BLOCK_TRANCHE_LOCKED).
+Atomic Serialized & Dual-Driver Cloud Reservation Ledger (lineage_reservations, tanda#404 + Dual-Driver CTSLP): Keyed on human lineage L under SQLite BEGIN IMMEDIATE serialization locally and enforced in cloud production via Dual-Driver stateful CTSLP verification (Upstash Redis Lua ZSET primary paired with concurrency-safe immutable per-nonce HS256 JWS Vercel Blob objects under dual-state/leases/ and write-once mandate revocations under dual-state/revocations/) with MAX_TTL = 300 s auto-expiry and a Per-Block Single-Tranche Lock allowing at most one active capacity-consuming reservation above B1 ($50) per lineage per Chain-480 block (CONCURRENT_BLOCK_TRANCHE_LOCKED).
 Cluster Concurrent Cap & Op C Dual-Gate Sleeper Breaker: Compresses cohesive k = 3 cores below cluster concurrent ceiling Psi_cluster(N_ext, S_eff) (exempting verified high-degree public hubs) and triggers VELOCITY_STEP_COOLDOWN back to $50 B1 starter comfort whenever sustained 4-week continuity collides with acute 7d-to-180d burst acceleration, while leaving 72h refundExpired() unconditionally exempt (EXIT_TRUST_GATE_EXEMPT = true).
 5.3 Formal Symbolic Proofs (Propositions 1, 2, & 3)
 Proposition 1 (Monotonic Honest Growth & [A4] Zero-Penalty Exit Invariance): Under caution-free status, clean external settlements non-decrease strictly monotone curve evaluators and peer diversity (Score(x') >= Score(x), Band(x') >= Band(x)), while 72h refundExpired() invocations produce exact zero standing damage (Delta Standing_rescue = 0).
@@ -424,7 +424,7 @@ The seam between these chambers is enforced by strict Key Isolation (Chamber 2) 
 
 
 ## Part III Pool Split Evolution Reconciliation (v3.3 Base to v5.4 Effective) reconciling [40, 35, 25] vs [60, 15, 25] with 33M cap, 0% Founder/VC cut, TRAIN-2 PAUSED_NO_GO.
-## Canonical Works Cited & Technical Standards (22 References)
+## Canonical Works Cited & Technical Standards (24 References)
 
 1. Douceur, J. R. (2002). "The Sybil Attack." IPTPS 2002.
 2. Jiang, X., Lim, L. H., Yao, Y., Ye, Y. (2011). "Statistical ranking and combinatorial Hodge theory." Math. Program.
