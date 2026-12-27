@@ -21,17 +21,39 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PKG_DIR = path.resolve(__dirname, "..");
 
-// Resolve npm absolute path for Windows compatibility (spawnSync EINVAL on .cmd files)
+// Resolve npm absolute path for Windows compatibility (spawnSync EINVAL on .cmd files).
+// Every candidate is derived from environment variables at runtime: zero hardcoded
+// username, machine, or install-directory literals.
 function getNpmCommand() {
   if (process.platform === "win32") {
     // Try to find npm-cli.js which can be invoked directly via node process.execPath
-    const possiblePaths = [
-      // Hermes tools location (this machine)
-      path.join("C:", "Users", "dbvis", "AppData", "Local", "hermes", "tools", "npm-12.2.2-win32-x64", "node_modules", "npm", "bin", "npm-cli.js"),
-      path.join(process.env.APPDATA || "", "npm", "node_modules", "npm", "bin", "npm-cli.js"),
-      path.join(process.env.ProgramFiles || "C:\\Program Files", "nodejs", "node_modules", "npm", "bin", "npm-cli.js"),
-    ];
-    for (const p of possiblePaths) {
+    const candidates = [];
+    // 1. Explicit operator override.
+    if (process.env.NPM_CLI_JS) candidates.push(process.env.NPM_CLI_JS);
+    // 2. npm bundled next to the running node executable.
+    const nodeDir = path.dirname(process.execPath);
+    candidates.push(path.join(nodeDir, "node_modules", "npm", "bin", "npm-cli.js"));
+    // 3. Hermes tool installs under LOCALAPPDATA: scan hermes/tools for npm-* dirs.
+    if (process.env.LOCALAPPDATA) {
+      const hermesTools = path.join(process.env.LOCALAPPDATA, "hermes", "tools");
+      try {
+        for (const entry of readdirSync(hermesTools)) {
+          if (entry.startsWith("npm-")) {
+            candidates.push(path.join(hermesTools, entry, "node_modules", "npm", "bin", "npm-cli.js"));
+          }
+        }
+      } catch {
+        // hermes tools dir absent: fall through to the standard locations below.
+      }
+    }
+    // 4. Standard per-user and machine-wide npm installs.
+    if (process.env.APPDATA) {
+      candidates.push(path.join(process.env.APPDATA, "npm", "node_modules", "npm", "bin", "npm-cli.js"));
+    }
+    if (process.env.ProgramFiles) {
+      candidates.push(path.join(process.env.ProgramFiles, "nodejs", "node_modules", "npm", "bin", "npm-cli.js"));
+    }
+    for (const p of candidates) {
       if (existsSync(p)) return { cmd: process.execPath, args: [p], shell: false };
     }
     // Fallback: try npm.cmd directly with shell

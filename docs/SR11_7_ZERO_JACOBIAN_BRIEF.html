@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SR11_7 Zero Jacobian Brief (TANDA / WLD)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; color: #111; line-height: 1.5; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #999; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  .meta { color: #444; font-size: 0.9rem; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>SR11_7 Zero Jacobian Brief</h1>
+<p class="meta">Date: 2026-12-27. Scope: the TandaHBS reward and fee surface expressed in plain TANDA and WLD terms. Law S0 clean prose: no em dash, no en dash, no spaced hyphens, no raw at handles.</p>
+
+<h2>Claim</h2>
+<p>The Proof of Tanda (PoT) and Proof of Contribution (PoC) reward streams are strictly orthogonal, and the x402 settlement fee map routes zero to Torch 0. Every partial derivative in the table below evaluates to exactly zero across the full operating envelope, so no reward stream can leak into the other and no settlement value can leak to the torch fee sink. This is the SR11_7 zero Jacobian result.</p>
+
+<h2>Eight partial derivatives (all exactly zero)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Derivative</th>
+      <th>Value</th>
+      <th>Plain TANDA / WLD meaning</th>
+      <th>Verification route</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>d(PoT)/d(Balance)</code></td>
+      <td>0</td>
+      <td>Holding more TANDA never changes the Proof of Tanda reward rate.</td>
+      <td>2x2 zero Jacobian matrix, Theorem T7, balance span 0 to 10,000,000.</td>
+    </tr>
+    <tr>
+      <td><code>d(PoT)/d(TANDA_held)</code></td>
+      <td>0</td>
+      <td>TANDA held in wallet or vault adds no PoT gradient; no whale capture path.</td>
+      <td>Same T7 matrix column; TANDA held span 0 to 1,000,000.</td>
+    </tr>
+    <tr>
+      <td><code>d(PoC)/d(Balance)</code></td>
+      <td>0</td>
+      <td>Balance size never lifts the Proof of Contribution reward rate.</td>
+      <td>2x2 zero Jacobian matrix, Theorem T7, cross stream orthogonality.</td>
+    </tr>
+    <tr>
+      <td><code>d(PoC)/d(TANDA_held)</code></td>
+      <td>0</td>
+      <td>Held TANDA cannot manufacture contribution credit; PoC stays non reflexive.</td>
+      <td>Same T7 matrix; contribution stream span 0 to 10,000 WLD tips.</td>
+    </tr>
+    <tr>
+      <td><code>d(PoT)/d(Spend)</code></td>
+      <td>0</td>
+      <td>Spending on x402 rails adds no PoT reward; spend never converts to proof credit.</td>
+      <td>Spend sensitivity row of the SR11_7 Jacobian brief; 7 asset x402 matrix.</td>
+    </tr>
+    <tr>
+      <td><code>d(PoC)/d(Spend)</code></td>
+      <td>0</td>
+      <td>Spending adds no PoC reward either; both streams are spend blind and orthogonal.</td>
+      <td>Same spend sensitivity row; dual stream orthogonality check.</td>
+    </tr>
+    <tr>
+      <td><code>d(usdcToTorch0)/d(Spend)</code></td>
+      <td>0</td>
+      <td>Every extra unit of spend routes zero to Torch 0; the torch sink stays dark at all volumes.</td>
+      <td>Fee invariant <code>usdcToTorch0 == 0</code>, audit dossier V36, 6 chain USDC rails.</td>
+    </tr>
+    <tr>
+      <td><code>usdcToTorch0</code></td>
+      <td>0</td>
+      <td>The torch fee share itself is zero: 6 chain native Circle USDC plus Chain 480 WLD never pay Torch 0.</td>
+      <td>trust-guard 3.6.1 quote parity; 7 asset x402 matrix, <code>chain_tier=3</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Eleven invariants (all hold)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Invariant</th>
+      <th>Plain statement</th>
+      <th>Anchor</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Zero Jacobian</td><td>The 2x2 PoT and PoC gradient matrix is exactly the zero matrix.</td><td>Theorem T7</td></tr>
+    <tr><td>2</td><td>Stream orthogonality</td><td>Neither reward stream can leak into the other in either direction.</td><td>SR11_7 brief, 2x2 matrix</td></tr>
+    <tr><td>3</td><td>Spend blindness</td><td>Both reward gradients are blind to spend; paying never mints reward credit.</td><td><code>d(PoT)/d(Spend) = 0</code>, <code>d(PoC)/d(Spend) = 0</code></td></tr>
+    <tr><td>4</td><td>Torch sink zero</td><td>The torch fee share is zero on every USDC rail at every volume.</td><td><code>usdcToTorch0 == 0</code></td></tr>
+    <tr><td>5</td><td>Zero seller underpayment</td><td>MulDivUp rounding preserves the seller across the 7 asset matrix.</td><td>x402 parity, Chain 480 WLD</td></tr>
+    <tr><td>6</td><td>Price clamp</td><td>Dual window TWAP stays inside the 0.01 to 50.00 dollar clamp.</td><td>KZN ledger, T16 route</td></tr>
+    <tr><td>7</td><td>Vault conservation</td><td>POLVault104 lock conserves 660,000 TANDA exactly.</td><td>Contract surface, dossier V36</td></tr>
+    <tr><td>8</td><td>Sole PoH root</td><td>World Chain 480 is the only proof of humanity root and the only B5 ceiling.</td><td>Whitepaper golden, band table</td></tr>
+    <tr><td>9</td><td>Sole vault home</td><td>All 33,000,000 TANDA live in the single Chain 480 vault home.</td><td>Whitepaper golden, vault line</td></tr>
+    <tr><td>10</td><td>Zero protocol fee</td><td>Rail A peer to peer splits charge zero fee forever; Rail B micro fees are explicit.</td><td>Fee honesty law</td></tr>
+    <tr><td>11</td><td>Registry parity</td><td>22 challenges (17 refutation plus 5 constructive) with openPublicTasks 22, registry v3.7.</td><td>kaizen challenges registry</td></tr>
+  </tbody>
+</table>
+
+<h2>Verification</h2>
+<p>Every row above is machine checked by <code>scripts/verify_canonical_claims_and_zeroleak.py</code> in CI, including byte and SHA 256 pins on the golden whitepaper, both PoP vector files, and the kaizen challenges registry (17 plus 5 equals 22).</p>
+</body>
+</html>

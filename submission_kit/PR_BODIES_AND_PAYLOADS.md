@@ -4,7 +4,7 @@
 Whitepaper Alignment: Flagship Whitepaper v3.6 (17 Theorems T1-T17, 50/50 Executable Python Stdlib Proofs, 6-Chain 7-Asset x402Version: 2 Integration, 12 Zero-Key MCP 1.1.0 Tools).
 
 Law S0 Compliance: No U+2014, U+2013, spaced hyphens, or raw @ handles.
-All references use scope io.github.FluxNimbusAi/tandahbs-trust-bureau v3.3.4.
+All references use scope io.github.FluxNimbusAi/tandahbs-trust-bureau v3.6.0 suite, MCP 1.1.0, SDK tandabill-trust-guard-3.6.1.
 
 ---
 
@@ -17,7 +17,7 @@ cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher pub
 
 ### Payload Summary
 - Publisher: io.github.FluxNimbusAi/tandahbs-trust-bureau
-- Version: 3.3.4
+- Version: 3.6.0
 - Tools Count: 12
 - Manifest File: server.json
 
@@ -36,6 +36,7 @@ cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher pub
 ### Payload Summary
 - Server Name: io.github.FluxNimbusAi/tandahbs-trust-bureau
 - Auth Method: OAuth claim flow ($0 free)
+- Backlink: https://fluxnimbusai.com/glama.json (root glama.json ownership proof mirrored in the Glama listing) and https://fluxnimbusai.com/mcp (canonical MCP endpoint)
 **Backing URLs:**
   * https://fluxnimbusai.com/glama.json
   * https://fluxnimbusai.com/well-known/mcp/server-card.json
@@ -54,7 +55,7 @@ cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher pub
 {
   "skill_name": "tandahbs-trust-bureau",
   "repository": "FluxNimbusAi/fluxnimbusai-web",
-  "description": "12-tool 6-chain trust, ERC-8183 triads, Base 8453 USDC + Chain-480 WLD x402, and $0 splits.",
+  "description": "12-tool 6-chain trust, ERC-8183 triads, 6-chain 7-asset x402 (chain_tier=3, usdc_to_torch0=0), and $0 splits.",
   "tags": ["security", "governance", "trust"]
 }
 ```
@@ -115,7 +116,7 @@ curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE
 ```
 
 ### Description
-Generates pricing quote across three payment rails: Base 8453 USDC, World 480 USDC, World 480 WLD.
+Generates pricing quote across the 6-chain 7-asset x402 matrix (chain_tier=3, usdc_to_torch0=0), anchored by World 480 USDC/WLD and Base 8453 USDC.
 
 ---
 
@@ -129,7 +130,7 @@ python submit_challenge.py --id KZN-WP27-001
 ```
 
 ### Phase-1 Challenge IDs
-KZN-WP27-001 through KZN-WP27-017 (17 refutation challenges) plus KZN-START-001 through KZN-START-005 (5 constructive starter challenges, $0.00 each)
+KZN-WP27-001 through KZN-WP27-017 (17 refutation challenges) plus KZN-START-001 through KZN-START-005 (5 constructive starter challenges, $0.00 each): 22 challenges total, openPublicTasks 22 (kaizen-challenges registry v3.7)
 
 ### Description
 Participates in Phase-1 challenge submission for agent work marketplace.
@@ -152,9 +153,9 @@ gh pr create \
 
 **Repository:** https://github.com/FluxNimbusAi/fluxnimbusai-web
 
-**Description:** 12-tool 6-chain trust, ERC-8183 triads, Base 8453 USDC + Chain-480 WLD x402, and $0 splits.
+**Description:** 12-tool 6-chain trust, ERC-8183 triads, 6-chain 7-asset x402 (chain_tier=3, usdc_to_torch0=0), and $0 splits.
 
-**MCP Integration:** Compatible with MCP 3.3.4+
+**MCP Integration:** Compatible with MCP 1.1.0+
 
 **Citations:**
 - https://fluxnimbusai.com/mcp
@@ -164,6 +165,10 @@ gh pr create \
 ---
 
 ## 9. Awesome OpenClaw Skills PR (VoltAgent/awesome-openclaw-skills)
+
+### Status: HELD_CRYPTO_POLICY
+
+Held under crypto policy: no external submission until the owner clears the crypto content review. The command block below is preserved for the post-hold lane only.
 
 ### Command
 ```bash

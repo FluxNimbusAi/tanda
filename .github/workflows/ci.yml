@@ -200,6 +200,9 @@ jobs:
       - name: Nudge engine offline self-test
         run: python services/nudge_engine.py --self-test
 
+      - name: Canonical claims and zero-leak gate (DML8)
+        run: python scripts/verify_canonical_claims_and_zeroleak.py
+
       - name: GPO pillar audit self-test and repo check
         run: |
           python scripts/gpo_pillar_audit.py --self-test
