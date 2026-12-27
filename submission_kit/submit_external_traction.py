@@ -23,7 +23,7 @@ TARGETS = {
         "url": "https://registry.modelcontextprotocol.io",
         "tool": "mcp-publisher 3.3.4",
         "tools_count": 12,
-        "command": "cd C:/Users/dbvis/agent-bench/fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish",
+        "command": "cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher publish",
         "payload_summary": {
             "publisher": "io.github.FluxNimbusAi/tandahbs-trust-bureau",
             "version": "3.3.4",
