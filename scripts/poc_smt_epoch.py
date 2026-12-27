@@ -31,6 +31,17 @@ SOVEREIGN_TRINITY_ADDRESSES = (
     "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",  # Flux Standby Canary
     "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",  # Nimbus Active Attester
 )
+# Canonical six zero-pinned addresses (Newton P1-CAB-WEB3-WLD-HOLD-FLOOR-AND-SUBCAP):
+# every wallet below is pinned at 0 TANDA and must be rejected in both the bare
+# 40-hex 20B form and the 00*12 zero-padded 64-hex 32B form.
+SIX_ZERO_PINNED_ADDRESSES = frozenset({
+    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",  # Founder PoH OG
+    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",  # Flux Standby Canary
+    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",  # Nimbus Active Attester
+    "0x9a59fd7274084429fa11ea5575c509a7682062b3",
+    "0xfbf30eb4998048d17321fb916366469bc6308acc",
+    "0x881d8ef5174cc57393120a9b798462f96d107975",
+})
 V33_EMPTY_ROOT_DEPTH_256 = "0xd6ef9892e0ead2fcb7d403bd0a17e2394d7fa9a81a1d776055942836bd48cc80"
 V33_SAMPLE_EPOCH1_ROOT = "0x627161af539c190475c307f5ca16aa801bee4e31086bff84253819adef382a81"
 
@@ -248,18 +259,33 @@ def _require_u128(name: str, value: int) -> int:
     return value
 
 
-def is_sovereign_trinity_subject(subject: str) -> bool:
-    """Return True if subject matches any Sovereign Trinity address (20B or 32B padded)."""
+def is_zero_pinned_subject(subject: str) -> bool:
+    """Return True if subject matches any of the six zero-pinned addresses.
+
+    Checks both the bare 40-hex 20B form and the 00*12 zero-padded 64-hex 32B
+    form of every entry in SIX_ZERO_PINNED_ADDRESSES (Newton
+    P1-CAB-WEB3-WLD-HOLD-FLOOR-AND-SUBCAP closes the 3-of-6 gap).
+    """
     if not isinstance(subject, str):
         return False
     norm = subject.strip().lower()
     if norm.startswith("0x"):
         norm = norm[2:]
     if len(norm) == 40:
-        return ("0x" + norm) in SOVEREIGN_TRINITY_ADDRESSES
+        return ("0x" + norm) in SIX_ZERO_PINNED_ADDRESSES
     if len(norm) == 64 and norm.startswith("00" * 12):
-        return ("0x" + norm[24:]) in SOVEREIGN_TRINITY_ADDRESSES
+        return ("0x" + norm[24:]) in SIX_ZERO_PINNED_ADDRESSES
     return False
+
+
+def is_sovereign_trinity_subject(subject: str) -> bool:
+    """Return True if subject is any zero-pinned address (20B or 32B padded).
+
+    Delegates to is_zero_pinned_subject so all six zero-pinned wallets are
+    rejected at 0 TANDA, closing the Newton P1-CAB-WEB3-WLD-HOLD-FLOOR-AND-SUBCAP
+    3-of-6 gap.
+    """
+    return is_zero_pinned_subject(subject)
 
 
 def leaf_commitment_u128(
@@ -787,15 +813,6 @@ def keccak256(data: bytes) -> bytes:
     return bytes(out[:32])
 
 
-SIX_ZERO_PINNED_ADDRESSES = frozenset({
-    "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
-    "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
-    "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
-    "0x9a59fd7274084429fa11ea5575c509a7682062b3",
-    "0xfbf30eb4998048d17321fb916366469bc6308acc",
-    "0x881d8ef5174cc57393120a9b798462f96d107975",
-})
-
 RFC6962_EMPTY_ROOT_Z256 = "0xca35b60c4cbb11bc17b902989f14c51d764dfb865e9ade93d57df3def62a1e05"
 
 
@@ -1103,6 +1120,17 @@ def compile_stage2_epoch_manifest(
     # Validate default_leaf_origin before hashing.
     if default_leaf_origin not in VALID_LEAF_ORIGINS:
         raise ValueError(f"invalid default_leaf_origin: {default_leaf_origin}")
+
+    # KZN-START Pool-1 subcap invariant (max 2000 bps == 20% of Pool-1 total).
+    pool1_total_wei = sum(int(e.get("p1_wei", 0)) for e in leaves)
+    starter_p1_wei = sum(
+        int(e.get("p1_wei", 0))
+        for e in leaves
+        if str(e.get("challenge_id") or "").strip().upper().startswith("KZN-START-")
+        or bool(e.get("is_constructive_starter"))
+    )
+    if starter_p1_wei > 0 and starter_p1_wei * 10000 > pool1_total_wei * 2000:
+        raise ValueError("KZN-START Pool-1 subcap exceeded: max 2000 bps of Pool-1 total")
 
     # EX2-B (t_9d124102): meta_by_comm keyed by lowercased claim_commitment; dogfood or
     # zero-pinned claimer_signer leaves are forced to zero wei and flagged 0x02.
@@ -1449,13 +1477,13 @@ def main() -> int:
     assert tree.empty_root() == V33_EMPTY_ROOT_DEPTH_256
     for epoch_id, nullifier, p1, p2, p3 in stewards:
         tree.insert(epoch_id, nullifier, p1, p2, p3)
-    for addr in SOVEREIGN_TRINITY_ADDRESSES:
+    for addr in sorted(SIX_ZERO_PINNED_ADDRESSES):
         try:
             tree.insert(1, "0x" + "00" * 12 + addr[2:], 1, 0, 0)
         except ValueError:
             pass
         else:
-            raise AssertionError(f"Trinity wallet {addr} was not rejected")
+            raise AssertionError(f"Zero-pinned wallet {addr} was not rejected")
     root = tree.root()
     assert root == V33_SAMPLE_EPOCH1_ROOT, f"unexpected epoch root {root}"
     proof = tree.compressed_proof(stewards[0][1])
@@ -1467,6 +1495,7 @@ def main() -> int:
     print(f"v33_depth={tree.depth} leaf_bytes={LEAF_PREIMAGE_BYTES} v33_root={root}")
     print(f"compressed_siblings={len(proof['siblings'])} verifies={ok} tampered_verifies={bad_ok}")
     print("trinity_zero_tanda_exclusions=3/3 PASS")
+    print("six_zero_pin_exclusions=6/6 PASS")
 
     # RFC6962 SMT self-test (WAVE DM7).
     self_test_rfc6962_smt()
