@@ -1,0 +1,19 @@
+#!/bin/sh
+# DML9 provenance guard: block direct pushes to refs/heads/main.
+# Mainline lands only through reviewed PR lineage; this hook is the local
+# fail-closed seat. Install per clone: git config core.hooksPath .githooks
+blocked=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/main)
+            echo "PROVGATE BLOCK: direct push to $remote_ref is forbidden." >&2
+            echo "  Land main via a reviewed pull request off a feature branch" >&2
+            echo "  (provenance-gate TRAILER_SCHEMA.md, 2026-11-17.v1)." >&2
+            blocked=1
+            ;;
+    esac
+done
+if [ "$blocked" -eq 1 ]; then
+    exit 1
+fi
+exit 0
