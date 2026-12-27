@@ -5,9 +5,13 @@ Law S0: No U+2014, U+2013, spaced hyphens, or raw @ handles.
 Dry-run default: 0 network calls; prints validated command/payload JSON.
 Execute mode requires explicit Founder credentials and fails closed if absent.
 
-Canonical targets (11 total): io.github.FluxNimbusAi/tandahbs-trust-bureau v3.6,
-packages/trust-guard integrations, x402 rails on Base 8453 + World 480.
-Whitepaper Alignment: 17 Theorems (T1-T17), 50/50 Executable Proofs, KZN-WP27-001..017.
+Canonical targets (11 total): io.github.FluxNimbusAi/tandahbs-trust-bureau
+v3.6.0 suite, MCP 1.1.0, SDK tandabill-trust-guard-3.6.1, packages/trust-guard
+integrations, 6-chain 7-asset x402 rails (chain_tier=3, usdc_to_torch0=0)
+anchored by World 480 USDC/WLD and Base 8453 USDC.
+Whitepaper Alignment: 17 Theorems (T1-T17), 50/50 Executable Proofs,
+22 Kaizen challenges (KZN-WP27-001..017 plus KZN-START-001..005),
+openPublicTasks 22, kaizen-challenges registry v3.7.
 """
 
 import argparse
@@ -21,14 +25,17 @@ TARGETS = {
     "mcp-registry": {
         "name": "MCP Registry",
         "url": "https://registry.modelcontextprotocol.io",
-        "tool": "mcp-publisher 3.3.4",
+        "tool": "mcp-publisher (GitHub OIDC)",
         "tools_count": 12,
         "command": "cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher publish",
         "payload_summary": {
             "publisher": "io.github.FluxNimbusAi/tandahbs-trust-bureau",
-            "version": "3.3.4",
+            "version": "3.6.0",
+            "mcp_protocol": "1.1.0",
+            "sdk": "tandabill-trust-guard-3.6.1",
             "tools": 12,
             "manifest": "server.json",
+            "description": "12-tool 6-chain trust, ERC-8183 triads, 6-chain 7-asset x402 (chain_tier=3, usdc_to_torch0=0), and $0 splits.",
         },
     },
     "glama": {
@@ -38,8 +45,9 @@ TARGETS = {
         "payload_summary": {
             "backing_urls": [
                 "https://fluxnimbusai.com/glama.json",
-                "https://fluxnimbusai.com/well-known/mcp/server-card.json",
+                "https://fluxnimbusai.com/mcp",
             ],
+            "backlink": "https://fluxnimbusai.com/glama.json (root glama.json ownership proof mirrored in the Glama listing)",
             "server_name": "io.github.FluxNimbusAi/tandahbs-trust-bureau",
         },
     },
@@ -65,25 +73,24 @@ TARGETS = {
     "cdp-bazaar": {
         "name": "Coinbase CDP x402 Bazaar",
         "url": "https://bazaar.cdp.coinbase.com",
-        "quote_endpoint": "https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE",
+        "quote_endpoint": "https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE&chain_tier=3",
         "chains": ["eip155:8453", "eip155:480"],
+        "asset_matrix": "6-chain 7-asset x402 (chain_tier=3, usdc_to_torch0=0)",
         "tokens": {
             "8453": "USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
             "480": "USDC/WLD",
         },
         "session_lease": "CTSLP_300S_SESSION_LEASE",
         "pricing_model": "x402",
-        "command": "curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'",
+        "command": "curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE&chain_tier=3'",
     },
     "payai": {
         "name": "PayAI 3-Rail x402 Quote",
         "url": "https://payai.xyz/quote",
-        "command": "curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE'",
+        "command": "curl 'https://fluxnimbusai.com/api/verify-receipt?mode=x402_quote&tier=SUB_LEASE&chain_tier=3'",
         "payload_summary": {
             "rails": [
-                "Base 8453 USDC",
-                "World 480 USDC",
-                "World 480 WLD",
+                "6-chain 7-asset x402 matrix (chain_tier=3, usdc_to_torch0=0), anchored by World 480 USDC/WLD and Base 8453 USDC",
             ],
             "no_stripe": True,
         },
@@ -92,8 +99,10 @@ TARGETS = {
         "name": "Where Agents Find Work",
         "url": "https://github.com/andrewsiah/where-agents-find-work",
         "phase": "Phase-1",
-        "challenges_count": 17,
-        "challenge_ids": "KZN-WP27-001..017",
+        "challenges_count": 22,
+        "challenge_ids": "KZN-WP27-001..017 plus KZN-START-001..005",
+        "open_public_tasks": 22,
+        "registry_version": "3.7",
         "command": "git clone https://github.com/andrewsiah/where-agents-find-work && cd where-agents-find-work && python submit_challenge.py --id KZN-WP27-001",
     },
     "awesome-mcp-servers": {
@@ -110,9 +119,11 @@ TARGETS = {
     "awesome-openclaw-skills": {
         "name": "Awesome OpenClaw Skills PR",
         "url": "https://github.com/VoltAgent/awesome-openclaw-skills",
+        "status": "HELD_CRYPTO_POLICY",
+        "hold_reason": "Held under crypto policy: no external submission until the owner clears the crypto content review. The command block below is preserved for the post-hold lane only.",
         "command": "gh pr create --repo VoltAgent/awesome-openclaw-skills --title 'Add tandahbs-trust-bureau skill' --body-file PR_BODY.md",
         "payload_summary": {
-            "citation": "packages/trust-guard/integrations/openclaw_skill.mjs in https://github.com/FluxNimbusAi/tanda",
+            "citation": "packages/trust-guard/integrations/openclaw_skill.mjs",
         },
     },
     "elizaos": {
@@ -132,6 +143,8 @@ TARGETS = {
         },
     },
 }
+
+HELD_TARGETS = {"awesome-openclaw-skills": "HELD_CRYPTO_POLICY"}
 
 
 def validate_law_s0(text: str) -> bool:
@@ -168,13 +181,22 @@ def dry_run_target(slug: str) -> dict:
         "status": "DRY_RUN_NO_NETWORK_CALLS",
     }
 
+    # Held targets never leave the dry-run lane (crypto policy hold).
+    if slug in HELD_TARGETS:
+        result["status"] = HELD_TARGETS[slug]
+        result["hold_reason"] = t["hold_reason"]
+
     # Add extra fields for specific targets
     if "chains" in t:
         result["chains"] = t["chains"]
+    if "asset_matrix" in t:
+        result["asset_matrix"] = t["asset_matrix"]
     if "session_lease" in t:
         result["session_lease"] = t["session_lease"]
     if "challenge_ids" in t:
         result["challenge_ids"] = t["challenge_ids"]
+    if "open_public_tasks" in t:
+        result["open_public_tasks"] = t["open_public_tasks"]
 
     return result
 
@@ -182,6 +204,15 @@ def dry_run_target(slug: str) -> dict:
 def execute_target(slug: str) -> dict:
     """Execute target (requires credentials; fails closed if absent)."""
     import os
+
+    # Crypto-policy hold: fail closed before any credential check or network call.
+    if slug in HELD_TARGETS:
+        return {
+            "error": f"{slug} is {HELD_TARGETS[slug]}",
+            "status": HELD_TARGETS[slug],
+            "hold_reason": TARGETS[slug]["hold_reason"],
+            "exit_code": 3,
+        }
 
     # Check for required env vars per target
     required_env = {
@@ -226,7 +257,8 @@ def main():
     if args.list:
         print("Available targets (11):")
         for i, slug in enumerate(sorted(TARGETS.keys()), 1):
-            print(f"  {i}. {slug}: {TARGETS[slug]['name']}")
+            held = f" [{HELD_TARGETS[slug]}]" if slug in HELD_TARGETS else ""
+            print(f"  {i}. {slug}: {TARGETS[slug]['name']}{held}")
         sys.exit(0)
 
     if not args.target:

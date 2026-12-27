@@ -1,6 +1,6 @@
 {
   "schema": "tandabill-directory-submission-pack/v1",
-  "updated_utc": "2026-12-26T02:10:00Z",
+  "updated_utc": "2026-12-27T00:00:00Z",
   "directive": "t_9d121234",
   "governance_note": "Zero autonomous external submissions, zero unsolicited upstream PRs, zero CAPTCHA bypass. Human operator executes external 1-click commands or pastes directory forms directly.",
   "canonical_assets": {
@@ -41,7 +41,7 @@
       "method": "Standalone CLI (owner GitHub auth)",
       "command": "cd fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish",
       "payload_file": "fluxnimbusai-web/server.json",
-      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 12 zero-key MCP 1.1.0 tools, 6-chain wallet trust oracle, 17 Kaizen challenges (KZN-WP27-001 to KZN-WP27-017), and World Chain 480 USDC/WLD escrow advisor for AI agents.",
+      "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 12 zero-key MCP 1.1.0 tools, 6-chain wallet trust oracle, 22 Kaizen challenges (KZN-WP27-001 to KZN-WP27-017 plus KZN-START-001 to KZN-START-005), openPublicTasks 22, and World Chain 480 USDC/WLD escrow advisor for AI agents.",
       "live_status": "PUBLISHED_3.6.1_GITHUB_OIDC"
     },
     {
@@ -50,7 +50,7 @@
       "target": "punkpeye/awesome-mcp-servers & TensorBlock/awesome-mcp-servers",
       "channel_number": 25,
       "method": "Owner-gated PR (awesome list Finance/Crypto section)",
-      "markdown_entry": "- [TandaHBS Trust & TandaBill Escrow](https://fluxnimbusai.com/mcp): Zero-paywall Streamable HTTP MCP server checking any World `@username` or `0x` wallet across 6 EVM chains (zero indexing APIs) with fair comfort caps and non-custodial World Chain (`480`) `$0.00`-fee `USDC`/`WLD` group split advice. [server.json](https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json) Flagship Whitepaper v3.6 (50/50 stdlib proofs)."
+      "markdown_entry": "- [TandaHBS Trust & TandaBill Escrow](https://fluxnimbusai.com/mcp): Zero-paywall Streamable HTTP MCP server checking any World username or `0x` wallet across 6 EVM chains (zero indexing APIs) with fair comfort caps and non-custodial World Chain (`480`) `$0.00`-fee `USDC`/`WLD` group split advice. [server.json](https://github.com/FluxNimbusAi/fluxnimbusai-web/blob/main/server.json) Flagship Whitepaper v3.6 (50/50 stdlib proofs)."
     },
     {
       "id": "glama-mcp-directory",
@@ -179,6 +179,11 @@
     "eip155:10"
   ],
   "mcp_tool_count": 12,
+  "kaizen_challenges_total": 22,
+  "kaizen_challenges_refutation": 17,
+  "kaizen_challenges_constructive": 5,
+  "openPublicTasks": 22,
+  "kaizen_registry_version": "3.7",
   "wave_gtm2_targets": [
     "clawhub",
     "betterclaw",
