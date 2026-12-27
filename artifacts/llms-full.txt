@@ -123,7 +123,7 @@ v2.0 export set (2026-12-21, branch wp2027-golden-export, card KTP_WP2027_Sprint
   "card": "KTP_WP2027_Sprint2.24_TheoremAndGoldenExport",
   "wave": "WAVE_WP2027_SPRINT2",
   "generated_utc": "2026-12-21T18:29:58Z",
-  "golden_source": "G:/My Drive/Guru Comms Folder/02_Ethos/02_2_Pillar2_Tanda_Whitepaper/TANDA_WHITEPAPER_GOLDEN.md",
+  "golden_source": "docs/TANDA_WHITEPAPER_2027_GOLDEN.md",
   "canon": {
     "total_genesis_tanda": 33000000.0,
     "vault_share_pct": 98.0,

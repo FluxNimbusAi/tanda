@@ -42,7 +42,7 @@
       "command": "cd fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish",
       "payload_file": "fluxnimbusai-web/server.json",
       "summary": "io.github.fluxnimbusai/tandahbs-trust-bureau: Free 12 zero-key MCP 1.1.0 tools, 6-chain wallet trust oracle, 17 Kaizen challenges (KZN-WP27-001 to KZN-WP27-017), and World Chain 480 USDC/WLD escrow advisor for AI agents.",
-      "live_status": "PUBLISHED_3.6.0_GITHUB_OIDC"
+      "live_status": "PUBLISHED_3.6.1_GITHUB_OIDC"
     },
     {
       "id": "awesome-mcp-servers",
@@ -193,6 +193,6 @@
   "whitepaper_version": "3.6",
   "theorem_count": 17,
   "proof_count": 50,
-  "trust_guard_release_tgz": "https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.0/tandabill-trust-guard-3.6.0.tgz",
+  "trust_guard_release_tgz": "https://github.com/FluxNimbusAi/tanda/releases/download/trust-guard-v3.6.1/tandabill-trust-guard-3.6.1.tgz",
   "x402_commercial_asset_count": 7
 }

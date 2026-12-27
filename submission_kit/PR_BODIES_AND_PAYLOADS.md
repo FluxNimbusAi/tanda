@@ -12,7 +12,7 @@ All references use scope io.github.FluxNimbusAi/tandahbs-trust-bureau v3.3.4.
 
 ### Command
 ```bash
-cd C:/Users/dbvis/agent-bench/fluxnimbusai-web && mcp-publisher login github && mcp-publisher publish
+cd <path-to-fluxnimbusai-web> && mcp-publisher login github && mcp-publisher publish
 ```
 
 ### Payload Summary
