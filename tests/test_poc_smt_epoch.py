@@ -21,7 +21,13 @@ sys.path.insert(0, SCRIPTS_DIR)
 
 from poc_smt_epoch import (  # noqa: E402
     DEFAULT_DEPTH,
+    PathCompressedSparseMerkleTree,
+    SIX_ZERO_PINNED_ADDRESSES,
     SparseMerkleTree,
+    V33_SAMPLE_EPOCH1_ROOT,
+    V33_SMT_DEPTH,
+    compile_stage2_epoch_manifest,
+    is_zero_pinned_subject,
     leaf_commitment,
     node_hash,
     verify_inclusion,
@@ -270,6 +276,79 @@ class TestStage2EpochManifest(unittest.TestCase):
         # Verify the manifest was built correctly.
         self.assertEqual(manifest["vault_address"], pinned_vault)
         self.assertEqual(len(manifest["leaves"]), 2)
+
+
+class TestSixZeroPinnedRejection(unittest.TestCase):
+    """All six zero-pinned addresses must be rejected at 0 TANDA (card t_0518c301)."""
+
+    def test_six_addresses_present(self):
+        self.assertEqual(len(SIX_ZERO_PINNED_ADDRESSES), 6)
+
+    def test_is_zero_pinned_subject_both_forms(self):
+        for addr in sorted(SIX_ZERO_PINNED_ADDRESSES):
+            self.assertTrue(is_zero_pinned_subject(addr), addr)
+            self.assertTrue(is_zero_pinned_subject("0x" + "00" * 12 + addr[2:]), addr)
+        self.assertFalse(is_zero_pinned_subject("0x" + "ab" * 20))
+        self.assertFalse(is_zero_pinned_subject("0x" + "00" * 12 + "ab" * 20))
+        self.assertFalse(is_zero_pinned_subject(None))
+        self.assertFalse(is_zero_pinned_subject("0x" + "cd" * 32))
+
+    def test_insert_rejects_all_six_via_subject_address(self):
+        for addr in sorted(SIX_ZERO_PINNED_ADDRESSES):
+            tree = PathCompressedSparseMerkleTree(depth=V33_SMT_DEPTH)
+            with self.assertRaises(ValueError):
+                tree.insert(1, "0x" + "11" * 32, 1, 0, 0, subject_address=addr)
+
+    def test_insert_rejects_all_six_via_padded_nullifier(self):
+        for addr in sorted(SIX_ZERO_PINNED_ADDRESSES):
+            tree = PathCompressedSparseMerkleTree(depth=V33_SMT_DEPTH)
+            with self.assertRaises(ValueError):
+                tree.insert(1, "0x" + "00" * 12 + addr[2:], 1, 0, 0)
+
+    def test_epoch1_golden_root_unchanged(self):
+        stewards = (
+            (1, "0x6e3baf61f849d115315e64332d17a677fc76adfb05ecccd805aeb55ad0543329", 125 * 10**18, 48 * 10**18, 32 * 10**18),
+            (1, "0xfa4bfbb3b13a8d9a80f335aa467fab58b075a9bb7dfc5f63a6e3316885320869", 75 * 10**18, 62 * 10**18, 28 * 10**18),
+            (1, "0x16c29d03ee218f3c73667dbd178387ed5e3cbbe940d33389e5c4178fcc1794a0", 0, 91 * 10**18, 44 * 10**18),
+        )
+        tree = PathCompressedSparseMerkleTree(depth=V33_SMT_DEPTH)
+        for row in stewards:
+            tree.insert(*row)
+        self.assertEqual(tree.root(), V33_SAMPLE_EPOCH1_ROOT)
+
+
+class TestKznStartSubcap(unittest.TestCase):
+    """KZN-START Pool-1 subcap: starter leaves capped at 2000 bps of Pool-1 total."""
+
+    VAULT = "0x" + "aa" * 20
+
+    def _leaves(self, start_p1, wp_p1):
+        return [
+            {"claim_commitment": "0x" + "bb" * 32, "challenge_id": "KZN-START-001", "p1_wei": start_p1},
+            {"claim_commitment": "0x" + "cc" * 32, "challenge_id": "KZN-WP27-001", "p1_wei": wp_p1},
+        ]
+
+    def test_exact_2000bps_succeeds(self):
+        manifest = compile_stage2_epoch_manifest(100, self.VAULT, self._leaves(200, 800))
+        self.assertEqual(len(manifest["leaves"]), 2)
+
+    def test_2010bps_raises(self):
+        with self.assertRaises(ValueError):
+            compile_stage2_epoch_manifest(100, self.VAULT, self._leaves(201, 799))
+
+    def test_is_constructive_starter_flag_counts_toward_subcap(self):
+        leaves = [
+            {"claim_commitment": "0x" + "bb" * 32, "is_constructive_starter": True, "p1_wei": 201},
+            {"claim_commitment": "0x" + "cc" * 32, "p1_wei": 799},
+        ]
+        with self.assertRaises(ValueError):
+            compile_stage2_epoch_manifest(100, self.VAULT, leaves)
+
+    def test_no_starter_leaves_skips_subcap(self):
+        manifest = compile_stage2_epoch_manifest(
+            100, self.VAULT, [{"claim_commitment": "0x" + "bb" * 32, "p1_wei": 999}]
+        )
+        self.assertEqual(len(manifest["leaves"]), 1)
 
 
 if __name__ == "__main__":
