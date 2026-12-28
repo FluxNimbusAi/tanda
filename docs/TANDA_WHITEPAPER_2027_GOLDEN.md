@@ -424,6 +424,53 @@ The seam between these chambers is enforced by strict Key Isolation (Chamber 2) 
 
 
 ## Part III Pool Split Evolution Reconciliation (v3.3 Base to v5.4 Effective) reconciling [40, 35, 25] vs [60, 15, 25] with 33M cap, 0% Founder/VC cut, TRAIN-2 PAUSED_NO_GO.
+
+### 3.0 Pool Evolution: v5.2 Base to v5.4 Active-PoC
+
+The Tanda Bill protocol evolved from v5.2 base architecture through active proof-of-contribution stages.
+
+### 3.1 Genesis Supply Architecture & Geometric Conservation Proof
+
+#### 3.1.1 Genesis Distribution (98% / 2% / 0%)
+#### 3.1.2 Utilization-Gated Emission Law & Exact 80-Digit Conservation Proof
+#### 3.1.3 Elimination of Early N = 5 Concentration Risk
+#### 3.1.4 Complete 50-Year Scale Reconciliation (N = 5 to 500,000)
+#### 3.1.5 Exact Six-Bucket Conservation Invariant & 3-Regime Closed-Loop 50-Year Dynamics
+
+### 3.2 Effort-Fair 3-Pool Coalitional Shapley Proof of Contribution (60% / 15% / 25%)
+
+#### 3.2.0 Four-Channel TandaHBS Coupling Into $TANDA PoC (Zero Plutocracy, Full Integrity)
+#### 3.2.1 Unified Pool 1 (60% v5.4 Active-PoC; 40% v5.2 Base): Lane 1A Direct Build, Lane 1B Falsification/Healing & 95/5 Co-Mining
+#### 3.2.2 Pool 2 (15% v5.4 Active-PoC; 35% v5.2 Base): RCR-Filtered Diverse Escrow & Onboarding Pool (0.5 * w_amt Credit + Sink Fix)
+#### 3.2.3 Pool 3 (25%): Active Network & Rescue Stewardship Pool (I_active_poc(w,t) > 0 Required; Idle Balances Earn 0.000000 TANDA; 168h Share-Unit CVaR)
+#### 3.2.4 UX Spend Comfort Ladder (B1 to B5) & Cross-Surface Parity
+
+### 3.3 Dimensionless Burn Controllers, Nullifier Pull-Claims & Appeal Buffers
+
+#### 3.3.1 Closed-Loop Oracle-Free Burn Controller vs. Commercial Stream Compatibility
+#### 3.3.2 Chain-480 Nullifier Pull-Claims, 50%/50% Expiry Split & FP Appeal Remediation Buffer
+
+### 3.4 10-Channel Sovereign Omnichannel Intake, Airlock v2 & Appeal Protocol
+
+The omnichannel intake system supports ten sovereign channels with airlock v2 enforcement and structured appeal pathways.
+
+### 3.5 Two-Act Cryptographic Genesis Key Tombstone & Sovereign Sunset
+
+A two-act cryptographic process ensures genesis key retirement through tombstoning and sovereign sunset procedures.
+
+### 3.6 Cornerstone Theorems (T1 to T17) in Golden Vectors
+
+Seventeen foundational theorems are validated against golden vector test suites across all protocol versions.
+
+## Part IV Constructive Starter Verification Gates (KZN-START-001 to KZN-START-005)
+
+Five deterministic graders form the Lane 1A_STARTER verification gates with 5.0s time caps each:
+
+- KZN-START-001: `grade_start_001_adapter` using `alpha_normalized_ast_sha256`, validating T1/T7/T17 compliance.
+- KZN-START-002: `grade_start_002_topology` using `wl3_canonical_graph_sha256`, validating T12/T13/T17 compliance.
+- KZN-START-003: `grade_start_003_locale` using `repo_path_pre_snippet_sha256`, validating T1/T12 compliance.
+- KZN-START-004: `grade_start_004_heartbeat` using `sponsor_commit_and_claimer_signer`, validating T5/T13/T16 compliance.
+- KZN-START-005: `grade_start_005_verifier_port` using `alpha_normalized_ast_sha256`, validating T10/T16 compliance.
 ## Canonical Works Cited & Technical Standards (24 References)
 
 1. Douceur, J. R. (2002). "The Sybil Attack." IPTPS 2002.
