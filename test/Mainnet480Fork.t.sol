@@ -398,4 +398,48 @@ contract Mainnet480ForkTest is Test {
         assertEq(IERC20Meta(USDC_480).balanceOf(carol) - c0, 3, "exact 3 wei");
         assertEq(IERC20Meta(USDC_480).balanceOf(bill), 0, "clone empty, router never involved");
     }
+
+    function test_480_virgin_smart_wallet_4leg_guest_portal_bundle() public {
+        // Fund virgin from verified live Chain-480 USDC holder
+        address virgin = makeAddr("virgin");
+        address[] memory seats = new address[](2);
+        seats[0] = virgin;
+        seats[1] = bob;
+
+        uint256 amount = 1e6;
+        vm.prank(0xE741BC7c34758b4caE05062794E8Ae24978AF432);
+        IERC20Meta(USDC_480).transfer(virgin, amount);
+
+        // Create 2-seat bill and record ledger expense via virgin
+        address bill = _routedBill(virgin, USDC_480, seats);
+        vm.prank(virgin);
+        TandaBillV2(payable(bill)).addExpense(amount * 2);
+
+        // Pre-condition: no Permit2 allowance from virgin
+        assertEq(IERC20Meta(USDC_480).allowance(virgin, PERMIT2), 0);
+
+        // Prove omitting Leg 1 reverts: direct fundFrom without prior approve(PERMIT2) must revert
+        vm.startPrank(virgin);
+        IPermit2(PERMIT2).approve(USDC_480, address(router), uint160(amount), uint48(block.timestamp + 150));
+        vm.expectRevert();
+        router.fundFrom(bill, IERC20(address(USDC_480)), amount);
+        vm.stopPrank();
+
+        // Execute all 4 legs as virgin
+        vm.startPrank(virgin);
+        // Leg 1: approve Permit2 to spend USDC from virgin
+        IERC20Meta(USDC_480).approve(PERMIT2, amount);
+        // Leg 2: Permit2 approve router to pull USDC on behalf of virgin
+        IPermit2(PERMIT2).approve(USDC_480, address(router), uint160(amount), uint48(block.timestamp + 150));
+        // Leg 3: router pulls USDC from virgin via Permit2 and funds the bill
+        router.fundFrom(bill, IERC20(address(USDC_480)), amount);
+        // Leg 4: revoke Permit2 allowance (zero out)
+        IPermit2(PERMIT2).approve(USDC_480, address(router), 0, 0);
+        vm.stopPrank();
+
+        // Post-conditions: bill holds exactly amount USDC; virgin's Permit2 allowance is zeroed
+        assertEq(IERC20Meta(USDC_480).balanceOf(bill), amount);
+        assertEq(IERC20Meta(USDC_480).allowance(virgin, PERMIT2), 0);
+    }
+
 }
