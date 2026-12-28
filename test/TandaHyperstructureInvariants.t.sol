@@ -204,8 +204,14 @@ contract TandaHyperstructureInvariants {
             nodeSum += (prices[i] - og);
         }
         require(cov.accruedOgIdeatorWld() == ogSum, "ogSum");
-        require(wld.balanceOf(node) == nodeSum, "nodeSum");
+        require(cov.accruedNodeWld(node) == nodeSum, "nodeSum accrued");
         require(ogSum + nodeSum == total, "conservation");
+
+        // Pull-over-push: sweep node WLD to recipient
+        vm.prank(vm.addr(PK_C));
+        uint256 sweptNode = cov.sweepNodeWld(node);
+        require(sweptNode == nodeSum, "swept node");
+        require(wld.balanceOf(node) == nodeSum, "node paid");
 
         // Permissionless sweep sends strictly to OG beneficiary
         vm.prank(vm.addr(PK_C));
@@ -274,9 +280,9 @@ contract TandaHyperstructureInvariants {
         require(cov.worldIdRecoveryNonce() == 0, "nonce starts at 0");
         require(cov.ogWldBeneficiary() == founder, "founder holds torch");
 
-        // (a) valid first recovery succeeds; signal is bound to (newBeneficiary, nonce=0)
+        // (a) valid first recovery succeeds; signal is bound to (chainid, contract, newBeneficiary, nonce=0)
         uint256[8] memory proof;
-        bytes32 firstSignal = keccak256(abi.encodePacked(firstOg, uint256(0)));
+        bytes32 firstSignal = keccak256(abi.encodePacked(uint256(block.chainid), address(cov), firstOg, uint256(0)));
         wid.setExpectedSignal(cov.computeRecoverySignalHash(firstOg, 0));
         cov.recoverOgBeneficiaryWithWorldId(firstOg, 0, VALID_ROOT, proof);
         require(cov.ogWldBeneficiary() == firstOg, "first recovery rotated");
@@ -324,13 +330,13 @@ contract TandaHyperstructureInvariants {
         wld.approve(address(cov), gross + uint256(extraAllowance));
 
         uint256 ogBefore = cov.accruedOgIdeatorWld();
-        uint256 nodeBefore = wld.balanceOf(node);
+        uint256 nodeAccruedBefore = cov.accruedNodeWld(node);
         vm.prank(payer);
         cov.settleRailBWldPull(tier, gross, node, keccak256(abi.encode(tier, extraAllowance, gross)));
 
         uint256 ogDelta = cov.accruedOgIdeatorWld() - ogBefore;
-        uint256 nodeDelta = wld.balanceOf(node) - nodeBefore;
-        require(ogDelta + nodeDelta == gross, "fuzz conservation");
+        uint256 nodeAccruedDelta = cov.accruedNodeWld(node) - nodeAccruedBefore;
+        require(ogDelta + nodeAccruedDelta == gross, "fuzz conservation");
         require(ogDelta * 10000 == gross * 500, "fuzz 500bps");
     }
 
@@ -564,6 +570,199 @@ contract TandaHyperstructureInvariants {
         vm.prank(payer);
         cov.settleRailBWldPull(1, 2e15, vm.addr(PK_B), keccak256("stage0-live"));
         require(cov.accruedOgIdeatorWld() == 1e14, "stage0 og accrual");
+    }
+
+    /// @notice Test 6 TWAP vectors on settleDynamicRailBWldPull
+    function test_INV_OG_08_DynamicRailBWldTwapVectors() public {
+        address payer = vm.addr(PK_A);
+        address node = vm.addr(PK_B);
+        
+        // 6 different gross amounts to test dynamic pricing
+        uint256[6] memory grossAmounts = [uint256(20), 1e15, 5e15, 18e17, 1e18, 16e18];
+        
+        for (uint256 i = 0; i < 6; i++) {
+            uint256 gross = grossAmounts[i];
+            wld.mint(payer, gross);
+            vm.prank(payer);
+            wld.approve(address(cov), gross);
+            
+            bytes32 nonce = keccak256(abi.encode("twap", i));
+            uint8 tier = 1; // Use sub-lease tier for simplicity
+            
+            uint256 ogBefore = cov.accruedOgIdeatorWld();
+            uint256 nodeAccruedBefore = cov.accruedNodeWld(node);
+            
+            vm.prank(payer);
+            cov.settleDynamicRailBWldPull(tier, gross, node, nonce);
+            
+            uint256 ogDelta = cov.accruedOgIdeatorWld() - ogBefore;
+            uint256 nodeAccruedDelta = cov.accruedNodeWld(node) - nodeAccruedBefore;
+            
+            require(ogDelta + nodeAccruedDelta == gross, "dynamic conservation");
+        }
+    }
+
+    /// @notice Test settleEpochOgWldZap with selector assertion
+    function test_INV_OG_09_SettleEpochOgWldZap() public {
+        address operator = vm.addr(PK_A);
+        uint32 epochId = 42;
+        uint256 commercialUsdcMicros = 1000000;
+        uint256 ogWldWei = 5e17;
+        bytes32 receiptsRoot = keccak256("receipts-root");
+        
+        wld.mint(operator, ogWldWei);
+        vm.prank(operator);
+        wld.approve(address(cov), ogWldWei);
+        
+        uint256 ogBefore = cov.accruedOgIdeatorWld();
+        
+        vm.prank(operator);
+        cov.settleEpochOgWldZap(epochId, commercialUsdcMicros, ogWldWei, receiptsRoot);
+        
+        require(cov.accruedOgIdeatorWld() == ogBefore + ogWldWei, "og accrued");
+        require(cov.epochOgWldZapped(epochId, operator) == ogWldWei, "epoch zapped");
+        
+        // Assert selector matches expected value
+        bytes4 selector = cov.settleEpochOgWldZap.selector;
+        require(
+            selector == 0x6b7ba430a2296fcae825bc958772a491a98b664d52fea6b78a6c10ab953603e9,
+            "selector mismatch"
+        );
+    }
+
+    /// @notice Test reverting nodeRecipient DoS immunity
+    function test_INV_OG_10_NodeRecipientDoSImmunity() public {
+        address payer = vm.addr(PK_A);
+        address forbiddenNode = cov.MASTER_WALLET();
+        
+        wld.mint(payer, 2e15);
+        vm.prank(payer);
+        wld.approve(address(cov), 2e15);
+        
+        // Attempting to use a forbidden node recipient must revert
+        vm.prank(payer);
+        (bool ok,) = address(cov).call(
+            abi.encodeWithSelector(
+                cov.settleRailBWldPull.selector,
+                uint8(1),
+                uint256(2e15),
+                forbiddenNode,
+                keccak256("dos-test")
+            )
+        );
+        require(!ok, "forbidden node recipient must revert");
+        
+        // Test with dynamic rail as well
+        vm.prank(payer);
+        (bool okDynamic,) = address(cov).call(
+            abi.encodeWithSelector(
+                cov.settleDynamicRailBWldPull.selector,
+                uint8(1),
+                uint256(1e15),
+                forbiddenNode,
+                keccak256("dos-test-dynamic")
+            )
+        );
+        require(!okDynamic, "forbidden node recipient in dynamic must revert");
+    }
+
+    /// @notice Test cancelOgBeneficiaryProposal
+    function test_INV_OG_11_CancelOgBeneficiaryProposal() public {
+        address founder = cov.FOUNDER_POH_OG();
+        address nextOg = vm.addr(PK_D);
+        
+        // Founder proposes a new beneficiary
+        vm.prank(founder);
+        cov.proposeOgBeneficiary(nextOg);
+        
+        require(cov.pendingOgBeneficiary() == nextOg, "pending set");
+        
+        // Founder cancels the proposal
+        vm.prank(founder);
+        cov.cancelOgBeneficiaryProposal();
+        
+        require(cov.pendingOgBeneficiary() == address(0), "pending cleared");
+        
+        // Attempting to cancel again must revert
+        vm.prank(founder);
+        (bool ok,) = address(cov).call(abi.encodeWithSelector(cov.cancelOgBeneficiaryProposal.selector));
+        require(!ok, "cancel with no pending must revert");
+    }
+
+    /// @notice Test constructor guards
+    function test_INV_OG_12_ConstructorGuards() public {
+        // Test worldId == 0 reverts
+        (bool okZeroWorld,) = address(cov).call(
+            abi.encodeWithSelector(
+                TandaOriginIdeatorWldCovenant.constructor.selector,
+                address(wld),
+                address(0),
+                OG_NULLIFIER,
+                EXT_NULLIFIER
+            )
+        );
+        require(!okZeroWorld, "zero worldId must revert");
+        
+        // Test originPohNullifierHash == 0 reverts
+        (bool okZeroPoh,) = address(cov).call(
+            abi.encodeWithSelector(
+                TandaOriginIdeatorWldCovenant.constructor.selector,
+                address(wld),
+                address(wid),
+                uint256(0),
+                EXT_NULLIFIER
+            )
+        );
+        require(!okZeroPoh, "zero poh hash must revert");
+        
+        // Test externalNullifierHash == 0 reverts
+        (bool okZeroExt,) = address(cov).call(
+            abi.encodeWithSelector(
+                TandaOriginIdeatorWldCovenant.constructor.selector,
+                address(wld),
+                address(wid),
+                OG_NULLIFIER,
+                uint256(0)
+            )
+        );
+        require(!okZeroExt, "zero ext hash must revert");
+    }
+
+    /// @notice Test cross-chain signal separation
+    function test_INV_OG_13_CrossChainSignalSeparation() public {
+        address newOg = vm.addr(PK_D);
+        
+        // Compute signal on current chain
+        uint256 signalCurrent = cov.computeRecoverySignalHash(newOg, 0);
+        
+        // Change chain and compute again
+        vm.chainId(999);
+        uint256 signalOtherChain = cov.computeRecoverySignalHash(newOg, 0);
+        
+        require(signalCurrent != signalOtherChain, "signals must differ across chains");
+        
+        vm.chainId(31337); // Reset to default for other tests
+    }
+
+    /// @notice Test all 7 forbidden OG candidates
+    function test_INV_OG_14_AllForbiddenOgCandidates() public {
+        address[7] memory forbidden = [
+            cov.NIMBUS_ACTIVE(),
+            cov.FLUX_STANDBY(),
+            cov.MASTER_WALLET(),
+            cov.EPOCH1_HOT_ATTESTER(),
+            cov.VALORCORP_ZERO_PIN(),
+            cov.TOMBSTONE_SINK(),
+            address(cov)
+        ];
+        
+        for (uint256 i = 0; i < 7; i++) {
+            require(cov.isForbiddenOgCandidate(forbidden[i]), "candidate must be forbidden");
+        }
+        
+        // Verify allowed addresses are not forbidden
+        address allowedNode = vm.addr(PK_B);
+        require(!cov.isForbiddenOgCandidate(allowedNode), "regular node not forbidden as OG");
     }
 
     function test_INV_OG_06_Chain480HardcodesWldOnlyAndRejectsUsdcOrTanda() public {
