@@ -692,40 +692,64 @@ contract TandaHyperstructureInvariants {
     /// @notice Test constructor guards
     function test_INV_OG_12_ConstructorGuards() public {
         // Test worldId == 0 reverts
-        (bool okZeroWorld,) = address(cov).call(
-            abi.encodeWithSelector(
-                TandaOriginIdeatorWldCovenant.constructor.selector,
-                address(wld),
-                address(0),
-                OG_NULLIFIER,
-                EXT_NULLIFIER
-            )
-        );
-        require(!okZeroWorld, "zero worldId must revert");
+        bool reverted = false;
+        try new TandaOriginIdeatorWldCovenant(
+            address(wld),
+            address(0),
+            OG_NULLIFIER,
+            EXT_NULLIFIER
+        ) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "zero worldId must revert");
         
         // Test originPohNullifierHash == 0 reverts
-        (bool okZeroPoh,) = address(cov).call(
-            abi.encodeWithSelector(
-                TandaOriginIdeatorWldCovenant.constructor.selector,
-                address(wld),
-                address(wid),
-                uint256(0),
-                EXT_NULLIFIER
-            )
-        );
-        require(!okZeroPoh, "zero poh hash must revert");
+        reverted = false;
+        try new TandaOriginIdeatorWldCovenant(
+            address(wld),
+            address(wid),
+            uint256(0),
+            EXT_NULLIFIER
+        ) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "zero poh hash must revert");
         
         // Test externalNullifierHash == 0 reverts
-        (bool okZeroExt,) = address(cov).call(
-            abi.encodeWithSelector(
-                TandaOriginIdeatorWldCovenant.constructor.selector,
-                address(wld),
-                address(wid),
-                OG_NULLIFIER,
-                uint256(0)
-            )
-        );
-        require(!okZeroExt, "zero ext hash must revert");
+        reverted = false;
+        try new TandaOriginIdeatorWldCovenant(
+            address(wld),
+            address(wid),
+            OG_NULLIFIER,
+            uint256(0)
+        ) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "zero ext hash must revert");
+        
+        // Test EOA (no code) reverts on chain 480
+        vm.chainId(480);
+        address eoa = address(0x123456);
+        require(eoa.code.length == 0, "test setup: EOA must have no code");
+        reverted = false;
+        try new TandaOriginIdeatorWldCovenant(
+            eoa,
+            address(wid),
+            OG_NULLIFIER,
+            EXT_NULLIFIER
+        ) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "EOA (no code) must revert");
+        vm.chainId(31337);
     }
 
     /// @notice Test cross-chain signal separation
