@@ -1,0 +1,30 @@
+name: gate-g2-weekly-snapshot
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify whitepaper theorems
+        run: python scripts/verify_whitepaper_theorems.py
+      - name: Monte Carlo adversarial 2027
+        run: python scripts/monte_carlo_adversarial_2027.py --seed 20270118
+      - name: PoC SMT epoch
+        run: python scripts/poc_smt_epoch.py
+      - name: Seal G2 weekly snapshot
+        id: seal
+        run: |
+          SUMMARY=$(python scripts/seal_g2_weekly_snapshot.py --verify --live-url https://tandabill.world/.well-known/tandapoc-epochs.json --emit-current)
+          echo "$SUMMARY" >> $GITHUB_STEP_SUMMARY
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-g2-snapshot-summary
+          path: .well-known/gate-g2-falsification-snapshots.json

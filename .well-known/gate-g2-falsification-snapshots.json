@@ -1,0 +1,47 @@
+{
+  "schema": "tanda-gate-g2-snapshots/v1",
+  "window": "2026-12-28 to 2027-01-18",
+  "schedule_dates": [
+    "2026-12-28",
+    "2027-01-04",
+    "2027-01-11",
+    "2027-01-18"
+  ],
+  "snapshots": [
+    {
+      "slot": 1,
+      "status": "SEALED",
+      "date": "2026-12-28",
+      "whitepaper_tag": "whitepaper-v3.6.1-spec",
+      "whitepaper_commit": "e8a98f386bf4e587b3fa82ea6fa3730223bc1d2a",
+      "golden_md_sha256": "8e916776a5175440d9a49c7b2ccf96a03ba60395b7dd754bdd340aea71ba102e",
+      "vectors_sha256": "ba04717756a1de7030d2a5cdc9a5c6bfb776e37d37cd8fd9252d048bd61dbc37",
+      "challenges_sha256": "a4f68f7b1a4c2dff1b5deb9b4f76dea28d7ee7da2356487cbcbf74d5166d4dfa",
+      "live_epochs_sha256": "e1fdd323c4bdb828bfbf799f5770225cd08daf8a7e940e785e749ff1e067eb2b",
+      "smt_epoch_root": "0x627161af539c190475c307f5ca16aa801bee4e31086bff84253819adef382a81",
+      "dogfood_rollup_root": "0x75ae3de7cd893c60e5f653f7fe14f0173b6939cdc2992801c5b2c97eab4580f0",
+      "theorem_proofs": "50/50",
+      "monte_carlo_regimes": "10/10",
+      "forge_files": 5,
+      "verified_community_count": 0,
+      "internal_dogfood_count": 4,
+      "pii_bytes": 0,
+      "snapshot_sha256": "795e56d777e80ff6d07ad77cdeb2c4234617287e6f3c124a137ada3f0d123bb2"
+    },
+    {
+      "slot": 2,
+      "status": "SCHEDULED",
+      "date": "2027-01-04"
+    },
+    {
+      "slot": 3,
+      "status": "SCHEDULED",
+      "date": "2027-01-11"
+    },
+    {
+      "slot": 4,
+      "status": "SCHEDULED",
+      "date": "2027-01-18"
+    }
+  ]
+}
