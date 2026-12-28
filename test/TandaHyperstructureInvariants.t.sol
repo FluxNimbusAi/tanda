@@ -623,7 +623,7 @@ contract TandaHyperstructureInvariants {
         require(cov.epochOgWldZapped(epochId, operator) == ogWldWei, "epoch zapped");
         
         // Assert selector matches expected value
-        bytes4 selector = cov.settleEpochOgWldZap.selector;
+        bytes32 selector = TandaOriginIdeatorWldCovenant.EpochOgZapSettled.selector;
         require(
             selector == 0x6b7ba430a2296fcae825bc958772a491a98b664d52fea6b78a6c10ab953603e9,
             "selector mismatch"
