@@ -30,6 +30,10 @@ contract TandaOriginIdeatorWldCovenant {
     address public constant MASTER_WALLET = 0x881D8EF5174CC57393120a9B798462F96d107975;
     address public constant WORLD_CHAIN_WLD = 0x2cFc85d8E48F8EAB294be644d9E25C3030863003;
     address public constant WORLD_CHAIN_USDC = 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1;
+    address public constant EPOCH1_HOT_ATTESTER = 0x9a59fD7274084429fA11EA5575C509a7682062B3;
+    address public constant VALORCORP_ZERO_PIN = 0xFBF30eB4998048d17321Fb916366469bc6308aCC;
+    address public constant TOMBSTONE_SINK = 0x000000000000000000000000000000000000dEaD;
+    uint256 public constant MIN_DYNAMIC_GROSS_WEI = 20;
 
     uint256 public constant ORIGIN_IDEATOR_TORCH_ID = 0;
     uint256 public constant IDEATOR_OG_WLD_BPS = 500;
@@ -62,6 +66,8 @@ contract TandaOriginIdeatorWldCovenant {
     mapping(address => bool) public isHistoricalOrCurrentOgWallet;
     mapping(bytes32 => bool) public usedRecoverySignals;
     mapping(bytes32 => bool) public consumedX402TaskNonces;
+    mapping(address => uint256) public accruedNodeWld;
+    mapping(uint32 => mapping(address => uint256)) public epochOgWldZapped;
 
     event Locked(uint256 tokenId);
     event RailBWldFeeSplit(
@@ -77,6 +83,9 @@ contract TandaOriginIdeatorWldCovenant {
     event OgIdeatorWldSwept(address indexed beneficiary, uint256 amountWei);
     event OgBeneficiaryProposed(address indexed current, address indexed proposed, uint256 activatesAt);
     event OgBeneficiaryRotated(address indexed previous, address indexed nextBeneficiary, bool viaZkPoH);
+    event NodeWldSwept(address indexed nodeRecipient, uint256 amountWei);
+    event OgBeneficiaryProposalCancelled(address indexed current, address indexed cancelledPending);
+    event EpochOgZapSettled(uint32 indexed epochId, address indexed nodeOperator, uint256 commercialUsdcMicros, uint256 ogWldWei, bytes32 receiptsRoot);
 
     error ErrUnknownTier();
     error ErrInvalidGrossAmount();
@@ -94,11 +103,17 @@ contract TandaOriginIdeatorWldCovenant {
     error ErrRecoverySignalReplay();
     error ErrTokenTransferFailed();
     error ErrForbiddenNonWldToken();
+    error ErrInvalidWorldIdConfig();
+    error ErrForbiddenNodeRecipient();
+    error ErrNoPendingProposal();
 
     constructor(address wldToken_, address worldId_, uint256 originPohNullifierHash_, uint256 externalNullifierHash_) {
         address resolvedWld = wldToken_ == address(0) ? WORLD_CHAIN_WLD : wldToken_;
         if (resolvedWld == WORLD_CHAIN_USDC) revert ErrForbiddenNonWldToken();
         if (block.chainid == 480 && resolvedWld != WORLD_CHAIN_WLD) revert ErrForbiddenNonWldToken();
+        if (worldId_ == address(0)) revert ErrWorldIdUnset();
+        if (originPohNullifierHash_ == 0 || externalNullifierHash_ == 0) revert ErrInvalidWorldIdConfig();
+        if (block.chainid == 480 && worldId_.code.length == 0) revert ErrInvalidWorldIdConfig();
         wldToken = resolvedWld;
         worldId = worldId_;
         originPohNullifierHash = originPohNullifierHash_;
@@ -153,13 +168,21 @@ contract TandaOriginIdeatorWldCovenant {
         return isHistoricalOrCurrentOgWallet[wallet];
     }
 
-    function isForbiddenOgCandidate(address candidate) public pure returns (bool) {
-        return candidate == NIMBUS_ACTIVE || candidate == FLUX_STANDBY || candidate == MASTER_WALLET;
+    function isForbiddenOgCandidate(address candidate) public view returns (bool) {
+        return candidate == NIMBUS_ACTIVE || candidate == FLUX_STANDBY || candidate == MASTER_WALLET ||
+               candidate == EPOCH1_HOT_ATTESTER || candidate == VALORCORP_ZERO_PIN || candidate == TOMBSTONE_SINK ||
+               candidate == address(this);
+    }
+
+    function isForbiddenNodeRecipient(address nodeRecipient) public view returns (bool) {
+        return nodeRecipient == address(this) || isHistoricalOrCurrentOgWallet[nodeRecipient] ||
+               nodeRecipient == MASTER_WALLET || nodeRecipient == VALORCORP_ZERO_PIN ||
+               nodeRecipient == TOMBSTONE_SINK;
     }
 
     /// @notice Semaphore/World ID ByteHasher.hashToField (>> 8) keeps signal strictly < SNARK_SCALAR_FIELD.
-    function computeRecoverySignalHash(address newBeneficiary, uint256 recoveryNonce) public pure returns (uint256) {
-        return uint256(keccak256(abi.encodePacked(newBeneficiary, recoveryNonce))) >> 8;
+    function computeRecoverySignalHash(address newBeneficiary, uint256 recoveryNonce) public view returns (uint256) {
+        return uint256(keccak256(abi.encodePacked(uint256(block.chainid), address(this), newBeneficiary, recoveryNonce))) >> 8;
     }
 
     function settleRailBWldPull(
@@ -171,6 +194,7 @@ contract TandaOriginIdeatorWldCovenant {
         uint256 grossWei = tierPriceWei(tier);
         if (grossWei != expectedGrossWei) revert ErrInvalidGrossAmount();
         if (nodeRecipient == address(0)) revert ErrZeroAddress();
+        if (isForbiddenNodeRecipient(nodeRecipient)) revert ErrForbiddenNodeRecipient();
         if (x402TaskNonce == bytes32(0)) revert ErrZeroNonce();
         if (consumedX402TaskNonces[x402TaskNonce]) revert ErrTaskNonceReplayed();
         consumedX402TaskNonces[x402TaskNonce] = true;
@@ -182,9 +206,37 @@ contract TandaOriginIdeatorWldCovenant {
             splitNonce = ++nextSplitNonce;
         }
         accruedOgIdeatorWld += ogWei;
+        accruedNodeWld[nodeRecipient] += nodeWei;
 
         _safeTransferFrom(wldToken, msg.sender, address(this), grossWei);
-        _safeTransfer(wldToken, nodeRecipient, nodeWei);
+
+        emit RailBWldFeeSplit(splitNonce, msg.sender, nodeRecipient, tier, grossWei, nodeWei, ogWei, x402TaskNonce);
+    }
+
+    function settleDynamicRailBWldPull(
+        uint8 tier,
+        uint256 grossWei,
+        address nodeRecipient,
+        bytes32 x402TaskNonce
+    ) external returns (uint256 splitNonce) {
+        uint256 expectedPrice = tierPriceWei(tier);
+        if (grossWei < MIN_DYNAMIC_GROSS_WEI) revert ErrInvalidGrossAmount();
+        if (nodeRecipient == address(0)) revert ErrZeroAddress();
+        if (isForbiddenNodeRecipient(nodeRecipient)) revert ErrForbiddenNodeRecipient();
+        if (x402TaskNonce == bytes32(0)) revert ErrZeroNonce();
+        if (consumedX402TaskNonces[x402TaskNonce]) revert ErrTaskNonceReplayed();
+        consumedX402TaskNonces[x402TaskNonce] = true;
+
+        uint256 ogWei = (grossWei * IDEATOR_OG_WLD_BPS + BPS_DENOMINATOR - 1) / BPS_DENOMINATOR;
+        uint256 nodeWei = grossWei - ogWei;
+
+        unchecked {
+            splitNonce = ++nextSplitNonce;
+        }
+        accruedOgIdeatorWld += ogWei;
+        accruedNodeWld[nodeRecipient] += nodeWei;
+
+        _safeTransferFrom(wldToken, msg.sender, address(this), grossWei);
 
         emit RailBWldFeeSplit(splitNonce, msg.sender, nodeRecipient, tier, grossWei, nodeWei, ogWei, x402TaskNonce);
     }
@@ -196,6 +248,42 @@ contract TandaOriginIdeatorWldCovenant {
         address recipient = ogWldBeneficiary;
         _safeTransfer(wldToken, recipient, amountWei);
         emit OgIdeatorWldSwept(recipient, amountWei);
+    }
+
+    function sweepNodeWld(address nodeRecipient) external returns (uint256 amountWei) {
+        amountWei = accruedNodeWld[nodeRecipient];
+        if (amountWei == 0) revert ErrNothingToSweep();
+        accruedNodeWld[nodeRecipient] = 0;
+        _safeTransfer(wldToken, nodeRecipient, amountWei);
+        emit NodeWldSwept(nodeRecipient, amountWei);
+    }
+
+    function settleEpochOgWldZap(
+        uint32 epochId,
+        uint256 commercialUsdcMicros,
+        uint256 ogWldWei,
+        bytes32 receiptsRoot
+    ) external {
+        if (ogWldWei == 0) revert ErrInvalidGrossAmount();
+        if (receiptsRoot == bytes32(0)) revert ErrZeroNonce();
+        
+        accruedOgIdeatorWld += ogWldWei;
+        epochOgWldZapped[epochId][msg.sender] += ogWldWei;
+        
+        _safeTransferFrom(wldToken, msg.sender, address(this), ogWldWei);
+        
+        emit EpochOgZapSettled(epochId, msg.sender, commercialUsdcMicros, ogWldWei, receiptsRoot);
+    }
+
+    function cancelOgBeneficiaryProposal() external {
+        if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
+        if (pendingOgBeneficiary == address(0)) revert ErrNoPendingProposal();
+        
+        address cancelled = pendingOgBeneficiary;
+        pendingOgBeneficiary = address(0);
+        pendingActivationTime = 0;
+        
+        emit OgBeneficiaryProposalCancelled(ogWldBeneficiary, cancelled);
     }
 
     function proposeOgBeneficiary(address nextBeneficiary) external {
@@ -231,7 +319,8 @@ contract TandaOriginIdeatorWldCovenant {
         if (isForbiddenOgCandidate(newBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
         if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
 
-        bytes32 recoverySignal = keccak256(abi.encodePacked(newBeneficiary, expectedRecoveryNonce));
+        uint256 signalHash = computeRecoverySignalHash(newBeneficiary, expectedRecoveryNonce);
+        bytes32 recoverySignal = keccak256(abi.encodePacked(uint256(block.chainid), address(this), newBeneficiary, expectedRecoveryNonce));
         if (usedRecoverySignals[recoverySignal]) revert ErrRecoverySignalReplay();
 
         IWorldIDVerifier(worldId).verifyProof(
