@@ -80,8 +80,8 @@ HISTORICAL_ALLOWLIST = {
 # (e) Byte + SHA-256 pins.
 PINS = {
     "docs/TANDA_WHITEPAPER_2027_GOLDEN.md": (
-        74234,
-        "5aa0233f1cff0284adbe296aa39e52d0e5d331a8d7920275705cfe9dd78ebc9d",
+        74337,
+        "8e916776a5175440d9a49c7b2ccf96a03ba60395b7dd754bdd340aea71ba102e",
     ),
     "scripts/pot_poc_v54_vectors.json": (
         17630,

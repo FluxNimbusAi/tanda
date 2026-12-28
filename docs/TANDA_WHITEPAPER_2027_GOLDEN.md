@@ -106,7 +106,7 @@ Off-chain key deletion is cryptographically unverifiable, and transferring Nimbu
 
 
 
-* Section 0: Five-Layer Consensus Thesis (`PoW`, `PoS`, `PoH`, `PoT`, `PoC`).
+* Section 1.1: Five-Layer Consensus Thesis (`ERA 1 · ENERGY` `PoW`, `ERA 2 · COLLATERAL` `PoS`, `ERA 3 · HUMANITY` `PoH`, `ERA 4 · TRUST` `PoT`, `ERA 5 · CONTRIBUTION` `PoC`).
 * Section 1: 90-Second Fiduciary Executive Abstract & Section 1.1 Empirical Crypto Tokenomics (`15%` single / `30%` aggregate B2+ endorser encumbrance).
 * Section 2: Plain-English Fiduciary Glossary (Plain-English Clarity Standard).
 * Section 3: Constitutional Principles & Zero-Fee Separation.
