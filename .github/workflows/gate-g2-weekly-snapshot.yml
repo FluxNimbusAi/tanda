@@ -8,8 +8,8 @@ jobs:
   seal:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Verify whitepaper theorems
@@ -24,7 +24,7 @@ jobs:
           SUMMARY=$(python scripts/seal_g2_weekly_snapshot.py --verify --live-url https://tandabill.world/.well-known/tandapoc-epochs.json --emit-current)
           echo "$SUMMARY" >> $GITHUB_STEP_SUMMARY
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gate-g2-snapshot-summary
           path: .well-known/gate-g2-falsification-snapshots.json
