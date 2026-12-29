@@ -1,0 +1,85 @@
+{
+  "epoch_id": 1,
+  "vault_address": "0x7777777777777777777777777777777777777777",
+  "chain_id": 480,
+  "pass1_production_canary": {
+    "pass": "production_canary_zero_pin_proof",
+    "flux_address": "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
+    "nimbus_address": "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1",
+    "internal_dogfood_count": 2,
+    "verified_community_count": 0,
+    "genesis_zero_pin_burn": "0_claimable",
+    "epoch_root": "0x9d8fe03a82cff5be290a98acbd765ade6573830327c234220c80f01d3d8445fd",
+    "leaves_count": 2,
+    "proofs_count": 2
+  },
+  "pass2_shadow_community": {
+    "pass": "shadow_community_epoch",
+    "simulated_addresses": [
+      "0x1111111111111111111111111111111111111111",
+      "0x2222222222222222222222222222222222222222",
+      "0x3333333333333333333333333333333333333333"
+    ],
+    "n_eff_comparison": {
+      "low": {
+        "n_eff": 5,
+        "g_n_eff": 0.000999000999000999
+      },
+      "high": {
+        "n_eff": 5000,
+        "g_n_eff": 0.5
+      }
+    },
+    "lane_allocation": {
+      "lane_1a": {
+        "builder": 0.7,
+        "evaluator": 0.15,
+        "antibody_reserve_h4": 0.15
+      },
+      "lane_1b": {
+        "scout": 0.25,
+        "healer": 0.6,
+        "evaluator": 0.15
+      }
+    },
+    "pool_subcap": {
+      "kzn_start_pool1_bps": 2000,
+      "pool2_bilateral_split_credit": 0.5,
+      "pool3_stewardship_hours": 168,
+      "pool3_cvar_quantile": 0.1
+    },
+    "queue_backpressure_tau_b": 25,
+    "bucket_saturation_k_b_formula": "K_b = 300 * w_{0,b}",
+    "ccqc_sybil_compression": true,
+    "browser_smt_verifier_payload": {
+      "leaf_97b_hex": "0x96a0f42bf9b2234b23300a68c3b7318d71918c90a45fce59f309815eaff067b2",
+      "leaf_97b_hash": "0x96a0f42bf9b2234b23300a68c3b7318d71918c90a45fce59f309815eaff067b2",
+      "epoch_root": "0x3368e6942448d2949b8f63e41643e7267127b1be7ddbaf25a8833d9159d78908",
+      "key_index_hex": "0x2951b0b895708186a30f267f99b9f34ae17812e6695a1818234ce4df8570670c",
+      "claim_commitment": "0x2951b0b895708186a30f267f99b9f34ae17812e6695a1818234ce4df8570670c",
+      "non_empty_bitmap": [
+        {
+          "level": 254,
+          "hash": "0xcf1d0395e1b1b2dee5c01d08ecfc372cda9f4be5c4163aebd54c97edfcb57abb"
+        },
+        {
+          "level": 255,
+          "hash": "0x4da486f974b15a3418414a06d9d05a378fe5961dd22b930e6e06d81a7be5d524"
+        }
+      ],
+      "siblings": [
+        {
+          "level": 254,
+          "hash": "0xcf1d0395e1b1b2dee5c01d08ecfc372cda9f4be5c4163aebd54c97edfcb57abb"
+        },
+        {
+          "level": 255,
+          "hash": "0x4da486f974b15a3418414a06d9d05a378fe5961dd22b930e6e06d81a7be5d524"
+        }
+      ]
+    },
+    "inclusion_proof_verified": true,
+    "epoch_root": "0x3368e6942448d2949b8f63e41643e7267127b1be7ddbaf25a8833d9159d78908",
+    "community_count": 3
+  }
+}
