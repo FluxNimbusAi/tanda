@@ -169,7 +169,7 @@ class TestZeroDependencyGate(unittest.TestCase):
         path = os.path.join(SCRIPTS_DIR, "poc_smt_epoch.py")
         with open(path, "r", encoding="utf-8") as handle:
             tree = ast.parse(handle.read())
-        allowed = {"__future__", "hashlib", "typing"}
+        allowed = {"__future__", "argparse", "hashlib", "json", "typing"}
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
