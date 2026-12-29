@@ -17,7 +17,7 @@ Every address below re-verified 2026-12-03 by Nimbus via `eth_getCode` on `https
 - PERMIT2: `0x000000000022D473030F116dDEE9F6B43aC78BA3` — same canonical singleton, re-verified on 480; MAX_TTL = 300 (SC1)
 - deployer/guardian: `0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F` — live nonce 0x3 confirmed 2026-12-03
 - source main sha: `998c45c6b` (tanda, #264 LATCH-2 fold @ PR #272)
-- **Contract Entrypoints (portal allowlist, submission value) = [TandaRouter `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`, PERMIT2 `0x000000000022D473030F116dDEE9F6B43aC78BA3`, USDC `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1`, WLD `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`]** — the LOCKED 4-address list, now placeholder-free with every target proven live on-chain (zero-placeholder law satisfied by deployed code, not stubs).
+- **Contract Entrypoints (portal allowlist, submission value) = [TandaRouter `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`, TandaBillFactory `0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`, PERMIT2 `0x000000000022D473030F116dDEE9F6B43aC78BA3`, USDC `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1`, WLD `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`]** — the LOCKED 5-address list required by tanda-miniapp `routerWrite.ts`: `createBill`/`fundFrom`/`confirm`/`execute`/`claim`/`refund`/`refundExpired` route to TandaRouter; `addExpense`/`initiateSettlement`/`addSeat` route to TandaBillFactory via `callBill`; Leg 1/2/4 approvals target PERMIT2, USDC, and WLD. Placeholder-free with every target proven live on-chain (zero-placeholder law satisfied by deployed code, not stubs).
 - Split-brain boundary (miniapp #240 close-out, documented per card): TandaRouter routes create/fund/confirm/execute/claim/refund; `initiateSettlement` + `addExpense` are NOT router verbs — on 480 the UI returns honest-copy null via `routerWrite.laneAction` (never a silently dead button). Re-gating those CTAs is the contract-lane follow-up; portal copy must not promise them in-app on mainnet.
 - Miniapp stamp: FluxNimbusAi/tanda-miniapp PR #246 (card #241) — chain-480 render path resolves these exact coordinates from `src/config/deployState.ts` `DEPLOY_STATE_480`; Vercel env `NEXT_PUBLIC_TANDA_ROUTER_480` / `NEXT_PUBLIC_TANDA_FACTORY_480` remain overrides. Post-deploy smoke (flip one real USDC 3-leg deposit on 480) gates the ANNOUNCEMENT, not this stamp.
 
@@ -80,7 +80,7 @@ NEVER $TANDA (loyalty token is not a payment rail; V1.1 scope).
 "Split group bills in USDC or WLD. Everyone funds their share in escrow, and money releases only when the group confirms." (21 words)
 
 ### A10 NOTE (2026-12-03)
-Contract Entrypoints must contain ZERO placeholder addresses. STAMPED 2026-12-03: the 4-address list in §2 is the complete submission value — router/factory/impl/USDC/WLD/PERMIT2 all eth_getCode-verified live on 480 (cutover-verified @ tanda 998c45c6b, miniapp card #241 / PR #246).
+Contract Entrypoints must contain ZERO placeholder addresses. STAMPED 2026-12-03: the 5-address list in §2 is the complete submission value — router/factory/impl/USDC/WLD/PERMIT2 all eth_getCode-verified live on 480 (cutover-verified @ tanda 998c45c6b, miniapp card #241 / PR #246).
 
 ---
 ## 5. STEP 4 CHECKLIST — RP signing-key sync (added 2026-12-03, owner realignment thread <REDACTED>)
@@ -115,12 +115,13 @@ Audit of the live Developer Portal submission (`Screenshot_20261207_200158_Chrom
 
 Canonical final Portal submission checklist synchronized for `v3.3.4` (`app_e691f66620f3537878f639160a0e31f7`, `rp_4fbd445435612f67`):
 
-1. **F1 (Contract Entrypoints reconciled):** The **locked submission list** is **4 static addresses**:
+1. **F1 (Contract Entrypoints reconciled):** The **locked submission list** is **5 static addresses**:
    - `TandaRouter`: `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`
+   - `TandaBillFactory`: `0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`
    - `PERMIT2`: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
    - `USDC` (World Chain 480): `0x79A02482A880bCE3F13e09Da970dC34db4CD24d1`
    - `WLD` (World Chain 480): `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`
-   - `TandaBillFactory` (`0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`) referenced in Section 6 is **optional Phase-2B only** (for direct `addExpense` / `initiateSettlement` / `ClaimSweep` calls) and is **not** required for the initial 4-address Store submission.
+   - `TandaBillFactory` (`0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`) is a REQUIRED entrypoint: tanda-miniapp `routerWrite.ts` routes `addExpense`, `initiateSettlement`, and `addSeat` through `TandaBillFactory.callBill`; without it those verbs are blocked in-app on 480.
    - `Whitelisted Payment Addresses`: **EMPTY** (verified zero `MiniKit.pay(` calls in `tanda-miniapp/src`).
 2. **F2 (C6 Mainnet String Gate):** `python3 scripts/c6_testnet_string_gate.py . --mainnet` exits **0 (PASS)** with 0 hits across all 47 shipped-surface files.
 3. **F3 (Store Content Card & Preflight):** `store-assets/content_card_1035x720.png` (`sha256: 1c3306b6eddfcba2b9663a9cc2fb803b873c6d3bdd9642a60dfd5a919e1435b1`, 1035x720 PNG, bottom 94 px clear) verified alongside `scripts/world_store_preflight_gate.py` **PASS**.
