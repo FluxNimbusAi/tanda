@@ -1565,12 +1565,39 @@ def simulate_community_epoch_preview(
     sample_proof = shadow_manifest["proofs"][0]
     sample_leaf = next(l for l in shadow_manifest["leaves"] if l["claim_commitment"].lower() == sample_proof["claim_commitment"].lower())
     
-    # Compute leaf_97b_hex from the leaf hash.
-    leaf_97b_hex = "0x" + bytes.fromhex(sample_proof["leaf_hash"][2:]).hex()
+    # Build 97-byte leaf preimage for RFC-6962 verification.
+    claim_bytes = bytes.fromhex(sample_proof["claim_commitment"][2:])
+    vault_bytes = bytes.fromhex(vault_address[2:] if vault_address.startswith("0x") else vault_address)
+    
+    # Use the original sim_leaves data which contains p1_wei, p2_wei, etc.
+    matching_sim_leaf = next(sl for sl in sim_leaves if sl["claim_commitment"].lower() == sample_proof["claim_commitment"].lower())
+    
+    leaf_97b = (
+        b"\x00" +
+        chain_id.to_bytes(8, "big") +
+        vault_bytes +
+        epoch_id.to_bytes(4, "big") +
+        claim_bytes +
+        int(matching_sim_leaf["p1_wei"]).to_bytes(10, "big") +
+        int(matching_sim_leaf["p2_wei"]).to_bytes(10, "big") +
+        int(matching_sim_leaf["p3_wei"]).to_bytes(10, "big") +
+        int(matching_sim_leaf["ascent_mask"]).to_bytes(1, "big") +
+        int(matching_sim_leaf["flags"]).to_bytes(1, "big")
+    )
+    
+    assert len(leaf_97b) == 97, f"Expected 97-byte leaf preimage, got {len(leaf_97b)}"
+    computed_hash = "0x" + keccak256(leaf_97b).hex()
+    assert computed_hash.lower() == sample_proof["leaf_hash"].lower(), \
+        f"Leaf hash mismatch: computed {computed_hash}, expected {sample_proof['leaf_hash']}"
+    
+    leaf_97b_hex = "0x" + leaf_97b.hex()
     
     # Build browser_smt_verifier_payload.
     browser_payload = {
         "leaf_97b_hex": leaf_97b_hex,
+        "leaf_origin": "verified_community_poc",
+        "market_value_usd": 0,
+        "pii_bytes": 0,
         "leaf_97b_hash": sample_proof["leaf_hash"],
         "epoch_root": root_hex,
         "key_index_hex": sample_proof["claim_commitment"],

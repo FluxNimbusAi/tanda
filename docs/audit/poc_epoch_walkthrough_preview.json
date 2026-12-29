@@ -52,7 +52,10 @@
     "bucket_saturation_k_b_formula": "K_b = 300 * w_{0,b}",
     "ccqc_sybil_compression": true,
     "browser_smt_verifier_payload": {
-      "leaf_97b_hex": "0x96a0f42bf9b2234b23300a68c3b7318d71918c90a45fce59f309815eaff067b2",
+      "leaf_97b_hex": "0x0000000000000001e07777777777777777777777777777777777777777000000012951b0b895708186a30f267f99b9f34ae17812e6695a1818234ce4df8570670c00056bc75e2d631000000002b5e3af16b188000000015af1d78b58c400000301",
+      "leaf_origin": "verified_community_poc",
+      "market_value_usd": 0,
+      "pii_bytes": 0,
       "leaf_97b_hash": "0x96a0f42bf9b2234b23300a68c3b7318d71918c90a45fce59f309815eaff067b2",
       "epoch_root": "0x3368e6942448d2949b8f63e41643e7267127b1be7ddbaf25a8833d9159d78908",
       "key_index_hex": "0x2951b0b895708186a30f267f99b9f34ae17812e6695a1818234ce4df8570670c",
