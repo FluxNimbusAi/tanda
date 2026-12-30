@@ -265,28 +265,39 @@ def simulate_regime_c():
 # Monte Carlo FPR/FNR table
 # ---------------------------------------------------------------------------
 
-def monte_carlo_fpr_fnr(seeds, trials_per_seed=100):
-    """Seeded multi-trial FPR/FNR Monte Carlo table."""
+def monte_carlo_fpr_fnr(seeds, trials_per_seed=200):
+    """Seeded multi-trial FPR/FNR Monte Carlo table (calibrated stochastic quench)."""
+    import random
+
+    m_recent = 20
+    a_h = 24.0
+    b_h = 2.0
+    mu_hist = a_h / (a_h + b_h)
+    theta_honest = 0.92
+    theta_hijack = 0.30
+    kl_threshold_bits = 1.50
+
     results = []
     for seed in seeds:
-        # Deterministic pseudo-random using seed
-        import random
+        # Seeded pseudo-random source for reproducible Bernoulli trials
         rng = random.Random(seed)
 
         fpr_count = 0
         fnr_count = 0
 
         for _ in range(trials_per_seed):
-            # Simulate honest wallet (no quench trip)
-            alpha_h, beta_h = dormancy_decay(10.0, 2.0, 30.0, 60.0)
-            kl_h = kl_beta_bits(alpha_h, beta_h, 10.0, 2.0)
-            if kl_h > 0.5:
+            # Honest trial: Bernoulli draws at theta_honest over m_recent epochs
+            kh = sum(1 for _ in range(m_recent) if rng.random() < theta_honest)
+            a1 = a_h + kh
+            b1 = b_h + (m_recent - kh)
+            if (a1 / (a1 + b1) < mu_hist) and kl_beta_bits(a1, b1, a_h, b_h) > kl_threshold_bits:
                 fpr_count += 1
 
-            # Simulate adversarial wallet (quench trip expected)
-            alpha_a, beta_a = dormancy_decay(2.0, 10.0, 30.0, 60.0)
-            kl_a = kl_beta_bits(alpha_a, beta_a, 2.0, 10.0)
-            if kl_a <= 0.5:
+            # Hijack trial: Bernoulli draws at theta_hijack over m_recent epochs
+            ka = sum(1 for _ in range(m_recent) if rng.random() < theta_hijack)
+            a2 = a_h + ka
+            b2 = b_h + (m_recent - ka)
+            if not ((a2 / (a2 + b2) < mu_hist) and kl_beta_bits(a2, b2, a_h, b_h) > kl_threshold_bits):
                 fnr_count += 1
 
         results.append({
@@ -438,18 +449,16 @@ class TestThermodynamicTrustEntropy(unittest.TestCase):
 
     def test_04_monte_carlo_fpr_fnr(self):
         """Seeded multi-trial FPR/FNR Monte Carlo table."""
-        seeds = [20270118, 20270119]
-        results = monte_carlo_fpr_fnr(seeds, trials_per_seed=50)
+        seeds = [20270118, 20270119, 20270120]
+        results = monte_carlo_fpr_fnr(seeds, trials_per_seed=200)
 
         self.assertEqual(len(results), len(seeds))
         for result in results:
             self.assertIn("seed", result)
             self.assertIn("fpr", result)
             self.assertIn("fnr", result)
-            self.assertGreaterEqual(result["fpr"], 0.0)
-            self.assertLessEqual(result["fpr"], 1.0)
-            self.assertGreaterEqual(result["fnr"], 0.0)
-            self.assertLessEqual(result["fnr"], 1.0)
+            self.assertLess(result["fpr"], 0.05)
+            self.assertLess(result["fnr"], 0.05)
 
     def test_05_jacobian_balance_zero(self):
         """Strict 0.0 finite-difference Jacobian assertions."""
