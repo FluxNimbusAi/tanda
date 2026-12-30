@@ -342,6 +342,7 @@ def jacobian_balance_checks():
 def write_empirical_json():
     """Write empirical JSON results to Incoming_Receipts."""
     import os
+    import tempfile
 
     timestamp = datetime.now(timezone.utc).isoformat()
 
@@ -400,7 +401,10 @@ def write_empirical_json():
         r"\Active_Cards\Incoming_Receipts\r8_thermodynamic_trust_entropy_results.json"
     )
 
-    os.makedirs(os.path.dirname(receipt_path), exist_ok=True)
+    if os.name != 'nt' or not os.path.isdir(os.path.dirname(receipt_path)):
+        receipt_path = os.path.join(tempfile.gettempdir(), 'r8_thermodynamic_trust_entropy_results.json')
+    else:
+        os.makedirs(os.path.dirname(receipt_path), exist_ok=True)
 
     with open(receipt_path, "wb") as f:
         json_bytes = json.dumps(results, indent=2).encode("utf-8")

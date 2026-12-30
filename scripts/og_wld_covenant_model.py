@@ -28,6 +28,120 @@ TORCH_JULIET_NIMBUS = 1
 TORCH_ROMEO_FLUX = 2
 
 IDEATOR_OG_WLD_BPS = 500
+WORLD_MINIAPP_ID = 'app_d3f03e8bce15b7c4580069bf4ea882c2'
+RECOVERY_ACTION_ID = 'tanda-og-covenant-recovery-v1'
+BN254_SCALAR_FIELD_ORDER = 21888242871839275222246405745257275088548364400416034343698204186575808495617
+CANONICAL_EXTERNAL_NULLIFIER_HASH = 0x0020011ed2e47715dfa57b14b6af095a211301c98fe4a4b9d98d3e2d6f9fbb99
+RETIRED_APP_E691_EXTERNAL_NULLIFIER_HASH = 0x008b43d05d36cf186ad5cc0db9c060a6f3ea72735de61828e29b5be35ac44886
+
+
+def _keccak256(data: bytes) -> bytes:
+    """Pure-Python FIPS-202 Keccak-256 (rate=136, pad 0x01)."""
+    # State as 5x5 array of 64-bit words
+    state = [[0] * 5 for _ in range(5)]
+    
+    rate = 136  # bytes
+    capacity = 512  # bits
+    
+    # Absorb phase
+    offset = 0
+    while offset + rate <= len(data):
+        # XOR data into state (little-endian)
+        for i in range(rate // 8):
+            x, y = i % 5, i // 5
+            word = int.from_bytes(data[offset + i*8:offset + i*8 + 8], 'little')
+            state[x][y] ^= word
+        _keccak_f(state)
+        offset += rate
+    
+    # Final block with padding
+    last_block = bytearray(rate)
+    remaining = len(data) - offset
+    for i in range(remaining):
+        last_block[i] = data[offset + i]
+    
+    # Padding: 0x01 domain byte, then zeros, then 0x80 on final byte
+    last_block[remaining] ^= 0x01
+    last_block[rate - 1] ^= 0x80
+    
+    for i in range(rate // 8):
+        x, y = i % 5, i // 5
+        word = int.from_bytes(last_block[i*8:i*8 + 8], 'little')
+        state[x][y] ^= word
+    _keccak_f(state)
+    
+    # Squeeze phase (256-bit output = 32 bytes)
+    output = bytearray(32)
+    for i in range(4):
+        x, y = i % 5, i // 5
+        output[i*8:i*8 + 8] = state[x][y].to_bytes(8, 'little')
+    
+    return bytes(output)
+
+
+def _keccak_f(state: list):
+    """Keccak-f[1600] permutation on 5x5 state array."""
+    # Rotation offsets indexed by [x][y]
+    RHO = [
+        [0, 36, 3, 41, 18],
+        [1, 44, 10, 45, 2],
+        [62, 6, 43, 15, 61],
+        [28, 55, 25, 21, 56],
+        [27, 20, 39, 8, 14]
+    ]
+    
+    MASK64 = (1 << 64) - 1
+    
+    RC = [
+        0x0000000000000001, 0x0000000000008082, 0x800000000000808A,
+        0x8000000080008000, 0x000000000000808B, 0x0000000080000001,
+        0x8000000080008081, 0x8000000000008009, 0x000000000000008A,
+        0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+        0x000000008000808B, 0x800000000000008B, 0x8000000000008089,
+        0x8000000000008003, 0x8000000000008002, 0x8000000000000080,
+        0x000000000000800A, 0x800000008000000A, 0x8000000080008081,
+        0x8000000000008080, 0x0000000080000001, 0x8000000080008008
+    ]
+    
+    for round_idx in range(24):
+        # Theta
+        C = [state[x][0] ^ state[x][1] ^ state[x][2] ^ state[x][3] ^ state[x][4] for x in range(5)]
+        D = [C[(x - 1) % 5] ^ (((C[(x + 1) % 5] << 1) | (C[(x + 1) % 5] >> 63)) & MASK64) for x in range(5)]
+        for x in range(5):
+            for y in range(5):
+                state[x][y] ^= D[x]
+        
+        # Rho and Pi
+        B = [[0] * 5 for _ in range(5)]
+        for x in range(5):
+            for y in range(5):
+                # Pi: B[y][(2*x + 3*y) % 5] = rot(A[x][y], r[x][y])
+                pi_x = y
+                pi_y = (2 * x + 3 * y) % 5
+                rot = RHO[x][y]
+                
+                if rot == 0:
+                    B[pi_x][pi_y] = state[x][y]
+                else:
+                    B[pi_x][pi_y] = ((state[x][y] << rot) | (state[x][y] >> (64 - rot))) & MASK64
+        
+        # Chi
+        for x in range(5):
+            for y in range(5):
+                state[x][y] = B[x][y] ^ ((~B[(x + 1) % 5][y] & B[(x + 2) % 5][y]) & MASK64)
+        
+        # Iota
+        state[0][0] ^= RC[round_idx]
+
+
+
+
+def _hash_to_field_bytes(data: bytes) -> bytes:
+    return (int.from_bytes(_keccak256(data), 'big') >> 8).to_bytes(32, 'big')
+
+
+def compute_world_id_external_nullifier_hash(app_id: str, action: str) -> int:
+    return int.from_bytes(_hash_to_field_bytes(_hash_to_field_bytes(app_id.encode('utf-8')) + action.encode('utf-8')), 'big')
 NODE_QUORUM_WLD_BPS = 9500
 BPS_DENOMINATOR = 10_000
 RAIL_B_FREE_CALLS_PER_HOUR = 60
