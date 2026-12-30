@@ -38,6 +38,8 @@ Zero contract paths allow `Flux`, `Nimbus`, `Master` (`0x881D8EF5174CC57393120a9
 
 1. **2-Step `7-day` Timelocked Rotation:** Current `ogWldBeneficiary` calls `proposeOgBeneficiary(candidate)`. After `TIMELOCK_DELAY = 604800s` (`7` days), `candidate` calls `acceptOgBeneficiary()`. Zero, Master, Flux, and Nimbus addresses are rejected as candidates.
 2. **World ID ZK Dignity Recovery (Hardware Loss):** Calls `recoverOgBeneficiaryWithWorldId(newBeneficiary, root, nullifierHash, proof)` invoking `IWorldID.verifyProof` bound to immutable `ORIGIN_POH_NULLIFIER_HASH` and `signalHash = sha256(abi.encodePacked(newBeneficiary, recoveryEpochNonce))`. Increments `recoveryEpochNonce` to prevent replay and clears any pending timelock proposal.
+   * WORLD_MINIAPP_ID: app_d3f03e8bce15b7c4580069bf4ea882c2, RECOVERY_ACTION_ID: tanda-og-covenant-recovery-v1. Formula: hashToField(abi.encodePacked(hashToField(app_id), action)) where hashToField(x)=keccak256(x)>>8. externalNullifierHash_ = 0x0020011ed2e47715dfa57b14b6af095a211301c98fe4a4b9d98d3e2d6f9fbb99 (retired legacy app_e691 vector 0x008b43d05d36cf186ad5cc0db9c060a6f3ea72735de61828e29b5be35ac44886).
+
 
 Every initial and rotated address is latched monotonically into `isHistoricalOrCurrentOgWallet[addr] = true`. Zero `$TANDA` eligibility and `ERR_FORBIDDEN_SIGNER` on `TrustAttestationV2` hold across every historical and current OG wallet forever.
 

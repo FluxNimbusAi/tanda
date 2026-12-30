@@ -278,6 +278,32 @@ class TestOriginIdeatorWldCovenant(unittest.TestCase):
             self.assertEqual(metrics["d_pot_score_d_wld"], 0)
             self.assertEqual(metrics["d_poc_multiplier_d_wld"], 0)
 
+    def test_external_nullifier_hash_computation(self):
+        """Verify external nullifier hash computation matches canonical values."""
+        from scripts.og_wld_covenant_model import (
+            compute_world_id_external_nullifier_hash,
+            CANONICAL_EXTERNAL_NULLIFIER_HASH,
+            RETIRED_APP_E691_EXTERNAL_NULLIFIER_HASH,
+            BN254_SCALAR_FIELD_ORDER
+        )
+        
+        # Test canonical hash for new app ID
+        canonical_hash = compute_world_id_external_nullifier_hash(
+            'app_d3f03e8bce15b7c4580069bf4ea882c2',
+            'tanda-og-covenant-recovery-v1'
+        )
+        self.assertEqual(canonical_hash, CANONICAL_EXTERNAL_NULLIFIER_HASH)
+        self.assertLess(canonical_hash, BN254_SCALAR_FIELD_ORDER)
+        
+        # Test retired app ID hash
+        retired_hash = compute_world_id_external_nullifier_hash(
+            'app_e691f66620f3537878f639160a0e31f7',
+            'tanda-og-covenant-recovery-v1'
+        )
+        self.assertEqual(retired_hash, RETIRED_APP_E691_EXTERNAL_NULLIFIER_HASH)
+        self.assertLess(retired_hash, BN254_SCALAR_FIELD_ORDER)
+
+
 
 if __name__ == "__main__":
     unittest.main()
