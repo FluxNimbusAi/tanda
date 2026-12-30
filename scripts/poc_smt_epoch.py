@@ -1109,6 +1109,7 @@ def compile_stage2_epoch_manifest(
     *,
     chain_id: int = 480,
     default_leaf_origin: str = LEAF_ORIGIN_SYNTHETIC,
+    pool1_budget_wei: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Compile a stage-2 epoch manifest with per-leaf origin attribution.
 
@@ -1123,13 +1124,19 @@ def compile_stage2_epoch_manifest(
 
     # KZN-START Pool-1 subcap invariant (max 2000 bps == 20% of Pool-1 total).
     pool1_total_wei = sum(int(e.get("p1_wei", 0)) for e in leaves)
+    if pool1_budget_wei is not None:
+        if isinstance(pool1_budget_wei, bool) or not isinstance(pool1_budget_wei, int) or pool1_budget_wei < 0:
+            raise ValueError("pool1_budget_wei must be an int >= 0")
+        effective_pool1_cap_base = int(pool1_budget_wei)
+    else:
+        effective_pool1_cap_base = pool1_total_wei
     starter_p1_wei = sum(
         int(e.get("p1_wei", 0))
         for e in leaves
         if str(e.get("challenge_id") or "").strip().upper().startswith("KZN-START-")
         or bool(e.get("is_constructive_starter"))
     )
-    if starter_p1_wei > 0 and starter_p1_wei * 10000 > pool1_total_wei * 2000:
+    if starter_p1_wei > 0 and starter_p1_wei * 10000 > effective_pool1_cap_base * 2000:
         raise ValueError("KZN-START Pool-1 subcap exceeded: max 2000 bps of Pool-1 total")
 
     # EX2-B (t_9d124102): meta_by_comm keyed by lowercased claim_commitment; dogfood or
@@ -1146,7 +1153,7 @@ def compile_stage2_epoch_manifest(
         p3 = int(leaf_entry.get("p3_wei", 0))
         ascent_mask = int(leaf_entry.get("ascent_mask", 0))
         flags = int(leaf_entry.get("flags", 0))
-        if origin == LEAF_ORIGIN_DOGFOOD or (claimer_signer and claimer_signer.lower() in SIX_ZERO_PINNED_ADDRESSES):
+        if origin == LEAF_ORIGIN_DOGFOOD or (claimer_signer is not None and is_zero_pinned_subject(claimer_signer)):
             if p1 + p2 + p3 > 0:
                 raise ValueError(f"dogfood or zero-pinned claim {claim_hex} must have zero wei")
             origin = LEAF_ORIGIN_DOGFOOD
@@ -1230,6 +1237,151 @@ def compile_stage2_epoch_manifest(
         result["genesis_zero_pin_burn"] = "0_claimable"
     
     return result
+
+
+def compile_weekly_stage2_rollup(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Compile weekly Stage 2 SMT rollup from candidates payload."""
+    epoch_id = payload.get('epoch_id')
+    if isinstance(epoch_id, bool) or not isinstance(epoch_id, int) or epoch_id < 1:
+        raise ValueError("epoch_id must be an integer >= 1")
+    
+    vault_address = payload.get('vault_address')
+    if not isinstance(vault_address, str) or not (len(vault_address) == 42 and vault_address.startswith('0x') and all(c in '0123456789abcdefABCDEF' for c in vault_address[2:])):
+        raise ValueError("vault_address must be 0x + 40 hex chars")
+    
+    chain_id = payload.get('chain_id', 480)
+    if isinstance(chain_id, bool) or not isinstance(chain_id, int) or chain_id < 0:
+        raise ValueError("chain_id must be an integer >= 0")
+    
+    active_nullifiers = payload.get('active_nullifiers', 0)
+    if isinstance(active_nullifiers, bool) or not isinstance(active_nullifiers, int) or active_nullifiers < 0:
+        raise ValueError("active_nullifiers must be an integer >= 0")
+    
+    pool1_budget_wei = payload.get('pool1_budget_wei')
+    if pool1_budget_wei is not None and (isinstance(pool1_budget_wei, bool) or not isinstance(pool1_budget_wei, int) or pool1_budget_wei < 0):
+        raise ValueError("pool1_budget_wei must be an integer >= 0 or None")
+    
+    candidates = payload.get('candidates', [])
+    if not isinstance(candidates, list):
+        raise ValueError("candidates must be a list")
+    
+    # Compute resolved pool1 budget if not provided
+    if pool1_budget_wei is None:
+        if active_nullifiers > 0:
+            e_base_wei = 107591685924000000000000
+            decay = 2.0 ** (-(epoch_id - 1) / 208.0)
+            resolved_p1_budget = int(e_base_wei * decay * (active_nullifiers / (active_nullifiers + 5000.0)) * 0.60)
+        else:
+            resolved_p1_budget = 0
+    else:
+        resolved_p1_budget = pool1_budget_wei
+    
+    # Normalize candidates and enforce zero-pin/dogfood rules
+    normalized_leaves = []
+    meta_by_comm = {}
+    
+    for cand in candidates:
+        claim_commitment = cand.get('claim_commitment')
+        if not isinstance(claim_commitment, str):
+            raise ValueError("claim_commitment must be a hex string")
+        cc_hex = claim_commitment
+        if cc_hex.startswith(('0x', '0X')):
+            cc_hex = cc_hex[2:]
+        if len(cc_hex) != 64:
+            raise ValueError("claim_commitment must be 64 hex chars")
+        try:
+            int(cc_hex, 16)
+        except ValueError:
+            raise ValueError("claim_commitment must be valid hex")
+        norm_cc = '0x' + cc_hex.lower()
+        
+        claimer_signer = cand.get('claimer_signer')
+        challenge_id = cand.get('challenge_id')
+        is_constructive_starter = cand.get('is_constructive_starter', False)
+        p1_wei = int(cand.get('p1_wei', 0))
+        p2_wei = int(cand.get('p2_wei', 0))
+        p3_wei = int(cand.get('p3_wei', 0))
+        ascent_mask = int(cand.get('ascent_mask', 0))
+        flags = int(cand.get('flags', 0))
+        leaf_origin = cand.get('leaf_origin', LEAF_ORIGIN_COMMUNITY)
+        
+        # Check zero-pin or dogfood conditions
+        is_zero_pinned = claimer_signer is not None and is_zero_pinned_subject(claimer_signer)
+        is_dogfood = leaf_origin == LEAF_ORIGIN_DOGFOOD
+        
+        if is_zero_pinned or is_dogfood:
+            if p1_wei + p2_wei + p3_wei > 0:
+                raise ValueError('zero-pinned or dogfood candidate must have zero wei')
+            leaf_origin = LEAF_ORIGIN_DOGFOOD
+            p1_wei = p2_wei = p3_wei = 0
+            flags = flags | FLAG_INTERNAL_SWARM_DOGFOOD
+        
+        # Store metadata for later leaf hash verification
+        meta_by_comm[norm_cc] = (p1_wei, p2_wei, p3_wei, ascent_mask, flags)
+        
+        normalized_leaves.append({
+            'claim_commitment': norm_cc,
+            'claimer_signer': claimer_signer,
+            'challenge_id': challenge_id,
+            'is_constructive_starter': is_constructive_starter,
+            'p1_wei': p1_wei,
+            'p2_wei': p2_wei,
+            'p3_wei': p3_wei,
+            'ascent_mask': ascent_mask,
+            'flags': flags,
+            'leaf_origin': leaf_origin,
+        })
+    
+    # Call manifest compiler
+    manifest = compile_stage2_epoch_manifest(
+        epoch_id, vault_address, normalized_leaves,
+        chain_id=chain_id,
+        default_leaf_origin=LEAF_ORIGIN_COMMUNITY,
+        pool1_budget_wei=resolved_p1_budget
+    )
+    
+    # Attach leaf_97b_hex to each leaf and verify keccak256
+    for leaf in manifest['leaves']:
+        comm = leaf['claim_commitment']
+        comm_key = ('0x' + comm.lower()) if not comm.lower().startswith('0x') else comm.lower()
+        meta = meta_by_comm.get(comm_key)
+        if not meta:
+            raise ValueError(f"Missing metadata for commitment {comm}")
+        
+        p1, p2, p3, ascent_mask, flags = meta
+        
+        # Build 97-byte leaf structure (194 hex chars)
+        chain_bytes = chain_id.to_bytes(8, 'big')
+        vault_bytes = bytes.fromhex(vault_address[2:])
+        epoch_bytes = epoch_id.to_bytes(4, 'big')
+        claim_bytes = bytes.fromhex(comm_key[2:])
+        p1_bytes = p1.to_bytes(10, 'big')
+        p2_bytes = p2.to_bytes(10, 'big')
+        p3_bytes = p3.to_bytes(10, 'big')
+        ascent_byte = ascent_mask.to_bytes(1, 'big')
+        flags_byte = flags.to_bytes(1, 'big')
+        
+        leaf_97b = b'\x00' + chain_bytes + vault_bytes + epoch_bytes + claim_bytes + p1_bytes + p2_bytes + p3_bytes + ascent_byte + flags_byte
+        
+        if len(leaf_97b) != 97:
+            raise ValueError(f"Leaf structure must be exactly 97 bytes, got {len(leaf_97b)}")
+        
+        leaf['leaf_97b_hex'] = leaf_97b.hex()
+        leaf['p1_wei'] = p1
+        leaf['p2_wei'] = p2
+        leaf['p3_wei'] = p3
+        leaf['flags'] = flags
+        
+        # Verify keccak256 matches leaf_hash
+        computed_hash = keccak256(leaf_97b).hex()
+        expected_hash = leaf['leaf_hash'][2:].lower() if leaf['leaf_hash'].startswith('0x') else leaf['leaf_hash'].lower()
+        
+        if computed_hash != expected_hash:
+            raise ValueError(f"Keccak256 mismatch for commitment {comm}: computed {computed_hash}, expected {expected_hash}")
+    
+    # Set weekly pool1 budget and return
+    manifest['weekly_pool1_budget_wei'] = resolved_p1_budget
+    return manifest
 
 
 def verify_rfc6962_inclusion_proof(
@@ -1664,7 +1816,34 @@ def main() -> int:
     
     parser = argparse.ArgumentParser(description="RFC6962 SMT epoch settlement PoC")
     parser.add_argument("--walkthrough-preview", type=str, help="Generate two-pass walkthrough preview JSON output")
+    parser.add_argument('--compile-weekly-candidates', type=str, help='Path to JSON payload for weekly Stage 2 compilation')
+    parser.add_argument('--weekly-out', type=str, help='Output path for compiled weekly rollup (default: stdout)')
+
+
+
+
+
     args = parser.parse_args()
+    if args.compile_weekly_candidates:
+        import json
+        payload_path = args.compile_weekly_candidates
+        
+        try:
+            with open(payload_path, 'r', encoding='utf-8') as f:
+                payload = json.load(f)
+            result = compile_weekly_stage2_rollup(payload)
+        except Exception as e:
+            print(f'ERROR: Compilation failed: {e}')
+            return 1
+        
+        if args.weekly_out:
+            with open(args.weekly_out, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(json.dumps(result, indent=2) + '\n')
+            print(f"SUCCESS: Weekly rollup written to {args.weekly_out}")
+        else:
+            print(result.get('smt', {}).get('epoch_root', 'N/A'))
+        
+        return 0
     
     # Verify legacy depth=20 lane stays intact.
     legacy = SparseMerkleTree()
