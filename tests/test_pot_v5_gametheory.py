@@ -1,3 +1,4 @@
+import math
 import pathlib
 import sys
 import unittest
@@ -25,6 +26,10 @@ from pot_v5_gametheory_sim import (  # noqa: E402
     boundary_conductance,
     committed_at,
     encumber_headroom,
+    evaluate_agentbook_apprentice_bootstrap,
+    evaluate_b5_promotion_gate,
+    evaluate_erc8183_triad_communities,
+    external_b3_boundary_conductance,
     kaizen_allocations,
     make_rubber_stamper,
     make_sincere_reviewer,
@@ -260,6 +265,154 @@ class TestEndorserHeadroomEncumbrance(unittest.TestCase):
         encumbered, available = encumber_headroom(endorser, open_b3_obligation=False)
         self.assertAlmostEqual(encumbered, 0.0, places=9)
         self.assertAlmostEqual(available, endorser.headroom_usdc, places=9)
+
+
+class TestItem26CartelTriadAndApprentice(unittest.TestCase):
+    def _closed_k16_ring_adjacency(self):
+        adjacency = {}
+        for node in range(16):
+            adjacency[node] = {other for other in range(16) if other != node}
+        return adjacency
+
+    def test_closed_k16_ring_is_capped_at_b4(self) -> None:
+        # Closed K_16 orb: 16 nodes, 15 internal peers, 60 bills, 16
+        # epochs, zero external B3+ edges. phi_ext is 0.0 so the cartel
+        # cannot reach the B5 human and HBA caps.
+        adjacency = self._closed_k16_ring_adjacency()
+        result = evaluate_b5_promotion_gate(
+            bills=60,
+            unique_peers=15,
+            epochs=16,
+            adjacency=adjacency,
+            candidate_nodes=list(range(16)),
+            external_b3_clusters={50},
+        )
+        self.assertEqual(result["phi_ext"], 0.0)
+        self.assertEqual(result["promoted_band"], "B4")
+        self.assertEqual(result["human_cap_usd"], 5000)
+        self.assertEqual(result["hba_cap_usd"], 500)
+        reason = result["reason"]
+        self.assertEqual(reason, "INSUFFICIENT_EXTERNAL_B3_CONDUCTANCE")
+        self.assertEqual(result["d_pot_d_balance"], 0.0)
+
+    def test_b5_gate_floor_failure_returns_below_b4(self) -> None:
+        adjacency = self._closed_k16_ring_adjacency()
+        result = evaluate_b5_promotion_gate(
+            bills=59,
+            unique_peers=15,
+            epochs=16,
+            adjacency=adjacency,
+            candidate_nodes=list(range(16)),
+            external_b3_clusters=set(),
+        )
+        self.assertEqual(result["promoted_band"], "BELOW_B4")
+
+    def test_open_cohort_with_conductance_promotes_to_b5(self) -> None:
+        # Open cohort: chain of 9 candidate nodes with 4 unit edges
+        # into external B3 clusters. vol(S) is 20 and the cut is 4, so
+        # phi_ext is exactly 0.20 and saturation is tanh(4 * 0.20).
+        adjacency = {
+            0: {1, 100},
+            1: {0, 2},
+            2: {1, 3, 101},
+            3: {2, 4},
+            4: {3, 5},
+            5: {4, 6, 102},
+            6: {5, 7},
+            7: {6, 8},
+            8: {7, 103},
+        }
+        external = {100, 101, 102, 103}
+        phi_ext = external_b3_boundary_conductance(
+            adjacency, list(range(9)), external
+        )
+        self.assertAlmostEqual(phi_ext, 0.20, places=9)
+        result = evaluate_b5_promotion_gate(
+            bills=60,
+            unique_peers=15,
+            epochs=16,
+            adjacency=adjacency,
+            candidate_nodes=list(range(9)),
+            external_b3_clusters=external,
+        )
+        self.assertEqual(result["promoted_band"], "B5")
+        self.assertEqual(result["human_cap_usd"], 15000)
+        self.assertEqual(result["hba_cap_usd"], 2500)
+        saturation = result["saturation"]
+        self.assertAlmostEqual(saturation, 0.664037, delta=1e-5)
+        self.assertAlmostEqual(
+            saturation, math.tanh(4.0 * 0.20), delta=1e-5
+        )
+        self.assertEqual(result["d_pot_d_balance"], 0.0)
+
+    def test_erc8183_triad_requires_three_distinct_communities(self) -> None:
+        distinct_map = {
+            "client_a": "comm_client",
+            "provider_b": "comm_provider",
+            "evaluator_c": "comm_evaluator",
+        }
+        result = evaluate_erc8183_triad_communities(
+            "client_a", "provider_b", "evaluator_c", distinct_map
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["distinct_communities"], 3)
+
+    def test_erc8183_triad_collapses_sockpuppets(self) -> None:
+        # Two sockpuppets share one human sponsor identity, so client
+        # and provider collapse into a single quotient community.
+        sock_map = {
+            "sock_a": "human_1",
+            "sock_b": "human_1",
+            "eval_x": "human_2",
+        }
+        result = evaluate_erc8183_triad_communities(
+            "sock_a", "sock_b", "eval_x", sock_map
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["distinct_communities"], 2)
+
+    def test_agentbook_apprentice_bootstrap_bounds(self) -> None:
+        result = evaluate_agentbook_apprentice_bootstrap(
+            sponsor_human_floor_bp=8200,
+            active_apprentice_count=1,
+            elapsed_days=0.0,
+            measured_agent_bp=3000,
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["provisional_floor_bp"], 4500)
+        self.assertLess(result["provisional_floor_bp"], 6000)
+        self.assertEqual(result["effective_floor_bp"], 4500)
+        self.assertEqual(result["escrow_cap_usd"], 25)
+        self.assertEqual(result["m_ext_contribution"], 0)
+        self.assertFalse(result["paradiso_authority"])
+        self.assertEqual(result["d_pot_d_balance"], 0.0)
+
+    def test_agentbook_apprentice_fanout_rejected(self) -> None:
+        result = evaluate_agentbook_apprentice_bootstrap(
+            sponsor_human_floor_bp=8200,
+            active_apprentice_count=3,
+            elapsed_days=0.0,
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["reason"], "APPRENTICE_FANOUT_EXCEEDED")
+
+    def test_agentbook_apprentice_negative_floor_clamps_to_zero(self) -> None:
+        result = evaluate_agentbook_apprentice_bootstrap(
+            sponsor_human_floor_bp=-100,
+            active_apprentice_count=1,
+            elapsed_days=0.0,
+        )
+        self.assertEqual(result["provisional_floor_bp"], 0)
+
+    def test_agentbook_apprentice_thirty_day_decay(self) -> None:
+        result = evaluate_agentbook_apprentice_bootstrap(
+            sponsor_human_floor_bp=8200,
+            active_apprentice_count=2,
+            elapsed_days=30.0,
+            measured_agent_bp=3000,
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["effective_floor_bp"], 3000)
 
 
 if __name__ == "__main__":

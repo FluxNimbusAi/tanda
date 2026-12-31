@@ -450,6 +450,170 @@ def encumber_headroom(
 
 
 # --------------------------------------------------------------------------
+# ITEM_26: B5 external B3 conductance gate, ERC-8183 triad, and
+# AgentBook apprentice bootstrap bounds.
+# --------------------------------------------------------------------------
+
+
+def external_b3_boundary_conductance(
+    adjacency: Dict[int, set],
+    candidate_nodes: Sequence[int],
+    external_b3_clusters: set,
+) -> float:
+    """Conductance of the candidate cut toward external B3 clusters.
+
+    S is candidate_nodes. vol(S) is the sum of the degrees of S. The
+    cut counts only edges (u, v) with u in S, v outside S, and v inside
+    external_b3_clusters: strictly unit unique peer edges with zero
+    dollar balance inputs, so dPoT/dBalance is 0.0. Returns 0.0 fail
+    closed when vol(S) is 0 or external_b3_clusters minus S is empty.
+    """
+    candidate_set = set(candidate_nodes)
+    external_targets = external_b3_clusters - candidate_set
+    if not external_targets:
+        return 0.0
+    volume = 0
+    cut_edges = 0
+    for node in candidate_nodes:
+        neighbors = adjacency.get(node, ())
+        volume += len(neighbors)
+        for neighbor in neighbors:
+            outside = neighbor not in candidate_set
+            if outside and neighbor in external_b3_clusters:
+                cut_edges += 1
+    if volume == 0:
+        return 0.0
+    return cut_edges / volume
+
+
+def evaluate_b5_promotion_gate(
+    bills: int,
+    unique_peers: int,
+    epochs: int,
+    adjacency: Dict[int, set],
+    candidate_nodes: Sequence[int],
+    external_b3_clusters: set,
+    min_phi: float = 0.20,
+) -> Dict[str, object]:
+    """Promotion gate: 60/15/16 floor plus external B3 conductance.
+
+    The candidate must clear 60 bills, 15 unique peers, and 16 epochs.
+    It promotes to B5 (human cap 15000 USD, HBA cap 2500 USD) only when
+    phi_ext >= min_phi as well. When the floor clears but phi_ext is
+    below min_phi (for example a closed K_16 ring with phi_ext 0.0),
+    the candidate is capped at B4 with reason
+    INSUFFICIENT_EXTERNAL_B3_CONDUCTANCE. Otherwise the band is
+    BELOW_B4. Every balance input is zero dollar, so d_pot_d_balance
+    is 0.0.
+    """
+    clears_floor = bills >= 60 and unique_peers >= 15 and epochs >= 16
+    phi_ext = external_b3_boundary_conductance(
+        adjacency, candidate_nodes, external_b3_clusters
+    )
+    saturation = math.tanh(4.0 * phi_ext)
+    if clears_floor and phi_ext >= min_phi:
+        promoted_band = "B5"
+        human_cap_usd = 15000
+        hba_cap_usd = 2500
+        reason = "B5_PROMOTED"
+    elif clears_floor:
+        promoted_band = "B4"
+        human_cap_usd = 5000
+        hba_cap_usd = 500
+        reason = "INSUFFICIENT_EXTERNAL_B3_CONDUCTANCE"
+    else:
+        promoted_band = "BELOW_B4"
+        human_cap_usd = 0
+        hba_cap_usd = 0
+        reason = "BELOW_B4_FLOOR_NOT_CLEARED"
+    return {
+        "promoted_band": promoted_band,
+        "human_cap_usd": human_cap_usd,
+        "hba_cap_usd": hba_cap_usd,
+        "reason": reason,
+        "phi_ext": phi_ext,
+        "saturation": saturation,
+        "clears_floor": clears_floor,
+        "d_pot_d_balance": 0.0,
+    }
+
+
+def evaluate_erc8183_triad_communities(
+    client_id: str,
+    provider_id: str,
+    evaluator_id: str,
+    sponsor_quotient_community_map: Dict[str, str],
+) -> Dict[str, object]:
+    """ERC-8183 triad community distinctness check.
+
+    Each role is mapped through sponsor_quotient_community_map so sock
+    puppets sharing one human sponsor collapse into a single quotient
+    community. The triad is ok only when client, provider, and
+    evaluator resolve to three distinct communities. There is no
+    temporal entropy jitter penalty for honest fast settlements.
+    """
+    communities = {
+        sponsor_quotient_community_map.get(client_id, client_id),
+        sponsor_quotient_community_map.get(provider_id, provider_id),
+        sponsor_quotient_community_map.get(evaluator_id, evaluator_id),
+    }
+    distinct_communities = len(communities)
+    ok = distinct_communities == 3
+    return {
+        "ok": ok,
+        "distinct_communities": distinct_communities,
+        "communities": sorted(communities),
+        "reason": "TRIAD_COMMUNITIES_DISTINCT"
+        if ok
+        else "TRIAD_COMMUNITIES_COLLAPSED",
+    }
+
+
+def evaluate_agentbook_apprentice_bootstrap(
+    sponsor_human_floor_bp: int,
+    active_apprentice_count: int,
+    elapsed_days: float,
+    measured_agent_bp: int = 0,
+) -> Dict[str, object]:
+    """AgentBook apprentice bootstrap bounds.
+
+    Fanout is capped at 2 active apprentices. The provisional floor is
+    min(4500, max(0, sponsor_human_floor_bp)) basis points, which stays
+    below the 6000 bp Paradiso authority line. The floor decays
+    linearly over 30 days from the provisional floor to
+    measured_agent_bp. The escrow cap is 25 USD, m_ext_contribution
+    stays 0, Paradiso authority stays off, and d_pot_d_balance is 0.0.
+    """
+    provisional_floor_bp = min(4500, max(0, int(sponsor_human_floor_bp)))
+    if active_apprentice_count > 2:
+        return {
+            "ok": False,
+            "reason": "APPRENTICE_FANOUT_EXCEEDED",
+            "provisional_floor_bp": provisional_floor_bp,
+            "effective_floor_bp": provisional_floor_bp,
+            "escrow_cap_usd": 25,
+            "m_ext_contribution": 0,
+            "paradiso_authority": False,
+            "d_pot_d_balance": 0.0,
+        }
+    t = min(1.0, max(0.0, elapsed_days / 30.0))
+    effective_floor_bp = int(
+        round(provisional_floor_bp * (1.0 - t) + measured_agent_bp * t)
+    )
+    return {
+        "ok": True,
+        "reason": "APPRENTICE_BOOTSTRAP_OK",
+        "provisional_floor_bp": provisional_floor_bp,
+        "effective_floor_bp": effective_floor_bp,
+        "decay_t": t,
+        "escrow_cap_usd": 25,
+        "m_ext_contribution": 0,
+        "paradiso_authority": False,
+        "d_pot_d_balance": 0.0,
+    }
+
+
+# --------------------------------------------------------------------------
 # Entry point: run all three proofs and report.
 # --------------------------------------------------------------------------
 
