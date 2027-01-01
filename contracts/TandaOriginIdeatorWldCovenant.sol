@@ -12,6 +12,20 @@ interface IWorldIDVerifier {
     ) external view;
 }
 
+interface IWorldIDVerifierV4 {
+    function verify(
+        uint256 nullifier,
+        uint256 action,
+        uint64 rpId,
+        uint256 nonce,
+        uint256 signalHash,
+        uint64 expiresAtMin,
+        uint64 issuerSchemaId,
+        uint256 credentialGenesisIssuedAtMin,
+        uint256[5] calldata zeroKnowledgeProof
+    ) external view;
+}
+
 /// @title TandaOriginIdeatorWldCovenant
 /// @notice Pure zero-import immutable Chain-480 Rail B WLD pull-splitter and
 ///         immortal Soulbound ERC-5192 TANDA-TORCH #0 Origin Seal.
@@ -41,6 +55,9 @@ contract TandaOriginIdeatorWldCovenant {
     uint256 public constant BPS_DENOMINATOR = 10000;
     uint256 public constant TIMELOCK_DELAY_SECONDS = 7 days;
 
+    uint64 public constant WORLD_RP_ID_U64 = 0x4fbd445435612f67;
+    uint64 public constant ORB_ISSUER_SCHEMA_ID = 1;
+
     uint8 public constant TIER_SUB_LEASE = 1;
     uint8 public constant TIER_TRIAD = 2;
     uint8 public constant TIER_PACK_1K = 3;
@@ -62,6 +79,11 @@ contract TandaOriginIdeatorWldCovenant {
     uint256 public accruedOgIdeatorWld;
     uint256 public nextSplitNonce;
     uint256 public worldIdRecoveryNonce;
+
+    address public worldIdV4Verifier;
+    bytes32 public originV4SessionCommitment;
+    mapping(uint256 => bool) public usedV4Nullifiers;
+    address public ogBackupGuardian;
 
     mapping(address => bool) public isHistoricalOrCurrentOgWallet;
     mapping(bytes32 => bool) public usedRecoverySignals;
@@ -87,6 +109,10 @@ contract TandaOriginIdeatorWldCovenant {
     event OgBeneficiaryProposalCancelled(address indexed current, address indexed cancelledPending);
     event EpochOgZapSettled(uint32 indexed epochId, address indexed nodeOperator, uint256 commercialUsdcMicros, uint256 ogWldWei, bytes32 receiptsRoot);
 
+    event WorldIdV4Configured(address indexed verifierV4, bytes32 indexed sessionCommitment);
+    event OgBackupGuardianUpdated(address indexed currentOg, address indexed guardian);
+    event OgBeneficiaryProposedByGuardian(address indexed guardian, address indexed currentOg, address indexed proposed, uint256 activatesAt);
+
     error ErrUnknownTier();
     error ErrInvalidGrossAmount();
     error ErrZeroAddress();
@@ -106,6 +132,14 @@ contract TandaOriginIdeatorWldCovenant {
     error ErrInvalidWorldIdConfig();
     error ErrForbiddenNodeRecipient();
     error ErrNoPendingProposal();
+
+    error ErrV4Unconfigured();
+    error ErrV4VerifierLocked();
+    error ErrV4ActionMismatch();
+    error ErrV4SessionMismatch();
+    error ErrV4NullifierUsed();
+    error ErrV4ProofExpired();
+    error ErrNotBackupGuardian();
 
     constructor(address wldToken_, address worldId_, uint256 originPohNullifierHash_, uint256 externalNullifierHash_) {
         address resolvedWld = wldToken_ == address(0) ? WORLD_CHAIN_WLD : wldToken_;
@@ -181,6 +215,12 @@ contract TandaOriginIdeatorWldCovenant {
     }
 
     /// @notice Semaphore/World ID ByteHasher.hashToField (>> 8) keeps signal strictly < SNARK_SCALAR_FIELD.
+    function computeModeTaskNonce(uint8 mode, bytes32 rawTaskNonce) public view returns (bytes32) {
+        if (mode < 1 || mode > 3) revert ErrUnknownTier();
+        if (rawTaskNonce == bytes32(0)) revert ErrZeroNonce();
+        return keccak256(abi.encode(mode, block.chainid, address(this), rawTaskNonce));
+    }
+
     function computeRecoverySignalHash(address newBeneficiary, uint256 recoveryNonce) public view returns (uint256) {
         return uint256(keccak256(abi.encodePacked(uint256(block.chainid), address(this), newBeneficiary, recoveryNonce))) >> 8;
     }
@@ -343,6 +383,90 @@ contract TandaOriginIdeatorWldCovenant {
         pendingActivationTime = 0;
         isHistoricalOrCurrentOgWallet[newBeneficiary] = true;
         emit OgBeneficiaryRotated(prev, newBeneficiary, true);
+    }
+
+    /// @notice Configure the World ID v4 verifier and session commitment for V4 recovery.
+    function configureWorldIdV4Recovery(address verifierV4, bytes32 sessionCommitment) external {
+        if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
+        if (verifierV4 == address(0)) revert ErrZeroAddress();
+        if (sessionCommitment == bytes32(0)) revert ErrInvalidWorldIdConfig();
+        if (worldIdV4Verifier != address(0) && verifierV4 != worldIdV4Verifier) revert ErrV4VerifierLocked();
+        if (block.chainid == 480 && verifierV4.code.length == 0) revert ErrInvalidWorldIdConfig();
+        worldIdV4Verifier = verifierV4;
+        originV4SessionCommitment = sessionCommitment;
+        emit WorldIdV4Configured(verifierV4, sessionCommitment);
+    }
+
+    /// @notice World ID v4 recovery of the OG beneficiary slot with nullifier replay guard.
+    function recoverOgBeneficiaryWithWorldIdV4(
+        address newBeneficiary,
+        uint256 expectedRecoveryNonce,
+        uint256 nullifier,
+        uint256 action,
+        uint256 rpNonce,
+        uint64 expiresAtMin,
+        uint256 credentialGenesisIssuedAtMin,
+        bytes32 sessionCommitmentPreimage,
+        uint256[5] calldata zeroKnowledgeProof
+    ) external {
+        if (worldIdV4Verifier == address(0) || originV4SessionCommitment == bytes32(0)) revert ErrV4Unconfigured();
+        if (newBeneficiary == address(0)) revert ErrZeroAddress();
+        if (isForbiddenOgCandidate(newBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
+        if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
+        if (action != externalNullifierHash) revert ErrV4ActionMismatch();
+        if (keccak256(abi.encodePacked(sessionCommitmentPreimage)) != originV4SessionCommitment) revert ErrV4SessionMismatch();
+        if (usedV4Nullifiers[nullifier]) revert ErrV4NullifierUsed();
+        if (uint256(expiresAtMin) < block.timestamp) revert ErrV4ProofExpired();
+
+        uint256 signalHash = computeRecoverySignalHash(newBeneficiary, expectedRecoveryNonce);
+
+        IWorldIDVerifierV4(worldIdV4Verifier).verify(
+            nullifier,
+            action,
+            WORLD_RP_ID_U64,
+            rpNonce,
+            signalHash,
+            expiresAtMin,
+            ORB_ISSUER_SCHEMA_ID,
+            credentialGenesisIssuedAtMin,
+            zeroKnowledgeProof
+        );
+
+        usedV4Nullifiers[nullifier] = true;
+        originV4SessionCommitment = bytes32(0);
+        unchecked {
+            worldIdRecoveryNonce = expectedRecoveryNonce + 1;
+        }
+
+        address prev = ogWldBeneficiary;
+        ogWldBeneficiary = newBeneficiary;
+        pendingOgBeneficiary = address(0);
+        pendingActivationTime = 0;
+        isHistoricalOrCurrentOgWallet[newBeneficiary] = true;
+        emit OgBeneficiaryRotated(prev, newBeneficiary, true);
+    }
+
+    /// @notice Set or clear the OG backup guardian. Restricted to current ogWldBeneficiary.
+    function setOgBackupGuardian(address guardian) external {
+        if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
+        if (guardian == address(0)) {
+            // Clearing the guardian is allowed unconditionally.
+        } else {
+            if (guardian == ogWldBeneficiary || isForbiddenOgCandidate(guardian)) revert ErrForbiddenPrincipalBeneficiary();
+            isHistoricalOrCurrentOgWallet[guardian] = true;
+        }
+        ogBackupGuardian = guardian;
+        emit OgBackupGuardianUpdated(ogWldBeneficiary, guardian);
+    }
+
+    /// @notice Guardian proposes a next OG beneficiary via the 7-day timelock.
+    function proposeOgBeneficiaryByGuardian(address nextBeneficiary) external {
+        if (msg.sender != ogBackupGuardian || ogBackupGuardian == address(0)) revert ErrNotBackupGuardian();
+        if (nextBeneficiary == address(0)) revert ErrZeroAddress();
+        if (isForbiddenOgCandidate(nextBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
+        pendingOgBeneficiary = nextBeneficiary;
+        pendingActivationTime = block.timestamp + TIMELOCK_DELAY_SECONDS;
+        emit OgBeneficiaryProposedByGuardian(ogBackupGuardian, ogWldBeneficiary, nextBeneficiary, pendingActivationTime);
     }
 
     function _safeTransfer(address token, address to, uint256 value) private {

@@ -324,6 +324,12 @@ class TandaOriginIdeatorWldCovenantModel:
         self.pending_ready_at: int = 0
         self.recovery_epoch_nonce: int = 0
 
+        # V4 upgrades
+        self.world_id_v4_verifier: str | None = None
+        self.origin_v4_session_commitment: bytes | None = None
+        self.used_v4_nullifiers: set[int] = set()
+        self.og_backup_guardian: str | None = None
+
     def _assert_valid_beneficiary_candidate(self, candidate: str) -> str:
         norm = _norm_addr(candidate)
         forbidden = {
@@ -466,6 +472,109 @@ class TandaOriginIdeatorWldCovenantModel:
         self.pending_ready_at = 0
         self.is_historical_or_current_og_wallet.add(norm_new)
         return norm_new
+
+    # --- V4 Upgrades ---
+
+    def configure_world_id_v4_recovery(self, caller: str, verifier_v4: str, session_commitment: bytes) -> None:
+        if _norm_addr(caller) != self.og_wld_beneficiary:
+            raise PermissionError("ERR_ONLY_OG_BENEFICIARY")
+        norm_verifier = _norm_addr(verifier_v4)
+        if norm_verifier == ZERO_ADDRESS:
+            raise ValueError("ERR_ZERO_ADDRESS")
+        if session_commitment == b"\x00" * 32:
+            raise ValueError("ERR_INVALID_WORLD_ID_CONFIG")
+        if self.world_id_v4_verifier is not None and norm_verifier != self.world_id_v4_verifier:
+            raise PermissionError("ERR_V4_VERIFIER_LOCKED")
+        self.world_id_v4_verifier = norm_verifier
+        self.origin_v4_session_commitment = session_commitment
+
+    def recover_og_beneficiary_with_world_id_v4(
+        self,
+        caller: str,
+        new_beneficiary: str,
+        expected_recovery_nonce: int,
+        nullifier: int,
+        action: int,
+        rp_nonce: int,
+        expires_at_min: int,
+        credential_genesis_issued_at_min: int,
+        session_commitment_preimage: bytes,
+        zero_knowledge_proof: list[int],
+        external_nullifier_hash: int,
+        now_ts: int = 0,
+    ) -> str:
+        if self.world_id_v4_verifier is None or self.origin_v4_session_commitment is None:
+            raise PermissionError("ERR_V4_UNCONFIGURED")
+        norm_new = self._assert_valid_beneficiary_candidate(new_beneficiary)
+        if expected_recovery_nonce != self.recovery_epoch_nonce:
+            raise ValueError("ERR_RECOVERY_NONCE_STALE")
+        if action != external_nullifier_hash:
+            raise PermissionError("ERR_V4_ACTION_MISMATCH")
+        
+        # Verify session commitment preimage matches (simplified for model)
+        import hashlib
+        if hashlib.sha256(session_commitment_preimage).digest() != self.origin_v4_session_commitment:
+            raise PermissionError("ERR_V4_SESSION_MISMATCH")
+            
+        if nullifier in self.used_v4_nullifiers:
+            raise ValueError("ERR_V4_NULLIFIER_USED")
+        if expires_at_min < now_ts:
+            raise ValueError("ERR_V4_PROOF_EXPIRED")
+
+        # In a real implementation, we would call the verifier contract here.
+        # For the model, we assume the proof is valid if we reach this point.
+        
+        self.used_v4_nullifiers.add(nullifier)
+        self.origin_v4_session_commitment = None
+        self.recovery_epoch_nonce += 1
+        self.og_wld_beneficiary = norm_new
+        self.pending_beneficiary = None
+        self.pending_ready_at = 0
+        self.is_historical_or_current_og_wallet.add(norm_new)
+        return norm_new
+
+    def set_og_backup_guardian(self, caller: str, guardian: str) -> None:
+        if _norm_addr(caller) != self.og_wld_beneficiary:
+            raise PermissionError("ERR_ONLY_OG_BENEFICIARY")
+        if guardian == ZERO_ADDRESS:
+            self.og_backup_guardian = None
+            return
+            
+        norm_guardian = _norm_addr(guardian)
+        if norm_guardian == self.og_wld_beneficiary or norm_guardian in self._get_forbidden_candidates():
+            raise ValueError("ERR_FORBIDDEN_PRINCIPAL_BENEFICIARY")
+            
+        self.is_historical_or_current_og_wallet.add(norm_guardian)
+        self.og_backup_guardian = norm_guardian
+
+    def propose_og_beneficiary_by_guardian(self, caller: str, next_beneficiary: str, now_ts: int) -> None:
+        if self.og_backup_guardian is None or _norm_addr(caller) != self.og_backup_guardian:
+            raise PermissionError("ERR_NOT_BACKUP_GUARDIAN")
+            
+        norm_next = self._assert_valid_beneficiary_candidate(next_beneficiary)
+        self.pending_beneficiary = norm_next
+        self.pending_ready_at = int(now_ts) + TIMELOCK_DELAY_SECONDS
+
+    def _get_forbidden_candidates(self) -> set[str]:
+        return {
+            ZERO_ADDRESS,
+            _norm_addr(MASTER_WALLET),
+            _norm_addr(FLUX_STANDBY_BUILDER),
+            _norm_addr(NIMBUS_ACTIVE_EVALUATOR),
+        }
+
+    def compute_mode_task_nonce(self, mode: int, raw_task_nonce: bytes) -> bytes:
+        """Compute deterministic task nonce for modes 1..3."""
+        if mode < 1 or mode > 3:
+            raise ValueError("ERR_UNKNOWN_TIER")
+        if raw_task_nonce == b"\x00" * 32:
+            raise ValueError("ERR_ZERO_NONCE")
+            
+        # Mirror Solidity: keccak256(abi.encode(mode, block.chainid, address(this), rawTaskNonce))
+        # For model simplicity, we use sha256 with domain separation
+        import hashlib
+        payload = mode.to_bytes(1, 'big') + WORLD_CHAIN_ID.to_bytes(4, 'big') + raw_task_nonce
+        return hashlib.sha256(payload).digest()
 
     def poc_tanda_allocation_wei(self, wallet: str, requested_wei: int = 0) -> int:
         norm = _norm_addr(wallet)
