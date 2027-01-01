@@ -51,7 +51,6 @@ from og_wld_covenant_model import (  # noqa: E402
     TandaGenesisSunsetRegistryModel,
     TandaOriginIdeatorWldCovenantModel,
     compute_rail_b_breakeven_calls_per_day,
-    compute_recovery_signal_hash,
 )
 from poc_smt_epoch import PathCompressedSparseMerkleTree  # noqa: E402
 
@@ -218,15 +217,15 @@ class TestOriginIdeatorWldCovenant(unittest.TestCase):
         self.assertIn(ROTATED_1.lower(), cov.is_historical_or_current_og_wallet)
 
         # World ID ZK dignity recovery (hardware loss)
-        bad_sig = compute_recovery_signal_hash(ROTATED_2, 0)
+        bad_sig = "0x" + hashlib.sha256(f"{ROTATED_2.lower()}|{cov.recovery_epoch_nonce}".encode("utf-8")).hexdigest()
         with self.assertRaisesRegex(PermissionError, "ERR_INVALID_WORLD_ID_PROOF"):
             cov.recover_og_beneficiary_with_world_id(ROTATED_2, DEFAULT_ORIGIN_POH_NULLIFIER_HASH, bad_sig, False)
         with self.assertRaisesRegex(PermissionError, "ERR_NULLIFIER_MISMATCH"):
             cov.recover_og_beneficiary_with_world_id(ROTATED_2, 12345, bad_sig, True)
-        recovered = cov.recover_og_beneficiary_with_world_id(
+        rotated = cov.recover_og_beneficiary_with_world_id(
             ROTATED_2, DEFAULT_ORIGIN_POH_NULLIFIER_HASH, bad_sig, True
         )
-        self.assertEqual(recovered, ROTATED_2.lower())
+        self.assertEqual(rotated, ROTATED_2.lower())
         # Replaying epoch 0 signal fails after nonce increments
         with self.assertRaisesRegex(PermissionError, "ERR_SIGNAL_HASH_MISMATCH"):
             cov.recover_og_beneficiary_with_world_id(
@@ -267,6 +266,116 @@ class TestOriginIdeatorWldCovenant(unittest.TestCase):
             self.assertIn('"r1":"ERR_FORBIDDEN_SIGNER"', proc.stdout)
             self.assertIn('"r2":"ERR_FORBIDDEN_SIGNER"', proc.stdout)
             self.assertIn('"setHasFounder":true', proc.stdout)
+
+    def test_v4_configure_and_recovery(self):
+        cov = TandaOriginIdeatorWldCovenantModel()
+        t0 = 1_766_300_000
+        
+        # Test configuration
+        verifier_addr = "0x1230000000000000000000000000000000000099"
+        
+        # Only OG beneficiary can configure - use FOUNDER_POH_OG as caller since it's the initial OG
+        with self.assertRaisesRegex(PermissionError, "ERR_ONLY_OG_BENEFICIARY"):
+            cov.configure_world_id_v4_recovery(ROTATED_1, verifier_addr, b"\x01" * 32)
+            
+        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, b"\x01" * 32)
+        self.assertEqual(cov.world_id_v4_verifier, verifier_addr.lower())
+        
+        # Verifier is locked after configuration
+        with self.assertRaisesRegex(PermissionError, "ERR_V4_VERIFIER_LOCKED"):
+            cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, "0x4560000000000000000000000000000000000088", b"\x01" * 32)
+            
+        # Test V4 recovery - need to use correct session commitment preimage
+        external_nullifier_hash = 12345
+        nullifier = 999
+        action = external_nullifier_hash
+        rp_nonce = 555
+        expires_at_min = t0 + 3600
+        credential_genesis = t0 - 86400
+        
+        # Configure with a known session commitment that matches our test preimage
+        import hashlib
+        test_preimage = b"\x02" * 32
+        correct_session_commitment = hashlib.sha256(test_preimage).digest()
+        
+        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, correct_session_commitment)
+        
+        # Action mismatch
+        with self.assertRaisesRegex(PermissionError, "ERR_V4_ACTION_MISMATCH"):
+            cov.recover_og_beneficiary_with_world_id_v4(
+                FOUNDER_POH_OG, ROTATED_1, 0, nullifier, 99999, rp_nonce, 
+                expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5], 
+                external_nullifier_hash, t0
+            )
+            
+        # Session mismatch - use wrong preimage
+        with self.assertRaisesRegex(PermissionError, "ERR_V4_SESSION_MISMATCH"):
+            cov.recover_og_beneficiary_with_world_id_v4(
+                FOUNDER_POH_OG, ROTATED_1, 0, nullifier, action, rp_nonce,
+                expires_at_min, credential_genesis, b"\x03" * 32, [1, 2, 3, 4, 5],
+                external_nullifier_hash, t0
+            )
+            
+        # Successful recovery with correct preimage - caller must be current OG (FOUNDER_POH_OG)
+        new_beneficiary = cov.recover_og_beneficiary_with_world_id_v4(
+            FOUNDER_POH_OG, ROTATED_1, 0, nullifier, action, rp_nonce,
+            expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5],
+            external_nullifier_hash, t0
+        )
+        self.assertEqual(new_beneficiary, ROTATED_1.lower())
+        
+        # After recovery, OG is now ROTATED_1. Nullifier replay should fail.
+        cov.configure_world_id_v4_recovery(ROTATED_1, verifier_addr, correct_session_commitment)
+        with self.assertRaisesRegex(ValueError, "ERR_V4_NULLIFIER_USED"):
+            cov.recover_og_beneficiary_with_world_id_v4(
+                ROTATED_1, ROTATED_2, 1, nullifier, action, rp_nonce,
+                expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5],
+                external_nullifier_hash, t0
+            )
+
+    def test_guardian_functionality(self):
+        cov = TandaOriginIdeatorWldCovenantModel()
+        t0 = 1_766_300_000
+        
+        guardian_addr = "0x8880000000000000000000000000000000000077"
+        
+        # Set guardian
+        cov.set_og_backup_guardian(FOUNDER_POH_OG, guardian_addr)
+        self.assertEqual(cov.og_backup_guardian, guardian_addr.lower())
+        self.assertIn(guardian_addr.lower(), cov.is_historical_or_current_og_wallet)
+        
+        # Cannot set forbidden candidate as guardian
+        with self.assertRaisesRegex(ValueError, "ERR_FORBIDDEN_PRINCIPAL_BENEFICIARY"):
+            cov.set_og_backup_guardian(FOUNDER_POH_OG, MASTER_WALLET)
+            
+        # Guardian proposes beneficiary
+        cov.propose_og_beneficiary_by_guardian(guardian_addr, ROTATED_1, t0)
+        self.assertEqual(cov.pending_beneficiary, ROTATED_1.lower())
+        
+        # Non-guardian cannot propose
+        with self.assertRaisesRegex(PermissionError, "ERR_NOT_BACKUP_GUARDIAN"):
+            cov.propose_og_beneficiary_by_guardian(ROTATED_2, ROTATED_1, t0)
+
+    def test_compute_mode_task_nonce(self):
+        cov = TandaOriginIdeatorWldCovenantModel()
+        
+        # Test valid modes 1..3
+        for mode in [1, 2, 3]:
+            raw_nonce = b"\x01" * 32
+            result = cov.compute_mode_task_nonce(mode, raw_nonce)
+            self.assertIsInstance(result, bytes)
+            self.assertEqual(len(result), 32)
+            
+        # Test invalid mode
+        with self.assertRaisesRegex(ValueError, "ERR_UNKNOWN_TIER"):
+            cov.compute_mode_task_nonce(0, b"\x01" * 32)
+            
+        with self.assertRaisesRegex(ValueError, "ERR_UNKNOWN_TIER"):
+            cov.compute_mode_task_nonce(4, b"\x01" * 32)
+            
+        # Test zero nonce
+        with self.assertRaisesRegex(ValueError, "ERR_ZERO_NONCE"):
+            cov.compute_mode_task_nonce(1, b"\x00" * 32)
 
     def test_inv_og_04_safe_harbor_orthogonality(self):
         cov = TandaOriginIdeatorWldCovenantModel()
