@@ -32,6 +32,7 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 from og_wld_covenant_model import (  # noqa: E402
+    BN254_SCALAR_FIELD_ORDER,
     DEFAULT_ORIGIN_POH_NULLIFIER_HASH,
     FLUX_STANDBY_BUILDER,
     FOUNDER_POH_OG,
@@ -47,6 +48,7 @@ from og_wld_covenant_model import (  # noqa: E402
     TORCH_ROMEO_FLUX,
     WORLD_CHAIN_ID,
     WORLD_CHAIN_WLD,
+    WORLD_CHAIN_WORLD_ID_V4_VERIFIER,
     ZERO_ADDRESS,
     TandaGenesisSunsetRegistryModel,
     TandaOriginIdeatorWldCovenantModel,
@@ -271,67 +273,87 @@ class TestOriginIdeatorWldCovenant(unittest.TestCase):
         cov = TandaOriginIdeatorWldCovenantModel()
         t0 = 1_766_300_000
         
-        # Test configuration
-        verifier_addr = "0x1230000000000000000000000000000000000099"
+        # Test configuration with session_id and uniqueness_nullifier
+        verifier_addr = WORLD_CHAIN_WORLD_ID_V4_VERIFIER
+        session_id = 12345
+        uniqueness_nullifier = 999
         
         # Only OG beneficiary can configure - use FOUNDER_POH_OG as caller since it's the initial OG
         with self.assertRaisesRegex(PermissionError, "ERR_ONLY_OG_BENEFICIARY"):
-            cov.configure_world_id_v4_recovery(ROTATED_1, verifier_addr, b"\x01" * 32)
+            cov.configure_world_id_v4_recovery(ROTATED_1, verifier_addr, session_id, uniqueness_nullifier)
             
-        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, b"\x01" * 32)
+        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, session_id, uniqueness_nullifier)
         self.assertEqual(cov.world_id_v4_verifier, verifier_addr.lower())
+        self.assertEqual(cov.origin_v4_session_id, session_id)
+        self.assertEqual(cov.origin_v4_nullifier, uniqueness_nullifier)
         
         # Verifier is locked after configuration
         with self.assertRaisesRegex(PermissionError, "ERR_V4_VERIFIER_LOCKED"):
-            cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, "0x4560000000000000000000000000000000000088", b"\x01" * 32)
+            cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, "0x4560000000000000000000000000000000000088", session_id, uniqueness_nullifier)
             
-        # Test V4 recovery - need to use correct session commitment preimage
-        external_nullifier_hash = 12345
-        nullifier = 999
-        action = external_nullifier_hash
+        # Test V4 recovery with pinned uniqueness one-time consumption
         rp_nonce = 555
         expires_at_min = t0 + 3600
         credential_genesis = t0 - 86400
         
-        # Configure with a known session commitment that matches our test preimage
-        import hashlib
-        test_preimage = b"\x02" * 32
-        correct_session_commitment = hashlib.sha256(test_preimage).digest()
-        
-        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, correct_session_commitment)
-        
-        # Action mismatch
-        with self.assertRaisesRegex(PermissionError, "ERR_V4_ACTION_MISMATCH"):
-            cov.recover_og_beneficiary_with_world_id_v4(
-                FOUNDER_POH_OG, ROTATED_1, 0, nullifier, 99999, rp_nonce, 
-                expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5], 
-                external_nullifier_hash, t0
-            )
-            
-        # Session mismatch - use wrong preimage
-        with self.assertRaisesRegex(PermissionError, "ERR_V4_SESSION_MISMATCH"):
-            cov.recover_og_beneficiary_with_world_id_v4(
-                FOUNDER_POH_OG, ROTATED_1, 0, nullifier, action, rp_nonce,
-                expires_at_min, credential_genesis, b"\x03" * 32, [1, 2, 3, 4, 5],
-                external_nullifier_hash, t0
-            )
-            
-        # Successful recovery with correct preimage - caller must be current OG (FOUNDER_POH_OG)
+        # Successful recovery using origin_v4_nullifier
         new_beneficiary = cov.recover_og_beneficiary_with_world_id_v4(
-            FOUNDER_POH_OG, ROTATED_1, 0, nullifier, action, rp_nonce,
-            expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5],
-            external_nullifier_hash, t0
+            FOUNDER_POH_OG, ROTATED_1, 0, rp_nonce,
+            expires_at_min, credential_genesis, [1, 2, 3, 4, 5], t0
         )
         self.assertEqual(new_beneficiary, ROTATED_1.lower())
         
-        # After recovery, OG is now ROTATED_1. Nullifier replay should fail.
-        cov.configure_world_id_v4_recovery(ROTATED_1, verifier_addr, correct_session_commitment)
-        with self.assertRaisesRegex(ValueError, "ERR_V4_NULLIFIER_USED"):
+        # After recovery, origin_v4_nullifier should be cleared
+        self.assertEqual(cov.origin_v4_nullifier, 0)
+        
+        # Note: Cannot reconfigure with same nullifier (it's in used_v4_nullifiers)
+        # Instead, test that calling recover again without reconfiguring fails
+        with self.assertRaisesRegex(PermissionError, "ERR_V4_UNCONFIGURED"):
             cov.recover_og_beneficiary_with_world_id_v4(
-                ROTATED_1, ROTATED_2, 1, nullifier, action, rp_nonce,
-                expires_at_min, credential_genesis, test_preimage, [1, 2, 3, 4, 5],
-                external_nullifier_hash, t0
+                ROTATED_1, ROTATED_2, 1, rp_nonce,
+                expires_at_min, credential_genesis, [1, 2, 3, 4, 5], t0
             )
+    
+    def test_v4_session_recovery(self):
+        """Test V4 session-based recovery with reusable origin_v4_session_id."""
+        cov = TandaOriginIdeatorWldCovenantModel()
+        t0 = 1_766_300_000
+        
+        verifier_addr = WORLD_CHAIN_WORLD_ID_V4_VERIFIER
+        session_id = 54321
+        uniqueness_nullifier = 888
+        
+        cov.configure_world_id_v4_recovery(FOUNDER_POH_OG, verifier_addr, session_id, uniqueness_nullifier)
+        
+        rp_nonce = 777
+        expires_at_min = t0 + 7200
+        credential_genesis = t0 - 172800
+        
+        # First session recovery with session_nullifier[0] = 111
+        session_nullifier_1 = [111, 222]
+        new_beneficiary = cov.recover_og_beneficiary_with_world_id_v4_session(
+            FOUNDER_POH_OG, ROTATED_1, 0, rp_nonce,
+            expires_at_min, credential_genesis, session_nullifier_1, [1, 2, 3, 4, 5], t0
+        )
+        self.assertEqual(new_beneficiary, ROTATED_1.lower())
+        
+        # origin_v4_session_id should remain intact for future recoveries
+        self.assertEqual(cov.origin_v4_session_id, session_id)
+        
+        # Replay of same session_nullifier[0] should fail
+        with self.assertRaisesRegex(ValueError, "ERR_V4_NULLIFIER_USED"):
+            cov.recover_og_beneficiary_with_world_id_v4_session(
+                ROTATED_1, ROTATED_2, 1, rp_nonce,
+                expires_at_min, credential_genesis, session_nullifier_1, [1, 2, 3, 4, 5], t0
+            )
+        
+        # Different session_nullifier[0] should work (per-proof replay guard)
+        session_nullifier_2 = [333, 444]
+        new_beneficiary_2 = cov.recover_og_beneficiary_with_world_id_v4_session(
+            ROTATED_1, "0x7000000000000000000000000000000000000073", 1, rp_nonce,
+            expires_at_min, credential_genesis, session_nullifier_2, [1, 2, 3, 4, 5], t0
+        )
+        self.assertEqual(new_beneficiary_2, "0x7000000000000000000000000000000000000073".lower())
 
     def test_guardian_functionality(self):
         cov = TandaOriginIdeatorWldCovenantModel()
