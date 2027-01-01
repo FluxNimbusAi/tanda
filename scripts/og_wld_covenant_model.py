@@ -31,6 +31,7 @@ IDEATOR_OG_WLD_BPS = 500
 WORLD_MINIAPP_ID = 'app_d3f03e8bce15b7c4580069bf4ea882c2'
 RECOVERY_ACTION_ID = 'tanda-og-covenant-recovery-v1'
 BN254_SCALAR_FIELD_ORDER = 21888242871839275222246405745257275088548364400416034343698204186575808495617
+WORLD_CHAIN_WORLD_ID_V4_VERIFIER = "0x00000000009E00F9FE82CfeeBB4556686da094d7"
 CANONICAL_EXTERNAL_NULLIFIER_HASH = 0x0020011ed2e47715dfa57b14b6af095a211301c98fe4a4b9d98d3e2d6f9fbb99
 RETIRED_APP_E691_EXTERNAL_NULLIFIER_HASH = 0x008b43d05d36cf186ad5cc0db9c060a6f3ea72735de61828e29b5be35ac44886
 
@@ -326,7 +327,8 @@ class TandaOriginIdeatorWldCovenantModel:
 
         # V4 upgrades
         self.world_id_v4_verifier: str | None = None
-        self.origin_v4_session_commitment: bytes | None = None
+        self.origin_v4_session_id: int = 0
+        self.origin_v4_nullifier: int = 0
         self.used_v4_nullifiers: set[int] = set()
         self.og_backup_guardian: str | None = None
 
@@ -475,57 +477,102 @@ class TandaOriginIdeatorWldCovenantModel:
 
     # --- V4 Upgrades ---
 
-    def configure_world_id_v4_recovery(self, caller: str, verifier_v4: str, session_commitment: bytes) -> None:
+    def configure_world_id_v4_recovery(self, caller: str, verifier_v4: str, session_id: int, uniqueness_nullifier: int) -> None:
         if _norm_addr(caller) != self.og_wld_beneficiary:
             raise PermissionError("ERR_ONLY_OG_BENEFICIARY")
-        norm_verifier = _norm_addr(verifier_v4)
-        if norm_verifier == ZERO_ADDRESS:
-            raise ValueError("ERR_ZERO_ADDRESS")
-        if session_commitment == b"\x00" * 32:
-            raise ValueError("ERR_INVALID_WORLD_ID_CONFIG")
-        if self.world_id_v4_verifier is not None and norm_verifier != self.world_id_v4_verifier:
+        
+        resolved_verifier = WORLD_CHAIN_WORLD_ID_V4_VERIFIER.lower() if verifier_v4 == ZERO_ADDRESS else _norm_addr(verifier_v4)
+        
+        # Note: Chain 480 specific checks would go here in production, but for model testing we allow any verifier
+        
+        if self.world_id_v4_verifier is not None and resolved_verifier != self.world_id_v4_verifier:
             raise PermissionError("ERR_V4_VERIFIER_LOCKED")
-        self.world_id_v4_verifier = norm_verifier
-        self.origin_v4_session_commitment = session_commitment
+        
+        if not ((session_id != 0 or uniqueness_nullifier != 0) and 
+                session_id < BN254_SCALAR_FIELD_ORDER and 
+                uniqueness_nullifier < BN254_SCALAR_FIELD_ORDER):
+            raise ValueError("ERR_INVALID_WORLD_ID_CONFIG")
+        
+        if uniqueness_nullifier != 0 and uniqueness_nullifier in self.used_v4_nullifiers:
+            raise ValueError("ERR_V4_NULLIFIER_USED")
+        
+        self.world_id_v4_verifier = resolved_verifier
+        self.origin_v4_session_id = session_id
+        self.origin_v4_nullifier = uniqueness_nullifier
+
+    def recover_og_beneficiary_with_world_id_v4_session(
+        self,
+        caller: str,
+        new_beneficiary: str,
+        expected_recovery_nonce: int,
+        rp_nonce: int,
+        expires_at_min: int,
+        credential_genesis_issued_at_min: int,
+        session_nullifier: list[int],
+        zero_knowledge_proof: list[int],
+        now_ts: int = 0,
+    ) -> str:
+        if self.world_id_v4_verifier is None or self.origin_v4_session_id == 0:
+            raise PermissionError("ERR_V4_UNCONFIGURED")
+        
+        norm_new = self._assert_valid_beneficiary_candidate(new_beneficiary)
+        
+        if expected_recovery_nonce != self.recovery_epoch_nonce:
+            raise ValueError("ERR_RECOVERY_NONCE_STALE")
+        
+        if not (session_nullifier[0] != 0 and 
+                session_nullifier[0] < BN254_SCALAR_FIELD_ORDER and 
+                session_nullifier[1] < BN254_SCALAR_FIELD_ORDER):
+            raise ValueError("ERR_INVALID_WORLD_ID_CONFIG")
+        
+        if session_nullifier[0] in self.used_v4_nullifiers:
+            raise ValueError("ERR_V4_NULLIFIER_USED")
+        
+        if expires_at_min < now_ts:
+            raise ValueError("ERR_V4_PROOF_EXPIRED")
+        
+        # In a real implementation, we would call IWorldIDVerifierV4.verifySession here.
+        # For the model, we assume the proof is valid if we reach this point.
+        
+        self.used_v4_nullifiers.add(session_nullifier[0])
+        # Keep origin_v4_session_id intact for future recoveries!
+        self.recovery_epoch_nonce += 1
+        self.og_wld_beneficiary = norm_new
+        self.pending_beneficiary = None
+        self.pending_ready_at = 0
+        self.is_historical_or_current_og_wallet.add(norm_new)
+        return norm_new
 
     def recover_og_beneficiary_with_world_id_v4(
         self,
         caller: str,
         new_beneficiary: str,
         expected_recovery_nonce: int,
-        nullifier: int,
-        action: int,
         rp_nonce: int,
         expires_at_min: int,
         credential_genesis_issued_at_min: int,
-        session_commitment_preimage: bytes,
         zero_knowledge_proof: list[int],
-        external_nullifier_hash: int,
         now_ts: int = 0,
     ) -> str:
-        if self.world_id_v4_verifier is None or self.origin_v4_session_commitment is None:
+        if self.world_id_v4_verifier is None or self.origin_v4_nullifier == 0:
             raise PermissionError("ERR_V4_UNCONFIGURED")
+        
         norm_new = self._assert_valid_beneficiary_candidate(new_beneficiary)
+        
         if expected_recovery_nonce != self.recovery_epoch_nonce:
             raise ValueError("ERR_RECOVERY_NONCE_STALE")
-        if action != external_nullifier_hash:
-            raise PermissionError("ERR_V4_ACTION_MISMATCH")
         
-        # Verify session commitment preimage matches (simplified for model)
-        import hashlib
-        if hashlib.sha256(session_commitment_preimage).digest() != self.origin_v4_session_commitment:
-            raise PermissionError("ERR_V4_SESSION_MISMATCH")
-            
-        if nullifier in self.used_v4_nullifiers:
+        if self.origin_v4_nullifier in self.used_v4_nullifiers:
             raise ValueError("ERR_V4_NULLIFIER_USED")
+        
         if expires_at_min < now_ts:
             raise ValueError("ERR_V4_PROOF_EXPIRED")
 
-        # In a real implementation, we would call the verifier contract here.
+        # In a real implementation, we would call IWorldIDVerifierV4.verify here.
         # For the model, we assume the proof is valid if we reach this point.
         
-        self.used_v4_nullifiers.add(nullifier)
-        self.origin_v4_session_commitment = None
+        self.used_v4_nullifiers.add(self.origin_v4_nullifier)
+        self.origin_v4_nullifier = 0
         self.recovery_epoch_nonce += 1
         self.og_wld_beneficiary = norm_new
         self.pending_beneficiary = None

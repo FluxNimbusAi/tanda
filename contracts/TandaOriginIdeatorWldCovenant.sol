@@ -24,6 +24,18 @@ interface IWorldIDVerifierV4 {
         uint256 credentialGenesisIssuedAtMin,
         uint256[5] calldata zeroKnowledgeProof
     ) external view;
+
+    function verifySession(
+        uint64 rpId,
+        uint256 nonce,
+        uint256 signalHash,
+        uint64 expiresAtMin,
+        uint64 issuerSchemaId,
+        uint256 credentialGenesisIssuedAtMin,
+        uint256 sessionId,
+        uint256[2] calldata sessionNullifier,
+        uint256[5] calldata zeroKnowledgeProof
+    ) external view;
 }
 
 /// @title TandaOriginIdeatorWldCovenant
@@ -58,6 +70,9 @@ contract TandaOriginIdeatorWldCovenant {
     uint64 public constant WORLD_RP_ID_U64 = 0x4fbd445435612f67;
     uint64 public constant ORB_ISSUER_SCHEMA_ID = 1;
 
+    address public constant WORLD_CHAIN_WORLD_ID_V4_VERIFIER = 0x00000000009E00F9FE82CfeeBB4556686da094d7;
+    uint256 public constant BN254_SCALAR_FIELD = 21888242871839275222246405745257275088548364400416034343698204186575808495617;
+
     uint8 public constant TIER_SUB_LEASE = 1;
     uint8 public constant TIER_TRIAD = 2;
     uint8 public constant TIER_PACK_1K = 3;
@@ -81,7 +96,8 @@ contract TandaOriginIdeatorWldCovenant {
     uint256 public worldIdRecoveryNonce;
 
     address public worldIdV4Verifier;
-    bytes32 public originV4SessionCommitment;
+    uint256 public originV4SessionId;
+    uint256 public originV4Nullifier;
     mapping(uint256 => bool) public usedV4Nullifiers;
     address public ogBackupGuardian;
 
@@ -109,7 +125,7 @@ contract TandaOriginIdeatorWldCovenant {
     event OgBeneficiaryProposalCancelled(address indexed current, address indexed cancelledPending);
     event EpochOgZapSettled(uint32 indexed epochId, address indexed nodeOperator, uint256 commercialUsdcMicros, uint256 ogWldWei, bytes32 receiptsRoot);
 
-    event WorldIdV4Configured(address indexed verifierV4, bytes32 indexed sessionCommitment);
+    event WorldIdV4Configured(address indexed verifierV4, uint256 indexed sessionId, uint256 indexed uniquenessNullifier);
     event OgBackupGuardianUpdated(address indexed currentOg, address indexed guardian);
     event OgBeneficiaryProposedByGuardian(address indexed guardian, address indexed currentOg, address indexed proposed, uint256 activatesAt);
 
@@ -135,8 +151,6 @@ contract TandaOriginIdeatorWldCovenant {
 
     error ErrV4Unconfigured();
     error ErrV4VerifierLocked();
-    error ErrV4ActionMismatch();
-    error ErrV4SessionMismatch();
     error ErrV4NullifierUsed();
     error ErrV4ProofExpired();
     error ErrNotBackupGuardian();
@@ -259,7 +273,7 @@ contract TandaOriginIdeatorWldCovenant {
         address nodeRecipient,
         bytes32 x402TaskNonce
     ) external returns (uint256 splitNonce) {
-        uint256 expectedPrice = tierPriceWei(tier);
+        tierPriceWei(tier);
         if (grossWei < MIN_DYNAMIC_GROSS_WEI) revert ErrInvalidGrossAmount();
         if (nodeRecipient == address(0)) revert ErrZeroAddress();
         if (isForbiddenNodeRecipient(nodeRecipient)) revert ErrForbiddenNodeRecipient();
@@ -385,44 +399,104 @@ contract TandaOriginIdeatorWldCovenant {
         emit OgBeneficiaryRotated(prev, newBeneficiary, true);
     }
 
-    /// @notice Configure the World ID v4 verifier and session commitment for V4 recovery.
-    function configureWorldIdV4Recovery(address verifierV4, bytes32 sessionCommitment) external {
+    /// @notice Configure the World ID v4 verifier and session for V4 recovery.
+    function configureWorldIdV4Recovery(address verifierV4, uint256 sessionId, uint256 uniquenessNullifier) external {
         if (msg.sender != ogWldBeneficiary) revert ErrNotOgBeneficiary();
-        if (verifierV4 == address(0)) revert ErrZeroAddress();
-        if (sessionCommitment == bytes32(0)) revert ErrInvalidWorldIdConfig();
-        if (worldIdV4Verifier != address(0) && verifierV4 != worldIdV4Verifier) revert ErrV4VerifierLocked();
-        if (block.chainid == 480 && verifierV4.code.length == 0) revert ErrInvalidWorldIdConfig();
-        worldIdV4Verifier = verifierV4;
-        originV4SessionCommitment = sessionCommitment;
-        emit WorldIdV4Configured(verifierV4, sessionCommitment);
+        
+        address resolvedVerifier = verifierV4 == address(0) ? WORLD_CHAIN_WORLD_ID_V4_VERIFIER : verifierV4;
+        
+        if (block.chainid == 480 && !(resolvedVerifier == WORLD_CHAIN_WORLD_ID_V4_VERIFIER && resolvedVerifier.code.length > 0)) {
+            revert ErrInvalidWorldIdConfig();
+        }
+        
+        if (worldIdV4Verifier != address(0) && resolvedVerifier != worldIdV4Verifier) {
+            revert ErrV4VerifierLocked();
+        }
+        
+        if (!((sessionId != 0 || uniquenessNullifier != 0) && sessionId < BN254_SCALAR_FIELD && uniquenessNullifier < BN254_SCALAR_FIELD)) {
+            revert ErrInvalidWorldIdConfig();
+        }
+        
+        if (uniquenessNullifier != 0 && usedV4Nullifiers[uniquenessNullifier]) {
+            revert ErrV4NullifierUsed();
+        }
+        
+        worldIdV4Verifier = resolvedVerifier;
+        originV4SessionId = sessionId;
+        originV4Nullifier = uniquenessNullifier;
+        emit WorldIdV4Configured(resolvedVerifier, sessionId, uniquenessNullifier);
+    }
+
+    /// @notice World ID v4 session-based recovery of the OG beneficiary slot (ZERO calldata preimage!).
+    function recoverOgBeneficiaryWithWorldIdV4Session(
+        address newBeneficiary,
+        uint256 expectedRecoveryNonce,
+        uint256 rpNonce,
+        uint64 expiresAtMin,
+        uint256 credentialGenesisIssuedAtMin,
+        uint256[2] calldata sessionNullifier,
+        uint256[5] calldata zeroKnowledgeProof
+    ) external {
+        if (worldIdV4Verifier == address(0) || originV4SessionId == 0) revert ErrV4Unconfigured();
+        if (newBeneficiary == address(0)) revert ErrZeroAddress();
+        if (isForbiddenOgCandidate(newBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
+        if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
+        
+        if (!(sessionNullifier[0] != 0 && sessionNullifier[0] < BN254_SCALAR_FIELD && sessionNullifier[1] < BN254_SCALAR_FIELD)) {
+            revert ErrInvalidWorldIdConfig();
+        }
+        
+        if (usedV4Nullifiers[sessionNullifier[0]]) revert ErrV4NullifierUsed();
+        if (uint256(expiresAtMin) < block.timestamp) revert ErrV4ProofExpired();
+        
+        uint256 signalHash = computeRecoverySignalHash(newBeneficiary, expectedRecoveryNonce);
+        
+        IWorldIDVerifierV4(worldIdV4Verifier).verifySession(
+            WORLD_RP_ID_U64,
+            rpNonce,
+            signalHash,
+            expiresAtMin,
+            ORB_ISSUER_SCHEMA_ID,
+            credentialGenesisIssuedAtMin,
+            originV4SessionId,
+            sessionNullifier,
+            zeroKnowledgeProof
+        );
+        
+        usedV4Nullifiers[sessionNullifier[0]] = true;
+        unchecked {
+            worldIdRecoveryNonce = expectedRecoveryNonce + 1;
+        }
+        
+        address prev = ogWldBeneficiary;
+        ogWldBeneficiary = newBeneficiary;
+        pendingOgBeneficiary = address(0);
+        pendingActivationTime = 0;
+        isHistoricalOrCurrentOgWallet[newBeneficiary] = true;
+        emit OgBeneficiaryRotated(prev, newBeneficiary, true);
     }
 
     /// @notice World ID v4 recovery of the OG beneficiary slot with nullifier replay guard.
     function recoverOgBeneficiaryWithWorldIdV4(
         address newBeneficiary,
         uint256 expectedRecoveryNonce,
-        uint256 nullifier,
-        uint256 action,
         uint256 rpNonce,
         uint64 expiresAtMin,
         uint256 credentialGenesisIssuedAtMin,
-        bytes32 sessionCommitmentPreimage,
         uint256[5] calldata zeroKnowledgeProof
     ) external {
-        if (worldIdV4Verifier == address(0) || originV4SessionCommitment == bytes32(0)) revert ErrV4Unconfigured();
+        if (worldIdV4Verifier == address(0) || originV4Nullifier == 0) revert ErrV4Unconfigured();
         if (newBeneficiary == address(0)) revert ErrZeroAddress();
         if (isForbiddenOgCandidate(newBeneficiary)) revert ErrForbiddenPrincipalBeneficiary();
         if (expectedRecoveryNonce != worldIdRecoveryNonce) revert ErrRecoveryNonceStale();
-        if (action != externalNullifierHash) revert ErrV4ActionMismatch();
-        if (keccak256(abi.encodePacked(sessionCommitmentPreimage)) != originV4SessionCommitment) revert ErrV4SessionMismatch();
-        if (usedV4Nullifiers[nullifier]) revert ErrV4NullifierUsed();
+        if (usedV4Nullifiers[originV4Nullifier]) revert ErrV4NullifierUsed();
         if (uint256(expiresAtMin) < block.timestamp) revert ErrV4ProofExpired();
 
         uint256 signalHash = computeRecoverySignalHash(newBeneficiary, expectedRecoveryNonce);
 
         IWorldIDVerifierV4(worldIdV4Verifier).verify(
-            nullifier,
-            action,
+            originV4Nullifier,
+            externalNullifierHash,
             WORLD_RP_ID_U64,
             rpNonce,
             signalHash,
@@ -432,8 +506,8 @@ contract TandaOriginIdeatorWldCovenant {
             zeroKnowledgeProof
         );
 
-        usedV4Nullifiers[nullifier] = true;
-        originV4SessionCommitment = bytes32(0);
+        usedV4Nullifiers[originV4Nullifier] = true;
+        originV4Nullifier = 0;
         unchecked {
             worldIdRecoveryNonce = expectedRecoveryNonce + 1;
         }
