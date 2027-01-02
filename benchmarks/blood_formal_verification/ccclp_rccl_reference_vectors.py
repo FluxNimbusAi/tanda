@@ -163,7 +163,7 @@ class CcclpLifecycle:
         if payment_units < 0:
             raise CcclpInvariantError("negative paydown rejected")
         self.probation_redeemed_units += payment_units
-        repaid = (payment_units * PROBATION_PAYDOWN_NUMERATOR) // PROBATION_PAYDOWN_DENOMINATOR
+        repaid = (payment_units * PROBATION_PAYDOWN_DENOMINATOR) // PROBATION_PAYDOWN_NUMERATOR
         self.scar_units = max(0, self.scar_units - repaid)
         if self.scar_units == 0:
             self.state = STATE_REDEEMED_HISTORICAL_SCAR

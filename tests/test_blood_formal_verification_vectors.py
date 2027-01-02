@@ -132,6 +132,21 @@ class TestProbationPaydown(unittest.TestCase):
         with self.assertRaises(CcclpInvariantError):
             lc.paydown(1)
 
+    def test_paydown_requires_33_to_1(self):
+        # 33 positive contribution units pay down exactly 1 scar unit.
+        lc = CcclpLifecycle(seed=SEED)
+        for _ in range(67):
+            lc.step_week(requested_bp=LAW_A_WEEKLY_BURST_CEILING_BP)
+        lc.enter_probation(scar_units=3)
+        self.assertEqual(lc.state, "PROBATION_REDEEMING")
+        # 32 units fall short of one scar unit: no change, still redeeming.
+        lc.paydown(32)
+        self.assertEqual(lc.scar_units, 3)
+        self.assertEqual(lc.state, "PROBATION_REDEEMING")
+        # The 33rd unit clears exactly one scar unit.
+        lc.paydown(33)
+        self.assertEqual(lc.scar_units, 2)
+
 
 class TestRcclRebateCap(unittest.TestCase):
     """(5) RCCL rebate <= c_basis_wei across 0..10^18 (non-minting)."""
